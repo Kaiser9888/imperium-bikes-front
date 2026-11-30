@@ -40,17 +40,17 @@ import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatusBadge } from "@/components/ui/status-badge";
 import { ErrorState } from "@/components/videos/FeedStates";
+import { PainelCriador } from "@/components/videos/PainelCriador";
 import { CopyLinkButton } from "@/components/videos/CopyLinkButton";
 import { VideoCard } from "@/components/videos/VideoCard";
 import { VideoGridSkeleton } from "@/components/videos/VideoGridSkeleton";
-import { sponsorImageUrl } from "@/components/perfil/SponsorBanners";
 import { monetizacaoService, type MonetizacaoStatus } from "@/lib/ads";
 import { ANUNCIOS_ABERTOS } from "@/lib/anuncios";
 import api from "@/lib/api";
 import { formatarPreco } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { deleteVideo, fetchLikedVideos, fetchMyVideos, fetchSavedVideos, setVideoCapa } from "@/lib/videos/api";
-import { formatViews, timeAgo, visualizacoes } from "@/lib/videos/format";
+import { timeAgo, visualizacoes } from "@/lib/videos/format";
 import type { VideoItem, VideoPage } from "@/lib/videos/types";
 
 type Aba = "canal" | "salvos" | "curtidos";
@@ -127,10 +127,8 @@ function Central() {
   const [apagando, setApagando] = useState(false);
   const [filtro, setFiltro] = useState<Filtro>("todos");
   const [monetizacao, setMonetizacao] = useState<MonetizacaoStatus | null>(null);
-  const [banner, setBanner] = useState<string | null | undefined>(undefined);
-  const [enviandoBanner, setEnviandoBanner] = useState(false);
+  const [meuId, setMeuId] = useState<string | null>(null);
   const [capaDe, setCapaDe] = useState<string | null>(null);
-  const bannerInput = useRef<HTMLInputElement>(null);
   const capaInput = useRef<HTMLInputElement>(null);
   const capaAlvo = useRef<string | null>(null);
 
@@ -174,8 +172,8 @@ function Central() {
     if (ANUNCIOS_ABERTOS) monetizacaoService.status().then(setMonetizacao).catch(() => setMonetizacao(null));
     api
       .get("/api/users/me")
-      .then(({ data }) => setBanner(data?.bannerCanalUrl ?? null))
-      .catch(() => setBanner(null));
+      .then(({ data }) => setMeuId(typeof data?.id === "string" ? data.id : null))
+      .catch(() => setMeuId(null));
   }, [isSignedIn]);
 
   async function loadMore() {
@@ -209,37 +207,6 @@ function Central() {
     }
   }
 
-  async function salvarBanner(url: string | null) {
-    await api.put("/api/users/me/banner-canal", { bannerCanalUrl: url ?? "" });
-    setBanner(url);
-  }
-
-  async function trocarBanner(event: React.ChangeEvent<HTMLInputElement>) {
-    const file = event.target.files?.[0];
-    event.target.value = "";
-    if (!file) return;
-    setEnviandoBanner(true);
-    try {
-      await salvarBanner(await enviarImagem(file));
-      toast.success("Banner atualizado");
-    } catch (cause) {
-      toast.error(mensagem(cause, "Não foi possível trocar o banner."));
-    } finally {
-      setEnviandoBanner(false);
-    }
-  }
-
-  async function removerBanner() {
-    setEnviandoBanner(true);
-    try {
-      await salvarBanner(null);
-    } catch (cause) {
-      toast.error(mensagem(cause, "Não foi possível remover o banner."));
-    } finally {
-      setEnviandoBanner(false);
-    }
-  }
-
   function escolherCapa(videoId: string) {
     capaAlvo.current = videoId;
     capaInput.current?.click();
@@ -264,8 +231,6 @@ function Central() {
   const list = useMemo(() => videos ?? [], [videos]);
   const published = list.filter((v) => v.status === "PUBLISHED");
   const totalViews = published.reduce((sum, v) => sum + (v.viewCount ?? 0), 0);
-  const totalLikes = published.reduce((sum, v) => sum + (v.likesCount ?? 0), 0);
-  const totalComments = published.reduce((sum, v) => sum + (v.commentsCount ?? 0), 0);
   const visiveis = list.filter(FILTROS.find((f) => f.value === filtro)!.aceita);
 
   if (isLoaded && !isSignedIn) {
@@ -286,84 +251,40 @@ function Central() {
   return (
     <div className="min-h-screen bg-background">
       <div className="mx-auto max-w-6xl px-4 pb-12 pt-4 sm:px-6 lg:pt-8">
-        {/* ===== Banner do canal ===== */}
-        <section aria-labelledby="central-title">
-          <div className="relative h-40 overflow-hidden rounded-3xl bg-black sm:h-56 lg:h-64">
-            {banner === undefined ? (
-              <Skeleton className="size-full rounded-none" />
-            ) : banner ? (
-              // eslint-disable-next-line @next/next/no-img-element -- banner enviado pelo criador
-              <img src={sponsorImageUrl(banner)} alt="" className="size-full object-cover" />
-            ) : (
-              <BannerPadrao />
-            )}
-            <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/70 via-black/10 to-transparent" />
-
-            <div className="absolute right-3 top-3 flex gap-2">
-              {banner && (
-                <Button
-                  type="button"
-                  size="sm"
-                  variant="outline"
-                  disabled={enviandoBanner}
-                  onClick={removerBanner}
-                  aria-label="Remover banner"
-                  className="border-white/30 bg-black/40 text-white backdrop-blur hover:bg-black/60 hover:text-white"
-                >
-                  <ImageOff aria-hidden="true" />
-                </Button>
+        {/* ===== Cabeçalho do painel (o perfil público fica em /perfil) ===== */}
+        <section aria-labelledby="central-title" className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <div className="min-w-0">
+            <p className="type-caption font-semibold uppercase tracking-[0.2em] text-brand">Central do criador</p>
+            <h1 id="central-title" className="type-h2 truncate text-foreground">{nome}</h1>
+            <p className="type-caption text-muted-foreground">
+              {videos ? `${published.length} publicados · ${visualizacoes(totalViews)} no total` : "Carregando canal..."}
+              {meuId && (
+                <>
+                  {" · "}
+                  <Link href={`/perfil/${meuId}`} className="font-semibold text-foreground underline underline-offset-2">Ver meu perfil</Link>
+                </>
               )}
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                loading={enviandoBanner}
-                onClick={() => bannerInput.current?.click()}
-                className="border-white/30 bg-black/40 text-white backdrop-blur hover:bg-black/60 hover:text-white"
-              >
-                {!enviandoBanner && <ImagePlus aria-hidden="true" />}
-                {banner ? "Trocar banner" : "Colocar banner"}
-              </Button>
-            </div>
-            <input ref={bannerInput} type="file" accept="image/png,image/jpeg,image/webp" onChange={trocarBanner} className="sr-only" tabIndex={-1} aria-hidden="true" />
+            </p>
           </div>
-
-          <div className="relative -mt-12 flex flex-col gap-5 px-2 sm:-mt-14 sm:flex-row sm:items-end sm:justify-between sm:px-6">
-            <div className="flex items-end gap-4">
-              {user?.imageUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element -- avatar do Clerk
-                <img src={user.imageUrl} alt="" className="size-24 shrink-0 rounded-full bg-surface-muted object-cover ring-4 ring-background sm:size-28" />
-              ) : (
-                <Skeleton className="size-24 shrink-0 rounded-full ring-4 ring-background sm:size-28" />
-              )}
-              <div className="min-w-0 pb-1">
-                <p className="type-caption font-semibold uppercase tracking-[0.2em] text-primary">Central de Vídeos</p>
-                <h1 id="central-title" className="type-h2 truncate text-foreground">{nome}</h1>
-                <p className="type-caption text-muted-foreground">
-                  {videos ? `${published.length} publicados · ${visualizacoes(totalViews)}` : "Carregando canal..."}
-                </p>
-              </div>
-            </div>
-            <div className="flex flex-wrap gap-2 sm:pb-1">
-              <Button asChild>
-                <Link href="/videos/upload">
-                  <Plus aria-hidden="true" />
-                  Novo vídeo
-                </Link>
-              </Button>
-              <Button asChild variant="outline">
-                <Link href="/videos/memento/upload">
-                  <Smartphone aria-hidden="true" />
-                  Memento
-                </Link>
-              </Button>
-              <Button asChild variant="outline">
-                <Link href="/videos/live">
-                  <Radio aria-hidden="true" />
-                  Live
-                </Link>
-              </Button>
-            </div>
+          <div className="flex flex-wrap gap-2">
+            <Button asChild>
+              <Link href="/videos/upload">
+                <Plus aria-hidden="true" />
+                Novo vídeo
+              </Link>
+            </Button>
+            <Button asChild variant="outline">
+              <Link href="/videos/memento/upload">
+                <Smartphone aria-hidden="true" />
+                Memento
+              </Link>
+            </Button>
+            <Button asChild variant="outline">
+              <Link href="/videos/live">
+                <Radio aria-hidden="true" />
+                Live
+              </Link>
+            </Button>
           </div>
         </section>
 
@@ -392,12 +313,7 @@ function Central() {
 
         {aba === "canal" && (
           <>
-            <dl className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
-              <Numero icone={Film} rotulo="Publicados" valor={videos ? String(published.length) : null} />
-              <Numero icone={Eye} rotulo="Visualizações" valor={videos ? formatViews(totalViews) : null} />
-              <Numero icone={Heart} rotulo="Curtidas" valor={videos ? formatViews(totalLikes) : null} />
-              <Numero icone={MessageSquare} rotulo="Comentários" valor={videos ? formatViews(totalComments) : null} />
-            </dl>
+            <PainelCriador />
 
             {monetizacao && <CartaoMonetizacao dados={monetizacao} />}
 
@@ -522,17 +438,6 @@ function Central() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
-  );
-}
-
-/** Sem banner enviado: arte própria da Central (diferente da capa do perfil). */
-function BannerPadrao() {
-  return (
-    <div aria-hidden="true" className="relative size-full overflow-hidden bg-[#0b0b0d]">
-      <div className="absolute inset-0 bg-[radial-gradient(90%_120%_at_0%_100%,var(--primary)_0%,transparent_55%),radial-gradient(60%_90%_at_100%_0%,color-mix(in_oklch,var(--primary)_45%,transparent)_0%,transparent_60%)] opacity-80" />
-      <div className="absolute inset-0 bg-[repeating-linear-gradient(115deg,transparent_0_22px,rgb(255_255_255/0.05)_22px_23px)]" />
-      <Clapperboard className="absolute -right-6 -top-6 size-48 rotate-12 text-white/[0.06] sm:size-64" />
     </div>
   );
 }
@@ -739,19 +644,6 @@ function Vazio({
   );
 }
 
-function Numero({ icone: Icone, rotulo, valor }: { icone: typeof Film; rotulo: string; valor: string | null }) {
-  return (
-    <div className="flex items-center gap-3 rounded-2xl border border-border bg-surface p-4">
-      <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
-        <Icone className="size-5" aria-hidden="true" />
-      </span>
-      <div className="min-w-0">
-        <dd className="type-h3 tabular-nums text-foreground">{valor ?? <Skeleton className="h-6 w-10" />}</dd>
-        <dt className="type-caption truncate text-muted-foreground">{rotulo}</dt>
-      </div>
-    </div>
-  );
-}
 
 /** Atalho para a monetização: situação do canal ou o saldo para sacar. */
 function CartaoMonetizacao({ dados }: { dados: MonetizacaoStatus }) {

@@ -1,4 +1,5 @@
 import type {
+    CanalStats,
     FeedOrder,
     LiveCredentials,
     ReactionResponse,
@@ -371,4 +372,9 @@ export async function saveVideo(token: string, videoId: string, saved: boolean):
 export async function setVideoCapa(token: string, videoId: string, capaUrl: string | null): Promise<VideoItem> {
     const res = await send(`/api/videos/${encodeURIComponent(videoId)}/capa`, token, "PUT", { capaUrl: capaUrl ?? "" });
     return normalizeVideo((await res.json()) as VideoItem);
+}
+
+/** Painel do criador: números do canal dia a dia (7, 28 ou 90 dias). */
+export async function fetchMyStats(token: string, dias: number): Promise<CanalStats> {
+    return getJson(`/api/videos/my-stats?dias=${dias}`, token);
 }

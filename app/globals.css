@@ -96,6 +96,7 @@
     --color-gold: var(--accent);
     --color-gold-foreground: var(--accent-foreground);
     --color-verdigris: var(--success);
+    --color-dourado: var(--dourado);
 }
 
 :root {
@@ -118,6 +119,8 @@
 
     /* Vermelho da marca: nome Imperium Bikes, AO VIVO, gráficos */
     --brand: oklch(0.56 0.22 27);
+    /* Dourado do troféu: "Salvo" nos vídeos (escuro o bastante para ler no branco) */
+    --dourado: #a87a22;
 
     /* Destaque: vermelho da marca */
     --accent: oklch(0.56 0.22 27);
@@ -183,6 +186,7 @@
 
     /* Vermelho mais claro para contraste AA sobre o fundo escuro */
     --brand: oklch(0.65 0.21 27);
+    --dourado: #e0b552;
 
     --accent: oklch(0.65 0.21 27);
     --accent-hover: oklch(0.7 0.19 27);
@@ -925,9 +929,15 @@ mux-player.mux-player-cover {
     height: 1rem;
 }
 .bookmark-btn[aria-pressed='true'] {
-    border-color: var(--primary);
-    background-color: color-mix(in oklch, var(--primary) 15%, transparent);
-    color: var(--primary);
+    border-color: var(--dourado);
+    background-color: color-mix(in oklch, var(--dourado) 15%, transparent);
+    color: var(--dourado);
+}
+/* Sobre o vídeo o fundo é sempre escuro: dourado claro nos dois temas */
+.bookmark-btn--icon[aria-pressed='true'] {
+    border-color: #e0b552;
+    background-color: rgb(0 0 0 / 0.55);
+    color: #e0b552;
 }
 .bookmark-btn[aria-pressed='true'] .bookmark-btn__icon svg {
     fill: currentColor;

@@ -73,3 +73,22 @@ export interface LiveCredentials {
 
 /** recent = mais recentes (padrão); views = mais vistos. */
 export type FeedOrder = "recent" | "views";
+
+/** Números do próprio canal (GET /api/videos/my-stats). receita = parte do criador, em R$. */
+export interface CanalTotais {
+    views: number;
+    minutos: number;
+    curtidas: number;
+    comentarios: number;
+    seguidores: number;
+    receita: number;
+}
+
+export interface CanalStats {
+    dias: number;
+    serie: (CanalTotais & { dia: string })[];
+    periodo: CanalTotais;
+    anterior: CanalTotais;
+    geral: CanalTotais;
+    top: { id: string; titulo: string; capa: string | null; memento: boolean; views: number }[];
+}

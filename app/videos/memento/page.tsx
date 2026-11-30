@@ -102,6 +102,8 @@ function MementoFeedView() {
     const [lastPage, setLastPage] = useState(false);
 
     const playerRef = useRef<MuxPlayerElement | null>(null);
+    // O toque que liga o som não deve também pausar o vídeo nem mutar de novo
+    const ligouAgora = useRef(false);
     const pendingAdvance = useRef(false);
     const wheelLockedUntil = useRef(0);
     const touchStartY = useRef<number | null>(null);
@@ -224,8 +226,11 @@ function MementoFeedView() {
                 player.muted = isMutedRef.current;
                 await player.play();
                 if (!cancelled) setIsPlaying(true);
-            } catch {
-                // Navegador não deixa tocar com som sem um toque antes (ex.: link aberto direto)
+            } catch (erro) {
+                // Antes qualquer falha virava "sem som". Mas o play() também falha quando o vídeo
+                // ainda está carregando (AbortError): aí o "canplay" tenta de novo, com som.
+                // Só NotAllowedError é o navegador exigindo um toque antes (ex.: link aberto direto).
+                if ((erro as DOMException)?.name !== "NotAllowedError") return;
                 if (cancelled || player.muted) {
                     if (!cancelled) setIsPlaying(false);
                     return;
@@ -279,6 +284,7 @@ function MementoFeedView() {
     const togglePlay = useCallback(() => {
         const player = playerRef.current;
         if (!player) return;
+        if (ligouAgora.current) return;
 
         if (player.paused) {
             player.play().then(() => setIsPlaying(true)).catch(() => setIsPlaying(false));
@@ -290,6 +296,8 @@ function MementoFeedView() {
     const toggleSound = useCallback(() => {
         const player = playerRef.current;
         if (!player) return;
+        // Este toque já ligou o som (ouvinte acima): não desfaz
+        if (ligouAgora.current) return;
 
         const newMuted = !player.muted;
         player.muted = newMuted;
@@ -300,6 +308,26 @@ function MementoFeedView() {
             player.play().then(() => setIsPlaying(true)).catch(() => setIsPlaying(false));
         }
     }, []);
+
+    // Som bloqueado: o primeiro toque em qualquer lugar (arrastar, curtir, abrir comentários) já liga
+    useEffect(() => {
+        if (!somBloqueado) return;
+        const ligar = () => {
+            const player = playerRef.current;
+            if (!player) return;
+            player.muted = false;
+            setIsMuted(false);
+            setSomBloqueado(false);
+            ligouAgora.current = true;
+            window.setTimeout(() => { ligouAgora.current = false; }, 400);
+        };
+        window.addEventListener("pointerdown", ligar, { once: true, capture: true });
+        window.addEventListener("keydown", ligar, { once: true, capture: true });
+        return () => {
+            window.removeEventListener("pointerdown", ligar, { capture: true });
+            window.removeEventListener("keydown", ligar, { capture: true });
+        };
+    }, [somBloqueado]);
 
     const nextVideo = useCallback(() => {
         if (currentIndex < videos.length - 1) {
@@ -603,7 +631,7 @@ function MementoFeedView() {
                             pressed={isSaved(currentVideo.id)}
                             onClick={() => void alternarSalvo(currentVideo.id)}
                         >
-                            <Bookmark className={`size-7 text-white ${isSaved(currentVideo.id) ? "fill-white" : ""}`} aria-hidden="true" />
+                            <Bookmark className={`size-7 ${isSaved(currentVideo.id) ? "fill-[#e0b552] text-[#e0b552]" : "text-white"}`} aria-hidden="true" />
                         </AcaoPainel>
                         <AcaoPainel label="Compartilhar" onClick={() => void handleShare()}>
                             <Share2 className="size-7 text-white" aria-hidden="true" />
@@ -613,7 +641,7 @@ function MementoFeedView() {
 
                 {/* Progresso no topo, em vermelho */}
                 <div className="absolute inset-x-0 top-0 z-40 h-[3px] bg-white/10" aria-hidden="true">
-                    <div className="h-full bg-primary transition-[width] duration-200 ease-linear" style={{ width: `${progress.id === currentVideo.id ? progress.value * 100 : 0}%` }} />
+                    <div className="h-full bg-brand transition-[width] duration-200 ease-linear" style={{ width: `${progress.id === currentVideo.id ? progress.value * 100 : 0}%` }} />
                 </div>
             </section>
 
@@ -693,7 +721,7 @@ function MementoFeedView() {
 function MementoWordmark() {
     return (
         <span className="flex items-center gap-2 text-white">
-            <span aria-hidden="true" className="h-5 w-1 bg-primary" />
+            <span aria-hidden="true" className="h-5 w-1 bg-brand" />
             <span className="text-sm font-extrabold uppercase tracking-[0.35em]">Memento</span>
         </span>
     );
