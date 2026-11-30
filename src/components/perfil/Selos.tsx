@@ -20,7 +20,7 @@ type Chave = "vendedor" | "criador" | "imperador" | "oficial"
 type TipoDeSelo = {
     chave: Chave
     rotulo: string
-    /** Pontas da medalha: cada selo tem um formato próprio (não depende só da cor). 0 = coroa de louros, -1 = escudo. */
+    /** Pontas da medalha: cada selo tem um formato próprio (não depende só da cor). 0 = coroa de louros, -1 = estrela de 12 com a orca. */
     pontas: number
     cores: [string, string]
     explica: string
@@ -60,7 +60,7 @@ const TIPOS: TipoDeSelo[] = [
         chave: "oficial",
         rotulo: "Conta oficial",
         pontas: -1,
-        cores: ["#f87171", "#b91c1c"],
+        cores: ["#b4232a", "#5c0a10"],
         explica: "Conta oficial de empresa: a própria Imperium ou uma marca parceira. A equipe do Imperium conferiu que ela é mesmo da empresa.",
         comoConquistar: "Só contas oficiais de empresa, conferidas pela equipe.",
     },
@@ -97,6 +97,9 @@ function folhasDeLouro() {
 }
 const LOURO = folhasDeLouro()
 
+/** Orca do logo da Imperium (contorno tirado de public/logo1-dark.png); as manchas brancas ficam vazadas (evenodd). */
+const ORCA = "M9.99 6.99L10.46 7.03L10.96 7.23L11.60 7.80L11.60 7.86L12.10 8.40L12.44 8.57L13.24 8.57L14.38 8.73L15.18 8.94L16.29 9.37L17.16 9.87L17.83 10.44L18.13 10.61L18.63 11.21L18.87 11.75L18.97 12.15L19.00 13.19L18.80 13.46L18.50 13.46L18.36 13.39L17.86 13.02L17.73 12.85L17.66 12.85L17.09 12.32L16.39 11.98L16.09 11.92L15.55 11.95L15.58 12.28L15.45 12.42L15.45 12.49L15.65 12.59L16.22 12.79L16.96 13.16L18.03 13.49L18.43 13.49L18.33 13.56L17.59 13.52L17.06 13.39L15.25 12.65L14.61 13.02L14.18 13.16L13.37 13.19L13.00 13.12L12.57 12.89L12.57 12.75L12.97 12.32L13.07 12.15L12.77 12.05L11.80 11.92L10.93 11.92L9.72 12.15L8.78 12.55L8.18 12.95L7.65 13.46L7.11 14.26L7.11 14.46L7.24 14.70L7.88 15.30L8.05 15.57L8.15 16.00L8.15 16.30L8.05 16.67L7.91 16.67L7.91 16.50L7.78 16.34L7.01 16.10L6.78 15.97L6.67 15.77L6.61 15.77L6.54 15.97L6.37 16.10L6.04 16.20L5.40 16.54L5.27 16.74L5.23 17.01L5.13 16.97L5.00 16.57L5.00 16.10L5.07 15.87L5.40 15.30L6.00 14.73L6.24 14.39L6.51 12.85L6.71 12.42L6.71 12.28L7.14 11.45L7.65 10.78L8.35 10.07L9.29 9.40L10.12 9.00L10.39 8.70L10.43 8.37L10.29 7.86L10.09 7.46L9.89 7.23L9.79 7.19L9.79 7.09ZM15.55 10.31L15.48 10.38L15.72 10.61L16.02 11.15L16.25 11.38L16.59 11.55L17.22 11.65L17.29 11.55L17.09 11.08L16.76 10.74L16.09 10.38ZM9.39 10.38L9.15 10.44L8.72 10.71L8.05 11.31L7.78 11.72L7.78 11.88L7.85 11.95L8.15 11.92L8.72 11.65L9.22 11.51L9.52 11.51L9.76 11.61L9.76 11.78L9.45 12.02L9.69 12.02L10.46 11.78L10.86 11.75L11.26 11.68L12.17 11.68L13.00 11.82L13.34 11.82L13.31 11.75L12.33 11.51L10.83 11.41L10.43 11.11L10.19 10.71L9.96 10.48L9.76 10.38ZM7.11 13.79L7.01 13.86L6.74 14.33L6.61 14.76L6.61 15.27L6.67 15.27L6.78 14.63Z"
+
 /** Estrela de pontas suaves (as pontas ficam arredondadas pelo traço com junção redonda). */
 function estrela(pontas: number) {
     const pts: string[] = []
@@ -126,10 +129,13 @@ export function SimboloSelo({ tipo, className, apagado }: { tipo: TipoDeSelo; cl
             </defs>
             {tipo.pontas === -1 ? (
                 <>
-                    {/* Escudo: o único selo de empresa, com formato que nenhum outro usa */}
-                    <path d="M12 1.6 20.6 4.8v6.7c0 5.3-3.6 9.2-8.6 10.9-5-1.7-8.6-5.6-8.6-10.9V4.8Z" fill={`url(#g${id})`} />
-                    <path d="M12 1.6 20.6 4.8v6.7c0 5.3-3.6 9.2-8.6 10.9-5-1.7-8.6-5.6-8.6-10.9V4.8Z" fill={`url(#b${id})`} />
-                    <path d="M8.2 12.1l2.5 2.5 5.1-5.3" fill="none" stroke="#fff" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" />
+                    {/* Oficial: estrela de 12 pontas como as outras, com a orca do logo branca no lugar do check.
+                        Brilho só no alto e fraco: o brilho cheio virava uma bolha rosa no bordô */}
+                    <polygon points={estrela(12)} fill={`url(#g${id})`} stroke={`url(#g${id})`} strokeWidth="1.6" strokeLinejoin="round" />
+                    <polygon points={estrela(12)} fill={`url(#b${id})`} opacity="0.5" />
+                    <g transform="translate(12 12.4) scale(0.9) translate(-12 -12)">
+                        <path d={ORCA} fill="#fff" fillRule="evenodd" />
+                    </g>
                 </>
             ) : tipo.pontas === 0 ? (
                 <>
