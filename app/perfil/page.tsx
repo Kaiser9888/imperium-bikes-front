@@ -35,6 +35,7 @@ type Extras = {
     criadorVerificado?: boolean
     lojaVerificada?: boolean
     imperador?: boolean
+    oficial?: boolean
     lojaNome?: string | null
 }
 type Carregado = { status: "ok"; perfil: Perfil; extras: Extras; produtos: ProdutoItem[] }
@@ -103,6 +104,7 @@ export default function PerfilPage() {
                     criadorVerificado: Boolean(data.criadorVerificado),
                     lojaVerificada: Boolean(data.lojaVerificada),
                     imperador: Boolean(data.imperador),
+                    oficial: Boolean(data.oficial),
                     lojaNome: data.lojaNome ?? null,
                 },
                 perfil: {

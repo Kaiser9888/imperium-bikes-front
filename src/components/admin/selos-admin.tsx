@@ -15,7 +15,7 @@ type Item = {
     id: string
     userId: string
     nome: string | null
-    tipo: "CRIADOR" | "LOJA" | "IMPERADOR"
+    tipo: "CRIADOR" | "LOJA" | "IMPERADOR" | "OFICIAL"
     status: "PENDENTE" | "APROVADA"
     link: string
     seguidores: number | null
@@ -28,7 +28,7 @@ type Item = {
 
 type Acao = { item: Item; tipo: "recusar" | "remover" }
 
-const ROTULO = { CRIADOR: "Criador", LOJA: "Loja", IMPERADOR: "Imperador" } as const
+const ROTULO = { CRIADOR: "Criador", LOJA: "Loja", IMPERADOR: "Imperador", OFICIAL: "Oficial" } as const
 
 const cnpjFormatado = (c: string) => c.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, "$1.$2.$3/$4-$5")
 
@@ -175,14 +175,14 @@ export function SelosAdmin() {
  */
 export function DarSelo({ userId, nome }: { userId: string; nome: string }) {
     const [aberto, setAberto] = useState(false)
-    const [tipo, setTipo] = useState<"CRIADOR" | "LOJA" | "IMPERADOR">("CRIADOR")
+    const [tipo, setTipo] = useState<"CRIADOR" | "LOJA" | "IMPERADOR" | "OFICIAL">("CRIADOR")
     const [link, setLink] = useState("")
     const [cnpj, setCnpj] = useState("")
     const [enviando, setEnviando] = useState(false)
     const [erro, setErro] = useState<string | null>(null)
     const [feito, setFeito] = useState<string | null>(null)
 
-    const valido = tipo === "IMPERADOR" || (tipo === "CRIADOR" ? link.trim().length > 4 : cnpj.replace(/\D/g, "").length === 14)
+    const valido = tipo === "IMPERADOR" || tipo === "OFICIAL" || (tipo === "CRIADOR" ? link.trim().length > 4 : cnpj.replace(/\D/g, "").length === 14)
 
     function abrir() {
         setTipo("CRIADOR")
@@ -227,8 +227,8 @@ export function DarSelo({ userId, nome }: { userId: string; nome: string }) {
                         </DialogDescription>
                     </DialogHeader>
                     <form onSubmit={dar} className="flex flex-col gap-4">
-                        <div className="flex gap-2" role="radiogroup" aria-label="Tipo de selo">
-                            {(["CRIADOR", "LOJA", "IMPERADOR"] as const).map((t) => (
+                        <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Tipo de selo">
+                            {(["CRIADOR", "LOJA", "IMPERADOR", "OFICIAL"] as const).map((t) => (
                                 <button
                                     key={t}
                                     type="button"
@@ -248,10 +248,13 @@ export function DarSelo({ userId, nome }: { userId: string; nome: string }) {
                                 <p className="text-xs text-muted-foreground">O site confere na Receita se está ativo e usa o nome oficial no selo.</p>
                             </div>
                         )}
+                        {tipo === "OFICIAL" && (
+                            <p className="text-xs text-muted-foreground">Selo vermelho de conta oficial: a própria Imperium ou marca parceira. Confira que a conta é mesmo da empresa.</p>
+                        )}
                         {tipo === "IMPERADOR" && (
                             <p className="text-xs text-muted-foreground">O selo mais raro: coroa de louros dourada. Dê só a quem a equipe escolheu a dedo.</p>
                         )}
-                        {tipo !== "IMPERADOR" && <div className="flex flex-col gap-2">
+                        {tipo !== "IMPERADOR" && tipo !== "OFICIAL" && <div className="flex flex-col gap-2">
                             <Label htmlFor="dar-link">{tipo === "CRIADOR" ? "Link do perfil na outra rede" : "Instagram ou site da loja (opcional)"}</Label>
                             <Input id="dar-link" inputMode="url" maxLength={300} value={link} onChange={(e) => setLink(e.target.value)} placeholder="instagram.com/perfil" />
                         </div>}

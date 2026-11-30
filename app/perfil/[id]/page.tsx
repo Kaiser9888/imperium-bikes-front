@@ -53,6 +53,7 @@ export default function PerfilPublicoPage() {
                     criadorVerificado: Boolean(data.criadorVerificado),
                     lojaVerificada: Boolean(data.lojaVerificada),
                     imperador: Boolean(data.imperador),
+                    oficial: Boolean(data.oficial),
                     lojaNome: data.lojaNome ?? null,
                 },
             })

@@ -11,22 +11,23 @@ export type SelosDaConta = {
     criadorVerificado?: boolean | null
     lojaVerificada?: boolean | null
     imperador?: boolean | null
+    oficial?: boolean | null
     lojaNome?: string | null
 }
 
-type Chave = "vendedor" | "criador" | "imperador"
+type Chave = "vendedor" | "criador" | "imperador" | "oficial"
 
 type TipoDeSelo = {
     chave: Chave
     rotulo: string
-    /** Pontas da medalha: cada selo tem um formato próprio (não depende só da cor). 0 = coroa de louros. */
+    /** Pontas da medalha: cada selo tem um formato próprio (não depende só da cor). 0 = coroa de louros, -1 = escudo. */
     pontas: number
     cores: [string, string]
     explica: string
     comoConquistar: string
 }
 
-/** Ordem = do mais fácil ao mais raro. Todos aparecem no "O que os selos significam", conquistados ou não. */
+/** Ordem = do mais fácil ao mais alto; ao lado do nome aparece só o último que a conta tem. */
 const TIPOS: TipoDeSelo[] = [
     // Vendedor e loja são o mesmo selo azul: quem vende com segurança pelo site
     {
@@ -55,6 +56,14 @@ const TIPOS: TipoDeSelo[] = [
         explica: "O selo mais raro do site. Não se pede nem se compra: a equipe do Imperium escolheu esta pessoa a dedo.",
         comoConquistar: "Não se pede: a equipe escolhe a dedo quem marca a comunidade.",
     },
+    {
+        chave: "oficial",
+        rotulo: "Conta oficial",
+        pontas: -1,
+        cores: ["#f87171", "#b91c1c"],
+        explica: "Conta oficial de empresa: a própria Imperium ou uma marca parceira. A equipe do Imperium conferiu que ela é mesmo da empresa.",
+        comoConquistar: "Só contas oficiais de empresa, conferidas pela equipe.",
+    },
 ]
 
 /** Com loja verificada, o selo azul aparece como loja (nome oficial da empresa). */
@@ -63,7 +72,7 @@ function ehLoja(s: SelosDaConta) {
 }
 
 function tem(s: SelosDaConta, c: Chave) {
-    return { vendedor: s.vendedorVerificado || s.lojaVerificada, criador: s.criadorVerificado, imperador: s.imperador }[c] === true
+    return { vendedor: s.vendedorVerificado || s.lojaVerificada, criador: s.criadorVerificado, imperador: s.imperador, oficial: s.oficial }[c] === true
 }
 
 /** Coroa de louros: dois ramos de folhas subindo em arco, abertos no alto, como a dos imperadores romanos. */
@@ -115,7 +124,14 @@ export function SimboloSelo({ tipo, className, apagado }: { tipo: TipoDeSelo; cl
                     <stop offset="0.55" stopColor="#fff" stopOpacity="0" />
                 </linearGradient>
             </defs>
-            {tipo.pontas === 0 ? (
+            {tipo.pontas === -1 ? (
+                <>
+                    {/* Escudo: o único selo de empresa, com formato que nenhum outro usa */}
+                    <path d="M12 1.6 20.6 4.8v6.7c0 5.3-3.6 9.2-8.6 10.9-5-1.7-8.6-5.6-8.6-10.9V4.8Z" fill={`url(#g${id})`} />
+                    <path d="M12 1.6 20.6 4.8v6.7c0 5.3-3.6 9.2-8.6 10.9-5-1.7-8.6-5.6-8.6-10.9V4.8Z" fill={`url(#b${id})`} />
+                    <path d="M8.2 12.1l2.5 2.5 5.1-5.3" fill="none" stroke="#fff" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" />
+                </>
+            ) : tipo.pontas === 0 ? (
                 <>
                     {LOURO.map((f, i) => (
                         <ellipse key={i} cx={f.x} cy={f.y} rx="1.85" ry="0.8" transform={`rotate(${f.a} ${f.x} ${f.y})`} fill={`url(#g${id})`} />
@@ -143,6 +159,10 @@ export function Selos({ selos, pequeno, className }: { selos: SelosDaConta; pequ
     const [aberto, setAberto] = useState(false)
     const lista = TIPOS.filter((t) => tem(selos, t.chave))
     if (lista.length === 0) return null
+    // Ao lado do nome, só o mais alto (vários lado a lado poluíam o perfil); tocar mostra todos
+    const principal = lista[lista.length - 1]
+    // Oficial não se conquista: só aparece na lista para quem é conta oficial
+    const naLista = TIPOS.filter((t) => t.chave !== "oficial" || tem(selos, "oficial"))
 
     // Loja aparece com o nome oficial da empresa; o explica da loja troca o do vendedor
     const loja = ehLoja(selos)
@@ -159,13 +179,10 @@ export function Selos({ selos, pequeno, className }: { selos: SelosDaConta; pequ
                 title={lista.map(nome).join(" · ")}
                 className={cn(
                     "inline-flex shrink-0 cursor-pointer items-center rounded-full transition-transform hover:scale-110 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-                    pequeno ? "-space-x-0.5" : "gap-0.5",
                     className,
                 )}
             >
-                {lista.map((t) => (
-                    <SimboloSelo key={t.chave} tipo={t} className={pequeno ? "size-[18px]" : "size-6"} />
-                ))}
+                <SimboloSelo tipo={principal} className={pequeno ? "size-[18px]" : "size-6"} />
             </button>
 
             <Dialog open={aberto} onOpenChange={setAberto}>
@@ -175,7 +192,7 @@ export function Selos({ selos, pequeno, className }: { selos: SelosDaConta; pequ
                         <DialogDescription>Ninguém compra selo: cada um é conquistado ou dado pela equipe do Imperium.</DialogDescription>
                     </DialogHeader>
                     <ul className="flex flex-col gap-4">
-                        {TIPOS.map((t) => {
+                        {naLista.map((t) => {
                             const ganhou = tem(selos, t.chave)
                             return (
                                 <li key={t.chave} className={cn("flex gap-3", !ganhou && "opacity-70")}>

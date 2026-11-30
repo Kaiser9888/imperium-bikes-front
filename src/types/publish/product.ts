@@ -139,6 +139,7 @@ export interface ProductResponse {
         vendedorVerificado?: boolean
         lojaVerificada?: boolean
         imperador?: boolean
+        oficial?: boolean
         lojaNome?: string | null
     }
 
