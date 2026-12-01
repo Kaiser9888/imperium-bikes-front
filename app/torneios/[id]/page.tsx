@@ -282,7 +282,7 @@ export default function TorneioDetalhesPage() {
             window.location.assign(`/sign-in?redirect_url=${encodeURIComponent(window.location.pathname)}`)
             return
         }
-        if (!inscricao && torneio.categorias.length > 0 && !categoriaInscricao) {
+        if (!inscricao && torneio.categorias.length > 1 && !categoriaInscricao) {
             setErro("Escolha sua categoria antes de se inscrever.")
             return
         }
@@ -291,7 +291,8 @@ export default function TorneioDetalhesPage() {
         try {
             let confirmada = false
             if (!inscricao) {
-                const categoria = torneio.categorias.length > 0 ? categoriaInscricao : "Geral"
+                // Uma categoria só: é ela, sem perguntar
+                const categoria = torneio.categorias.length === 1 ? torneio.categorias[0] : torneio.categorias.length > 0 ? categoriaInscricao : "Geral"
                 confirmada = await tournamentService.inscrever(id, categoria, cupom?.codigo)
                 setInscricao({ id: "", situacao: confirmada ? "PAGA" : "PENDENTE", numero: null, categoria, valorPago: null, cupom: cupom?.codigo ?? null })
             } else if (cupom && cupom.codigo !== inscricao.cupom) {
@@ -375,7 +376,8 @@ export default function TorneioDetalhesPage() {
             : torneio.categorias.find((c) => inscritos.some((i) => i.categoria === c && i.posicao !== null)) ?? torneio.categorias[0]
         : null
     const daCategoria = categoriaAtual ? inscritos.filter((i) => i.categoria === categoriaAtual) : inscritos
-    const filtroCategorias = porCategoria && (
+    const nivelDaCarta = (torneio.categoriasDetalhadas.find((c) => c.nome === categoriaAtual) ?? (torneio.categoriasDetalhadas.length === 1 ? torneio.categoriasDetalhadas[0] : undefined))?.nivel ?? null
+    const filtroCategorias = porCategoria && torneio.categorias.length > 1 && (
         <div role="group" aria-label="Categoria" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:px-0">
             {torneio.categorias.map((c) => (
                 <button
@@ -422,7 +424,9 @@ export default function TorneioDetalhesPage() {
             : []),
         // Só a regra ("Menor tempo vence"); os exemplos de modalidade são para quem cria o evento
         ...(formato ? [{ rotulo: "Disputa", valor: <>{formato.titulo}<span className="block text-muted-foreground">{formato.texto.split(".")[0]}.</span></> }] : []),
-        ...(torneio.categorias.length > 0
+        ...(detalhes.length === 1 && detalhes[0].nivel
+            ? [{ rotulo: "Nível", valor: rotuloDoNivel(detalhes[0].nivel) }]
+            : torneio.categorias.length > 0
             ? [{
                   rotulo: "Categorias",
                   valor: detalhes.some((c) => c.nivel || c.premiacao || c.valor !== torneio.valorInscricao) ? (
@@ -595,7 +599,7 @@ export default function TorneioDetalhesPage() {
                                 </div>
                             ) : torneio.status === "aberto" && !torneio.cancelado ? (
                                 <>
-                                {torneio.categorias.length > 0 && !inscricao && (
+                                {torneio.categorias.length > 1 && !inscricao && (
                                     <label className="flex w-full flex-col gap-1.5">
                                         <span className="type-label text-foreground">Sua categoria</span>
                                         <select
@@ -778,7 +782,7 @@ export default function TorneioDetalhesPage() {
                                             eventoNome={torneio.nome}
                                             eventoData={torneio.dataFim || torneio.dataInicio}
                                             categoria={categoriaAtual || null}
-                                            nivel={torneio.categoriasDetalhadas.find((c) => c.nome === categoriaAtual)?.nivel ?? null}
+                                            nivel={nivelDaCarta}
                                             oficial={torneio.organizadorOficial}
                                             encerrado={torneio.status === "encerrado" && !torneio.cancelado}
                                         />
@@ -801,7 +805,7 @@ export default function TorneioDetalhesPage() {
                                             eventoNome={torneio.nome}
                                             eventoData={torneio.dataFim || torneio.dataInicio}
                                             categoria={categoriaAtual || null}
-                                            nivel={torneio.categoriasDetalhadas.find((c) => c.nome === categoriaAtual)?.nivel ?? null}
+                                            nivel={nivelDaCarta}
                                             oficial={torneio.organizadorOficial}
                                             encerrado={torneio.status === "encerrado" && !torneio.cancelado}
                                         />

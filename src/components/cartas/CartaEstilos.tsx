@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useId, useRef, useState } from "react"
-import { Cinzel, Josefin_Sans, Oswald } from "next/font/google"
+import { Cinzel, Josefin_Sans, Mrs_Saint_Delafield, Oswald } from "next/font/google"
 
 import { numeroDaCarta, urlDaImagem, type Carta } from "@/lib/cartas"
 import { SITE_URL } from "@/lib/seo"
@@ -13,6 +13,7 @@ import s from "./CartaEstilos.module.css"
 const cinzel = Cinzel({ subsets: ["latin"], weight: ["600", "800"], variable: "--font-cinzel" })
 const josefin = Josefin_Sans({ subsets: ["latin"], weight: ["400", "600", "700"], variable: "--font-josefin" })
 const oswald = Oswald({ subsets: ["latin"], weight: ["500", "700"], variable: "--font-oswald" })
+const assinaturaFonte = Mrs_Saint_Delafield({ subsets: ["latin"], weight: "400", variable: "--font-assinatura" })
 
 const ROMANO = ["", "I", "II", "III"]
 const LUGAR = ["", "1º LUGAR", "2º LUGAR", "3º LUGAR"]
@@ -125,15 +126,16 @@ export function CartaEstilo({ carta, estilo, recorte = false, vazia: vaziaProp =
         }
     }
 
-    const atleta = vazia ? (
-        <span className={s.semFoto}>{mostruario ? `TEMPORADA ${carta.temporada}` : "A CONQUISTAR"}</span>
-    ) : foto ? (
+    const atleta = foto ? (
         // eslint-disable-next-line @next/next/no-img-element -- foto do atleta (recorte sem fundo ou foto comum)
         <img className={recorte ? s.recorte : s.foto} src={foto} alt="" />
     ) : (
         <span className={s.semFoto}>FOTO DO ATLETA</span>
     )
-    const assinaturaImg = assinatura && (
+    // carta ilustrativa: "Imperium Bikes" faz o papel da assinatura
+    const assinaturaImg = !assinatura && vazia ? (
+        <span className={s.assinaturaTexto}>Imperium Bikes</span>
+    ) : assinatura && (
         // eslint-disable-next-line @next/next/no-img-element -- assinatura do atleta (PNG sem fundo)
         <img className={s.assinatura} src={assinatura} alt={`Assinatura de ${carta.nome}`} />
     )
@@ -202,8 +204,8 @@ export function CartaEstilo({ carta, estilo, recorte = false, vazia: vaziaProp =
                 ref.current?.style.setProperty("--rx", "0deg")
                 ref.current?.style.setProperty("--ry", "0deg")
             }}
-            aria-label={vazia ? `Carta do ${LUGAR[lugar].toLowerCase()}, ainda a conquistar` : `Carta ${LUGAR[lugar].toLowerCase()} de ${carta.nome}. Toque para ${virada ? "ver a frente" : "ver o verso"}`}
-            className={cn(s.carta, s[`l${lugar}`], virada && s.virada, vaziaProp && s.vazia, mostruario && s.mostruario, cinzel.variable, josefin.variable, oswald.variable, className)}
+            aria-label={vazia ? `Carta ilustrativa do ${LUGAR[lugar].toLowerCase()}` : `Carta ${LUGAR[lugar].toLowerCase()} de ${carta.nome}. Toque para ${virada ? "ver a frente" : "ver o verso"}`}
+            className={cn(s.carta, s[`l${lugar}`], virada && s.virada, vaziaProp && s.vazia, mostruario && s.mostruario, cinzel.variable, josefin.variable, oswald.variable, assinaturaFonte.variable, className)}
         >
             <div className={s.miolo}>
                 <div className={cn(s.face, s[estilo], s[`l${lugar}`])}>
@@ -215,9 +217,9 @@ export function CartaEstilo({ carta, estilo, recorte = false, vazia: vaziaProp =
                             <Bordado
                                 lugar={lugar}
                                 carimbo={ROMANO[lugar]}
-                                textos={vazia ? [] : [
+                                textos={[
                                     { linha: carta.nome.toUpperCase(), fonte: `800 {0.07} ${cinzel.style.fontFamily}`, y: 0.79 },
-                                    { linha: `${LUGAR[lugar]} · ${carta.evento.nome.toUpperCase()} · ${ano}`, fonte: `700 {0.026} ${josefin.style.fontFamily}`, y: 0.835, espaco: 0.008 },
+                                    { linha: vazia ? `${LUGAR[lugar]} · EDIÇÃO OFICIAL · ${ano}` : `${LUGAR[lugar]} · ${carta.evento.nome.toUpperCase()} · ${ano}`, fonte: `700 {0.026} ${josefin.style.fontFamily}`, y: 0.835, espaco: 0.008 },
                                 ]}
                             />
                         </>
@@ -227,12 +229,10 @@ export function CartaEstilo({ carta, estilo, recorte = false, vazia: vaziaProp =
                             {atleta}
                             {assinaturaImg}
                             {indices}
-                            {!vazia && (
-                                <span className={s.nome}>
-                                    <b>{carta.nome}</b>
-                                    <span>{linhaLugar}</span>
-                                </span>
-                            )}
+                            <span className={s.nome}>
+                                <b>{carta.nome}</b>
+                                <span>{linhaLugar}</span>
+                            </span>
                         </>
                     )}
                     <span className={s.brilho} />

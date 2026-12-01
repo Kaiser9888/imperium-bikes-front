@@ -1,7 +1,7 @@
 "use client"
 
 import { useId, useMemo, useRef, useState } from "react"
-import { Josefin_Sans, Oswald } from "next/font/google"
+import { Josefin_Sans, Mrs_Saint_Delafield, Oswald } from "next/font/google"
 import qrcode from "qrcode-generator"
 
 import { numeroDaCarta, urlDaImagem, type Carta } from "@/lib/cartas"
@@ -11,6 +11,7 @@ import s from "./CartaNoir.module.css"
 
 const josefin = Josefin_Sans({ subsets: ["latin"], weight: ["100", "400", "600"], variable: "--font-josefin" })
 const oswald = Oswald({ subsets: ["latin"], weight: ["500"], variable: "--font-oswald" })
+const assinaturaFonte = Mrs_Saint_Delafield({ subsets: ["latin"], weight: "400", variable: "--font-assinatura" })
 
 const LUGAR = ["", "1º LUGAR", "2º LUGAR", "3º LUGAR"]
 const NIVEL: Record<string, string> = { ELITE: "Elite", AMADOR: "Amador", INICIANTE: "Iniciante" }
@@ -113,7 +114,7 @@ export function CartaNoir({ carta, recorte = false, vazia: vaziaProp = false, mo
                 ref.current?.style.setProperty("--ry", "0deg")
             }}
             aria-label={`Carta ${LUGAR[lugar].toLowerCase()} de ${carta.nome}. Toque para ${virada ? "ver a frente" : "ver o verso"}`}
-            className={cn(s.carta, s[`l${lugar}`], virada && s.virada, vaziaProp && s.vazia, mostruario && s.mostruario, josefin.variable, oswald.variable, className)}
+            className={cn(s.carta, s[`l${lugar}`], virada && s.virada, vaziaProp && s.vazia, mostruario && s.mostruario, josefin.variable, oswald.variable, assinaturaFonte.variable, className)}
         >
             <div className={s.miolo}>
                 {/* frente */}
@@ -121,8 +122,7 @@ export function CartaNoir({ carta, recorte = false, vazia: vaziaProp = false, mo
                     <span className={s.parede} />
                     <span className={cn(s.titulo, s.metalico)}>IB·ONE</span>
                     {carta.oficial && <span className={s.oficial}>EDIÇÃO OFICIAL</span>}
-                    {vazia && <span className={s.semFoto}>{mostruario ? `TEMPORADA ${carta.temporada}` : "A CONQUISTAR"}</span>}
-                    {!vazia && foto && recorte && (
+                    {foto && recorte && (
                         <>
                             {/* eslint-disable-next-line @next/next/no-img-element -- recorte do atleta */}
                             <img className={s.sombra} src={foto} alt="" />
@@ -130,13 +130,15 @@ export function CartaNoir({ carta, recorte = false, vazia: vaziaProp = false, mo
                             <img className={s.recorte} src={foto} alt="" />
                         </>
                     )}
-                    {!vazia && foto && !recorte && (
+                    {foto && !recorte && (
                         // eslint-disable-next-line @next/next/no-img-element -- foto do atleta (upload nosso ou Clerk)
                         <img className={s.foto} src={foto} alt="" />
                     )}
-                    {!vazia && !foto && <span className={s.semFoto}>FOTO DO ATLETA</span>}
+                    {!foto && <span className={s.semFoto}>FOTO DO ATLETA</span>}
                     <span className={s.lugar}>{LUGAR[lugar]}</span>
-                    {!vazia && <span className={s.vertical}>{[carta.nome, subtitulo].filter(Boolean).join(" · ").toUpperCase()}</span>}
+                    <span className={s.vertical}>{[carta.nome, subtitulo].filter(Boolean).join(" · ").toUpperCase()}</span>
+                    {/* carta ilustrativa: "Imperium Bikes" faz o papel da assinatura */}
+                    {!assinatura && vazia && <span className={s.assinaturaTexto}>Imperium Bikes</span>}
                     {assinatura && (
                         // eslint-disable-next-line @next/next/no-img-element -- assinatura do atleta (PNG sem fundo)
                         <img className={s.assinatura} src={assinatura} alt={`Assinatura de ${carta.nome}`} />

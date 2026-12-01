@@ -7,8 +7,8 @@ import api from "@/lib/api"
 import { compactarImagem } from "@/lib/imagem"
 import { MODOS, modoDaApi, modoParaApi, type ModoPontuacao } from "@/lib/placar"
 import { mensagemDaApi } from "@/services/tournamentService"
-import { EditorCategorias } from "@/components/torneios/EditorCategorias"
-import { lerCategorias, maiorValor, paraApi, paraForm, problemaNasCategorias, type CategoriaForm } from "@/lib/categorias-evento"
+import { AVISO_OFICIAL, EditorCategorias, EscolherNivel } from "@/components/torneios/EditorCategorias"
+import { lerCategorias, maiorValor, paraApi, paraForm, problemaNasCategorias, type CategoriaForm, type NivelCategoria } from "@/lib/categorias-evento"
 
 type Raw = Record<string, unknown>
 const texto = (v: unknown) => (typeof v === "string" ? v : "")
@@ -30,6 +30,7 @@ export function EditarEvento({ torneioId, aoSalvar }: { torneioId: string; aoSal
     const [modo, setModo] = useState<ModoPontuacao>("posicao")
     const [solidaria, setSolidaria] = useState(false)
     const [categorias, setCategorias] = useState<CategoriaForm[]>([])
+    const [nivelUnico, setNivelUnico] = useState<NivelCategoria | "">("")
     const [salvando, setSalvando] = useState(false)
     const [erro, setErro] = useState<string | null>(null)
     const [ok, setOk] = useState(false)
@@ -53,7 +54,12 @@ export function EditarEvento({ torneioId, aoSalvar }: { torneioId: string; aoSal
                 })
                 setModo(modoDaApi(d.scoringMode))
                 setSolidaria(Boolean(d.solidariaDescricao))
-                setCategorias(paraForm(lerCategorias(d.categoriasDetalhadas)))
+                const detalhes = lerCategorias(d.categoriasDetalhadas)
+                // Uma categoria "Geral" = evento sem categorias, só com o nível
+                if (detalhes.length <= 1 && (detalhes[0]?.nome ?? "Geral") === "Geral") {
+                    setCategorias([])
+                    setNivelUnico(detalhes[0]?.nivel ?? "")
+                } else setCategorias(paraForm(detalhes))
             })
             .catch((cause) => ativo && setErro(mensagemDaApi(cause, "Não foi possível carregar o evento.")))
         return () => {
@@ -81,13 +87,16 @@ export function EditarEvento({ torneioId, aoSalvar }: { torneioId: string; aoSal
 
     async function salvar(event: React.FormEvent) {
         event.preventDefault()
-        const problema = categorias.length ? problemaNasCategorias(categorias) : null
+        const problema = categorias.length ? problemaNasCategorias(categorias) : nivelUnico ? null : "Escolha o nível do evento: Elite, Amador ou Iniciante."
         if (problema) {
             setErro(problema)
             return
         }
         setSalvando(true)
         setErro(null)
+        const enviar = categorias.length
+            ? paraApi(categorias)
+            : [{ nome: "Geral", nivel: (nivelUnico || null) as NivelCategoria | null, valor: Number(form.valor) || 0, premiacao: form.premiacao.trim() || null }]
         try {
             await api.put(`/api/tournaments/${torneioId}`, {
                 name: form.nome.trim(),
@@ -106,8 +115,8 @@ export function EditarEvento({ torneioId, aoSalvar }: { torneioId: string; aoSal
                 coverImageUrl: form.capa || null,
                 scoringMode: modoParaApi(modo),
                 solidariaDescricao: solidaria ? form.doacao.trim() : "",
-                categoriasInscricao: paraApi(categorias).map((c) => c.nome),
-                categorias: paraApi(categorias),
+                categoriasInscricao: enviar.map((c) => c.nome),
+                categorias: enviar,
             })
             setOk(true)
             setForm((f) => ({ ...f, capa: "" }))
@@ -206,6 +215,16 @@ export function EditarEvento({ torneioId, aoSalvar }: { torneioId: string; aoSal
                         </div>
                     </fieldset>
 
+                    {categorias.length === 0 && (
+                        <div>
+                            <span className={rotulo}>Nível do evento</span>
+                            <p className="type-caption mt-1 text-muted-foreground">Define a carta que os três primeiros ganham.</p>
+                            <div className="mt-2">
+                                <EscolherNivel valor={nivelUnico} onChange={setNivelUnico} travado={travado && Boolean(raw && lerCategorias(raw.categoriasDetalhadas)[0]?.nivel)} />
+                            </div>
+                        </div>
+                    )}
+
                     <div>
                         <span className={rotulo}>Categorias</span>
                         <p className="type-caption mt-1 text-muted-foreground">
@@ -214,6 +233,7 @@ export function EditarEvento({ torneioId, aoSalvar }: { torneioId: string; aoSal
                         <div className="mt-2">
                             <EditorCategorias lista={categorias} onChange={setCategorias} travado={travado} nivelLivre={travado && categorias.some((c) => !c.nivel)} />
                         </div>
+                        <p className="type-caption mt-2 text-muted-foreground">{AVISO_OFICIAL}</p>
                     </div>
 
                     <div>

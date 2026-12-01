@@ -69,3 +69,38 @@ export const cartasApi = {
         return url
     },
 }
+
+/** Foto ilustrativa de cada modelo (usada até a carta ter dono). */
+export function fotoIlustrativa(oficial: boolean, nivel: Carta["nivel"]): string {
+    if (oficial) return "/cartas/ilustrativa-downhill.webp"
+    if (nivel === "ELITE") return "/cartas/ilustrativa-bmx.webp"
+    if (nivel === "INICIANTE") return "/cartas/ilustrativa-urbana.webp"
+    return "/cartas/ilustrativa-mountain.webp"
+}
+
+/**
+ * Carta ilustrativa: o modelo da categoria com foto de exemplo e "Imperium Bikes" no lugar do
+ * nome e da assinatura. Quando o resultado sai, a carta de verdade toma o lugar dela.
+ */
+export function cartaIlustrativa(opts: {
+    lugar: 1 | 2 | 3
+    oficial: boolean
+    nivel: Carta["nivel"]
+    categoria: string
+    temporada: number
+    eventoId: string
+    eventoNome?: string
+    eventoData?: string
+}): Carta {
+    const { lugar, oficial, nivel, categoria, temporada, eventoId } = opts
+    return {
+        id: `ilustrativa-${lugar}`, codigo: "", temporada, numero: 0, lugar, categoria, nivel, oficial,
+        nome: "Imperium Bikes", fotoUrl: fotoIlustrativa(oficial, nivel), assinaturaUrl: null, resultado: null, status: "EMITIDA",
+        reservadaAte: null, emitidaEm: null, donoId: null,
+        evento: { id: eventoId, nome: opts.eventoNome ?? "", data: opts.eventoData ?? `${temporada}-01-01`, local: null, distanciaM: null, subidaM: null },
+        souDono: false, podeTrocarNome: false, podeTrocarFoto: false, souOrganizador: false, pedidoNome: null, pedidoMeu: false,
+    }
+}
+
+export const AVISO_ILUSTRATIVA =
+    "Cartas ilustrativas. Quando o resultado sair, cada uma muda sozinha para a foto e o nome do vencedor, que pode trocar o nome e a foto uma vez."

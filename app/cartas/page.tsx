@@ -10,7 +10,7 @@ import { AppShell } from "@/components/layout/app-shell"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import api from "@/lib/api"
-import type { Carta } from "@/lib/cartas"
+import { AVISO_ILUSTRATIVA, cartaIlustrativa, type Carta } from "@/lib/cartas"
 
 type ModeloId = "IBONE" | "GRAFITE" | "FLUIDO" | "VELUDO"
 type Contagem = { modelo: ModeloId; total: number; primeiro: number; segundo: number; terceiro: number }
@@ -52,15 +52,9 @@ const MODELOS: { id: ModeloId; nome: string; quem: string; historia: string; niv
     },
 ]
 
-/** Carta-modelo (sem atleta) para mostrar o design da temporada. */
+/** Carta-modelo ilustrativa (semente fixa por ano: o fundo do mostruário não muda a cada visita). */
 function modeloDe(m: (typeof MODELOS)[number], temporada: number, lugar: 1 | 2 | 3): Carta {
-    return {
-        id: `${m.id}-${lugar}`, codigo: "", temporada, numero: 0, lugar, categoria: m.quem, nivel: m.nivel, oficial: m.oficial,
-        nome: "", fotoUrl: null, assinaturaUrl: null, resultado: null, status: "EMITIDA", reservadaAte: null, emitidaEm: null, donoId: null,
-        // semente fixa por modelo e ano: o fundo do mostruário não muda a cada visita
-        evento: { id: `mostruario-${temporada}`, nome: "", data: `${temporada}-01-01`, local: null, distanciaM: null, subidaM: null },
-        souDono: false, podeTrocarNome: false, podeTrocarFoto: false, souOrganizador: false, pedidoNome: null, pedidoMeu: false,
-    }
+    return cartaIlustrativa({ lugar, oficial: m.oficial, nivel: m.nivel, categoria: m.quem, temporada, eventoId: `mostruario-${temporada}-${m.id}` })
 }
 
 const numero = (n: number) => n.toLocaleString("pt-BR")
@@ -156,7 +150,7 @@ export default function CartasPage() {
                                 <ul className="grid grid-cols-3 items-end gap-3 pt-6">
                                     {([2, 1, 3] as const).map((l) => (
                                         <li key={l} className={l === 1 ? "-translate-y-5" : undefined}>
-                                            <CartaPodio carta={modeloDe(m, ano, l)} mostruario />
+                                            <CartaPodio carta={modeloDe(m, ano, l)} mostruario recorte />
                                         </li>
                                     ))}
                                 </ul>
@@ -188,7 +182,8 @@ export default function CartasPage() {
                     })}
                 </div>
 
-                <p className="type-body-small mt-16 text-muted-foreground">
+                <p className="type-caption mt-12 text-muted-foreground">{AVISO_ILUSTRATIVA}</p>
+                <p className="type-body-small mt-4 text-muted-foreground">
                     Ganhou uma carta? Ela fica no seu{" "}
                     <Link href="/perfil" className="text-foreground underline underline-offset-2">
                         perfil

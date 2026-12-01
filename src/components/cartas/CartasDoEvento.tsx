@@ -5,7 +5,7 @@ import { useEffect, useState } from "react"
 
 import { CartaPodio } from "@/components/cartas/CartaPodio"
 import type { NivelCategoria } from "@/lib/categorias-evento"
-import { cartasApi, type Carta } from "@/lib/cartas"
+import { AVISO_ILUSTRATIVA, cartaIlustrativa, cartasApi, type Carta } from "@/lib/cartas"
 
 /**
  * Pódio de cartas da categoria aberta no Ranking: sempre três vagas (2º, 1º mais alto, 3º).
@@ -39,14 +39,13 @@ export function CartasDoEvento({
     }, [tournamentId])
 
     const daCategoria = cartas.filter((c) => !categoria || c.categoria === categoria)
-    // vaga vazia: uma carta "molde" no estilo da categoria, sem atleta
-    const vaga = (lugar: 1 | 2 | 3): Carta => ({
-        id: `vaga-${lugar}`, codigo: "", temporada: Number(eventoData.slice(0, 4)) || new Date().getFullYear(), numero: 0, lugar,
-        categoria: categoria ?? "Geral", nivel, oficial, nome: "", fotoUrl: null, assinaturaUrl: null, resultado: null, status: "RESERVADA",
-        reservadaAte: null, emitidaEm: null, donoId: null,
-        evento: { id: tournamentId, nome: eventoNome, data: eventoData, local: null, distanciaM: null, subidaM: null },
-        souDono: false, podeTrocarNome: false, podeTrocarFoto: false, souOrganizador: false, pedidoNome: null, pedidoMeu: false,
-    })
+    // vaga sem dono: carta ilustrativa no modelo da categoria
+    const vaga = (lugar: 1 | 2 | 3) =>
+        cartaIlustrativa({
+            lugar, oficial, nivel, categoria: categoria ?? "Geral",
+            temporada: Number(eventoData.slice(0, 4)) || new Date().getFullYear(),
+            eventoId: tournamentId, eventoNome, eventoData,
+        })
     const ordem: (1 | 2 | 3)[] = [2, 1, 3]
 
     return (
@@ -57,7 +56,7 @@ export function CartasDoEvento({
                     const c = daCategoria.find((x) => x.lugar === lugar)
                     return (
                         <li key={lugar} className={lugar === 1 ? "-translate-y-4 sm:-translate-y-6" : undefined}>
-                            <CartaPodio carta={c ?? vaga(lugar)} vazia={!c} />
+                            <CartaPodio carta={c ?? vaga(lugar)} vazia={!c} recorte={!c} />
                             {c ? (
                                 <Link href={`/carta/${c.codigo}`} className="type-caption mt-1.5 block truncate text-center text-muted-foreground hover:underline">
                                     {c.status === "RESERVADA" ? "Guardada" : c.nome.split(" ")[0]} · ver
@@ -69,9 +68,10 @@ export function CartasDoEvento({
                     )
                 })}
             </ul>
-            {encerrado && daCategoria.length === 0 && (
+            {daCategoria.length < 3 && (
                 <p className="type-caption mt-3 text-muted-foreground">
-                    As cartas saem 7 dias depois do fim, quando o evento tem 8 ou mais inscritos pelo Imperium.
+                    {AVISO_ILUSTRATIVA}
+                    {encerrado && daCategoria.length === 0 && " As cartas saem 7 dias depois do fim, para categorias com 8 ou mais inscritos pelo Imperium."}
                 </p>
             )}
         </section>

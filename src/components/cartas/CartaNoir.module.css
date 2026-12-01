@@ -75,9 +75,10 @@
 
 /* carta ainda sem dono (pódio antes do resultado) */
 .vazia { cursor: default; }
-.vazia .frente { filter: brightness(.82) saturate(.6); }
 .vazia .semFoto { background: transparent; border: 1px dashed var(--metal-cor); color: var(--metal-cor); font-weight: 600; letter-spacing: .4em; }
 
 /* mostruário: o modelo da temporada, aceso */
 .mostruario { cursor: default; }
 .mostruario .semFoto { background: transparent; border: 1px solid var(--metal-cor); color: var(--metal-cor); font-weight: 600; letter-spacing: .4em; }
+
+.assinaturaTexto { position: absolute; z-index: 50; left: 9cqw; bottom: 13cqw; font-family: var(--font-assinatura), cursive; font-size: 15cqw; line-height: 1; color: #1c3fae; transform: rotate(-6deg); white-space: nowrap; }

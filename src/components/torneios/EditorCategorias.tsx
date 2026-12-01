@@ -2,7 +2,9 @@
 
 import { Plus, Trash2 } from "lucide-react"
 
-import { MAX_CATEGORIAS, NIVEIS, VALOR_MAXIMO, type CategoriaForm } from "@/lib/categorias-evento"
+import { CartaPodio } from "@/components/cartas/CartaPodio"
+import { cartaIlustrativa } from "@/lib/cartas"
+import { MAX_CATEGORIAS, NIVEIS, VALOR_MAXIMO, type CategoriaForm, type NivelCategoria } from "@/lib/categorias-evento"
 
 const CAMPO =
     "h-11 w-full rounded-lg border border-border bg-background px-3 text-base text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-foreground/40 disabled:cursor-not-allowed disabled:opacity-60"
@@ -41,7 +43,7 @@ export function EditorCategorias({
                                         maxLength={50}
                                         disabled={travado}
                                         onChange={(e) => mudar(i, "nome", e.target.value)}
-                                        placeholder="Ex.: Elite Feminino"
+                                        placeholder="Ex.: Pro, Sub-23, Estreante"
                                         data-plain
                                         className={`${CAMPO} font-semibold`}
                                     />
@@ -58,7 +60,8 @@ export function EditorCategorias({
                                 )}
                             </div>
 
-                            <div className="mt-3" role="radiogroup" aria-label={`Nível de ${c.nome || "categoria"}`}>
+                            <div className="mt-3 grid grid-cols-[minmax(0,1fr)_3.6rem] items-end gap-3">
+                            <div role="radiogroup" aria-label={`Nível de ${c.nome || "categoria"}`}>
                                 <span className="type-caption text-muted-foreground">Nível</span>
                                 <div className="mt-1.5 grid grid-cols-3 gap-1.5">
                                     {NIVEIS.map((n) => (
@@ -78,6 +81,8 @@ export function EditorCategorias({
                                         </button>
                                     ))}
                                 </div>
+                            </div>
+                            <PreviaCarta nivel={c.nivel || null} />
                             </div>
 
                             <div className="mt-3 grid grid-cols-[minmax(0,8rem)_minmax(0,1fr)] gap-2">
@@ -131,3 +136,45 @@ export function EditorCategorias({
         </div>
     )
 }
+
+/** Miniatura da carta que o nível gera (ilustrativa). */
+export function PreviaCarta({ nivel }: { nivel: NivelCategoria | null }) {
+    if (!nivel) return <span className="grid aspect-[5/7] w-full place-items-center rounded-md border border-dashed border-border text-[10px] text-muted-foreground">carta</span>
+    return (
+        <span className="block w-full" title="A carta que os três primeiros desta categoria ganham">
+            <CartaPodio carta={cartaIlustrativa({ lugar: 1, oficial: false, nivel, categoria: "", temporada: new Date().getFullYear(), eventoId: `previa-${nivel}` })} vazia recorte />
+        </span>
+    )
+}
+
+/** Evento sem categorias: o organizador escolhe o nível de todo mundo (define a carta do pódio). */
+export function EscolherNivel({ valor, onChange, travado = false }: { valor: NivelCategoria | ""; onChange: (n: NivelCategoria) => void; travado?: boolean }) {
+    return (
+        <div className="grid grid-cols-[minmax(0,1fr)_4.6rem] items-end gap-3">
+            <div role="radiogroup" aria-label="Nível do evento">
+                <div className="grid grid-cols-3 gap-1.5">
+                    {NIVEIS.map((n) => (
+                        <button
+                            key={n.valor}
+                            type="button"
+                            role="radio"
+                            aria-checked={valor === n.valor}
+                            disabled={travado}
+                            title={n.explica}
+                            onClick={() => onChange(n.valor)}
+                            className={`type-label h-11 rounded-lg border transition-colors disabled:cursor-not-allowed ${
+                                valor === n.valor ? "border-foreground bg-foreground text-background" : "border-border bg-background text-foreground hover:border-foreground/40"
+                            }`}
+                        >
+                            {n.rotulo}
+                        </button>
+                    ))}
+                </div>
+                <p className="type-caption mt-2 text-muted-foreground">{NIVEIS.find((n) => n.valor === valor)?.explica ?? "Escolha o nível de quem vai correr."}</p>
+            </div>
+            <PreviaCarta nivel={valor || null} />
+        </div>
+    )
+}
+
+export const AVISO_OFICIAL = "A Edição Oficial (Veludo Bordado) não se escolhe: sai sozinha nos eventos da Imperium e das contas autorizadas."

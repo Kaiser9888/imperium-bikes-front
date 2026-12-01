@@ -70,7 +70,6 @@
 
 /* carta ainda sem dono (pódio antes do resultado) */
 .vazia { cursor: default; }
-.vazia .face { filter: grayscale(.55) brightness(.6); }
 .vazia .semFoto { top: 50cqw; font-family: var(--font-oswald), sans-serif; font-weight: 700; font-size: 4.4cqw; letter-spacing: .4em; color: var(--metal-claro); text-shadow: 0 0 1.4cqw rgba(0, 0, 0, .9); }
 
 /* verso do Oficial: título longe dos cantos bordados */
@@ -81,3 +80,8 @@
 /* mostruário: o modelo da temporada, aceso */
 .mostruario { cursor: default; }
 .mostruario .semFoto { top: 50cqw; font-family: var(--font-oswald), sans-serif; font-weight: 700; font-size: 4.4cqw; letter-spacing: .4em; color: var(--metal-claro); text-shadow: 0 0 1.4cqw rgba(0, 0, 0, .9); }
+
+/* "Imperium Bikes" no lugar da assinatura (carta ilustrativa) */
+.assinaturaTexto { position: absolute; z-index: 45; left: 10cqw; bottom: 31cqw; font-family: var(--font-assinatura), cursive; font-size: 13cqw; line-height: 1; white-space: nowrap; transform: rotate(-8deg); color: #fff6e0; text-shadow: 0 .3cqw 1cqw rgba(0, 0, 0, .85); }
+.grafite .assinaturaTexto { bottom: 33cqw; color: #111; text-shadow: 0 0 1.2cqw rgba(255, 255, 255, .8); }
+.veludo .assinaturaTexto { bottom: 36cqw; color: #e9c77a; }

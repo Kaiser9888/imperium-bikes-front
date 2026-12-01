@@ -17,8 +17,8 @@ import { liquidoInscricaoCentavos, TAXA_PLATAFORMA_EVENTO_PERCENTUAL } from "@/l
 import { useRecebimentos } from "@/hooks/useRecebimentos"
 import { AtivarRecebimentos } from "@/components/carteira/AtivarRecebimentos"
 import { NOMES_UF } from "@/components/torneios/mapa-brasil-dados"
-import { EditorCategorias } from "@/components/torneios/EditorCategorias"
-import { maiorValor, paraApi, problemaNasCategorias, type CategoriaForm } from "@/lib/categorias-evento"
+import { AVISO_OFICIAL, EditorCategorias, EscolherNivel } from "@/components/torneios/EditorCategorias"
+import { maiorValor, paraApi, problemaNasCategorias, type CategoriaForm, type NivelCategoria } from "@/lib/categorias-evento"
 
 const PASSOS = ["O evento", "Local e vagas", "Inscrição"] as const
 
@@ -54,6 +54,8 @@ export default function CriarTorneioPage() {
     const [modo, setModo] = useState<ModoPontuacao | null>(null)
     // Categorias com nível, valor e premiação (ex.: Elite Masculino): vazio = todo mundo em "Geral"
     const [categorias, setCategorias] = useState<CategoriaForm[]>([])
+    // Sem categorias: o nível de todo mundo (define a carta do pódio)
+    const [nivelUnico, setNivelUnico] = useState<NivelCategoria | "">("")
     // Inscrição solidária: o que o inscrito leva no dia
     const [solidaria, setSolidaria] = useState(false)
     const [doacao, setDoacao] = useState("1 kg de alimento não perecível")
@@ -90,6 +92,12 @@ export default function CriarTorneioPage() {
         setForm((prev) => ({ ...prev, [campo]: valor }))
     }
 
+    /** Sem categorias, vira uma categoria "Geral" com o nível escolhido, o valor e o prêmio do evento. */
+    const categoriasParaEnviar = () =>
+        categorias.length
+            ? paraApi(categorias)
+            : [{ nome: "Geral", nivel: (nivelUnico || null) as NivelCategoria | null, valor: Number(form.valorInscricao) || 0, premiacao: form.premiacao.trim() || null }]
+
     const handleSubmit = async () => {
         if (!isSignedIn) {
             window.location.assign(`/sign-in?redirect_url=${encodeURIComponent(window.location.pathname)}`)
@@ -106,8 +114,8 @@ export default function CriarTorneioPage() {
                 registrationFee: categorias.length ? maiorValor(categorias) : Number(form.valorInscricao) || 0, prizes: form.premiacao.trim(), rules: form.regras.trim(), coverImageUrl: form.capa,
                 scoringMode: modo ?? "posicao",
                 solidariaDescricao: solidaria ? doacao.trim() : "",
-                categoriasInscricao: paraApi(categorias).map((c) => c.nome),
-                categorias: paraApi(categorias),
+                categoriasInscricao: categoriasParaEnviar().map((c) => c.nome),
+                categorias: categoriasParaEnviar(),
             }))
             setRascunhoId(id)
             const publicado = await tournamentService.publicar(id)
@@ -136,6 +144,7 @@ export default function CriarTorneioPage() {
         }
         if (p === 3) {
             if (categorias.length) return problemaNasCategorias(categorias)
+            if (!nivelUnico) return "Escolha o nível do evento: Elite, Amador ou Iniciante."
             const v = Number(form.valorInscricao) || 0
             if (v > 0 && v < 10) return "A inscrição paga é de no mínimo R$ 10,00. Deixe vazio para ser grátis."
             if (v > 500) return "A inscrição pode ser de até R$ 500,00."
@@ -389,15 +398,26 @@ export default function CriarTorneioPage() {
                             <p className="type-body-small mt-1.5 text-muted-foreground">Confira o resumo e publique.</p>
                         </div>
 
+                        {categorias.length === 0 && (
+                            <div>
+                                <h2 className={rotulo}>Nível do evento</h2>
+                                <p className={ajuda}>Define a carta que os três primeiros ganham. Se o evento tiver mais de um nível, separe em categorias logo abaixo.</p>
+                                <div className="mt-3">
+                                    <EscolherNivel valor={nivelUnico} onChange={setNivelUnico} />
+                                </div>
+                            </div>
+                        )}
+
                         <div>
                             <h2 className={rotulo}>Categorias <span className="font-normal text-muted-foreground">(opcional)</span></h2>
                             <p className={ajuda}>
-                                Cada categoria tem o seu nível, o seu valor, a sua premiação e o seu pódio. O nível (Elite, Amador ou Iniciante) define a
-                                carta que os três primeiros ganham. Feminino, Júnior e Master vão no nome: Elite Feminino ganha a carta de Elite.
+                                Cada categoria tem o seu nível, o seu valor, a sua premiação, o seu pódio e a sua carta. Só ganha carta a categoria com 8 ou mais
+                                inscritos pelo Imperium.
                             </p>
                             <div className="mt-3">
                                 <EditorCategorias lista={categorias} onChange={setCategorias} />
                             </div>
+                            <p className="type-caption mt-3 text-muted-foreground">{AVISO_OFICIAL}</p>
                         </div>
 
 {categorias.length === 0 ? (
