@@ -7,7 +7,7 @@ import { useAuth } from "@clerk/nextjs"
 import { BadgeCheck, Clock, ImagePlus, PenLine, Signature } from "lucide-react"
 import { toast } from "sonner"
 
-import { CartaNoir } from "@/components/cartas/CartaNoir"
+import { CartaPodio } from "@/components/cartas/CartaPodio"
 import { AppShell } from "@/components/layout/app-shell"
 import { Button } from "@/components/ui/button"
 import { DenunciarButton } from "@/components/ui/denunciar-button"
@@ -90,7 +90,7 @@ export default function CartaPage() {
         <AppShell busca={false}>
             <main className="mx-auto grid w-full max-w-5xl gap-10 px-4 pb-20 pt-6 sm:px-6 lg:grid-cols-[minmax(0,320px)_minmax(0,1fr)] lg:pt-12">
                 <div className="mx-auto w-full max-w-[320px]">
-                    <CartaNoir carta={carta} />
+                    <CartaPodio carta={carta} />
                     <p className="type-caption mt-3 text-center text-muted-foreground">Toque na carta para ver o verso</p>
                 </div>
 

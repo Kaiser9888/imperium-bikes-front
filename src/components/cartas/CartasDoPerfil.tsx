@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { useEffect, useState } from "react"
 
-import { CartaNoir } from "@/components/cartas/CartaNoir"
+import { CartaPodio } from "@/components/cartas/CartaPodio"
 import { cartasApi, numeroDaCarta, type Carta } from "@/lib/cartas"
 
 /** Cartas do pódio do atleta. Só aparece quando ele tem alguma (não ocupa espaço à toa). */
@@ -27,7 +27,7 @@ export function CartasDoPerfil({ userId }: { userId: string }) {
             <ul className="-mx-4 mt-4 flex gap-4 overflow-x-auto px-4 pb-2 [scrollbar-width:none] sm:mx-0 sm:px-0">
                 {cartas.map((c) => (
                     <li key={c.codigo} className="w-40 shrink-0 sm:w-44">
-                        <CartaNoir carta={c} />
+                        <CartaPodio carta={c} />
                         <Link href={`/carta/${c.codigo}`} className="type-caption mt-2 block text-center text-muted-foreground underline-offset-2 hover:underline">
                             Nº {numeroDaCarta(c.numero)} · {c.evento.nome}
                         </Link>

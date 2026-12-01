@@ -24,6 +24,8 @@ export interface Tournament {
     banner: string
     organizadorId: string
     organizadorNome: string
+    /** Conta Oficial: o pódio é Edição Oficial. */
+    organizadorOficial: boolean
     organizadorFoto: string | null
     /** Cancelado aparece como "encerrado" nas listas; aqui dá para diferenciar. */
     cancelado: boolean
@@ -63,6 +65,7 @@ function normalize(item: Raw): Tournament {
         banner: item.coverImageUrl ? urlDaArte(String(item.coverImageUrl)) : "/placeholder.svg",
         organizadorId: String(organizer.id ?? ""),
         organizadorNome: String(organizer.name ?? ""),
+        organizadorOficial: organizer.oficial === true,
         organizadorFoto: typeof organizer.avatarUrl === "string" && organizer.avatarUrl ? organizer.avatarUrl : null,
         cancelado: status === "CANCELLED",
         modo: modoDaApi(item.scoringMode),

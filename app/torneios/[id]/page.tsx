@@ -16,7 +16,7 @@ import { Loader } from "@/components/ui/loader"
 import { ShareButton } from "@/components/ui/share-button"
 import { Galeria } from "@/components/torneios/Galeria"
 import { Percurso } from "@/components/torneios/Percurso"
-import { Avatar, Classificacao, Podio, PodioVazio } from "@/components/torneios/Placar"
+import { Avatar, Classificacao, Podio } from "@/components/torneios/Placar"
 import { VideoCard } from "@/components/videos/VideoCard"
 import { VideoPlayer } from "@/components/videos/VideoPlayer"
 import { YouTubePlayer } from "@/components/videos/YouTubePlayer"
@@ -773,13 +773,22 @@ export default function TorneioDetalhesPage() {
                             {abaAtual === "ranking" &&
                                 (inscritos.length === 0 ? (
                                     <div className="space-y-6">
-                                        <PodioVazio />
+                                        <CartasDoEvento
+                                            tournamentId={torneio.id}
+                                            eventoNome={torneio.nome}
+                                            eventoData={torneio.dataFim || torneio.dataInicio}
+                                            categoria={categoriaAtual || null}
+                                            nivel={torneio.categoriasDetalhadas.find((c) => c.nome === categoriaAtual)?.nivel ?? null}
+                                            oficial={torneio.organizadorOficial}
+                                            encerrado={torneio.status === "encerrado" && !torneio.cancelado}
+                                        />
                                         <p className="type-body-small text-muted-foreground">Ninguém confirmou a inscrição ainda. Seja o primeiro.</p>
                                     </div>
                                 ) : (
                                     <div className="space-y-6">
                                         {filtroCategorias}
-                                        {comResultado ? (
+                                        {/* Ao vivo: o pódio de fotos mostra quem está na frente; fora disso, o pódio de cartas */}
+                                        {andamento && comResultado ? (
                                             <Podio
                                                 inscritos={daCategoria}
                                                 modo={torneio.modo}
@@ -787,9 +796,24 @@ export default function TorneioDetalhesPage() {
                                                 imagemHref={`/torneios/${torneio.id}/podio${categoriaAtual ? `?categoria=${encodeURIComponent(categoriaAtual)}` : ""}`}
                                             />
                                         ) : (
-                                            <PodioVazio />
+                                            <CartasDoEvento
+                                            tournamentId={torneio.id}
+                                            eventoNome={torneio.nome}
+                                            eventoData={torneio.dataFim || torneio.dataInicio}
+                                            categoria={categoriaAtual || null}
+                                            nivel={torneio.categoriasDetalhadas.find((c) => c.nome === categoriaAtual)?.nivel ?? null}
+                                            oficial={torneio.organizadorOficial}
+                                            encerrado={torneio.status === "encerrado" && !torneio.cancelado}
+                                        />
                                         )}
-                                        <CartasDoEvento tournamentId={torneio.id} categoria={categoriaAtual || null} encerrado={torneio.status === "encerrado" && !torneio.cancelado} />
+                                        {!andamento && comResultado && (
+                                            <Link
+                                                href={`/torneios/${torneio.id}/podio${categoriaAtual ? `?categoria=${encodeURIComponent(categoriaAtual)}` : ""}`}
+                                                className="type-caption inline-flex font-semibold text-muted-foreground underline underline-offset-2"
+                                            >
+                                                Imagem do pódio para o Instagram
+                                            </Link>
+                                        )}
                                         <Classificacao
                                             inscritos={daCategoria}
                                             modo={torneio.modo}

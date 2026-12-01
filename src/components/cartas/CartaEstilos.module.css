@@ -1,0 +1,79 @@
+/* Cartas Grafite (Amador), Tinta fluida (Iniciante) e Veludo bordado (Oficial). Medidas em cqw. */
+.carta { width: 100%; max-width: 320px; aspect-ratio: 5 / 7; perspective: 1300px; cursor: pointer; display: block; }
+.carta:focus-visible { outline: 2px solid currentColor; outline-offset: 6px; border-radius: 14px; }
+.miolo { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform .65s cubic-bezier(.2, .7, .2, 1); transform: rotateY(var(--giro, 0deg)) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); }
+.virada .miolo { --giro: 180deg; }
+@media (prefers-reduced-motion: reduce) { .miolo { transition: none; } }
+.face { position: absolute; inset: 0; border-radius: 12px; overflow: hidden; backface-visibility: hidden; container-type: inline-size; isolation: isolate; box-shadow: 0 26px 50px -20px rgba(0, 0, 0, .8), 0 4px 10px rgba(0, 0, 0, .3); font-family: var(--font-josefin), "Century Gothic", sans-serif; }
+.verso { transform: rotateY(180deg); }
+.fundo { position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 0; }
+.camada { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+.moldura { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 20; pointer-events: none; }
+.brilho { position: absolute; inset: 0; z-index: 70; pointer-events: none; mix-blend-mode: screen; opacity: .5; background: radial-gradient(circle at var(--mx, 30%) var(--my, 20%), rgba(255, 250, 230, .3), transparent 32%); }
+.filete { z-index: 90; }
+
+/* metal de cada lugar: moldura, cantos e detalhes */
+.l1 { --metal: #e2bf62; --metal-claro: #fff2c4; }
+.l2 { --metal: #d9dee4; --metal-claro: #ffffff; }
+.l3 { --metal: #d08a5a; --metal-claro: #ffe0c8; }
+
+/* atleta: recorte (PNG sem fundo) solto; foto comum se funde no fundo pelas bordas */
+.recorte { position: absolute; z-index: 30; left: 8cqw; top: 12cqw; width: 84cqw; height: auto; pointer-events: none; }
+.foto { position: absolute; z-index: 30; left: 9cqw; top: 9cqw; width: 82cqw; height: 92cqw; object-fit: cover; pointer-events: none;
+  -webkit-mask-image: radial-gradient(75% 70% at 50% 45%, #000 55%, transparent 100%); mask-image: radial-gradient(75% 70% at 50% 45%, #000 55%, transparent 100%); }
+.semFoto { position: absolute; z-index: 30; left: 0; right: 0; top: 40cqw; text-align: center; font-size: 3cqw; letter-spacing: .3em; color: rgba(255, 255, 255, .5); }
+.assinatura { position: absolute; z-index: 45; left: 10cqw; bottom: 31cqw; width: 52cqw; height: 18cqw; object-fit: contain; object-position: left bottom; transform: rotate(-8deg); }
+
+/* canto de baralho: lugar em romano + orca no lugar do naipe */
+.indice { position: absolute; z-index: 50; display: flex; flex-direction: column; align-items: center; gap: .6cqw; width: 14cqw; color: var(--metal); }
+.indice b { font-family: var(--font-cinzel), Georgia, serif; font-weight: 800; font-size: 8cqw; line-height: 1; text-shadow: 0 0 1.4cqw rgba(0, 0, 0, .6); }
+.indice svg { width: 9cqw; height: auto; filter: drop-shadow(0 0 .6cqw rgba(0, 0, 0, .7)); }
+.cima { left: 4.2cqw; top: 3.6cqw; }
+.baixo { right: 4.2cqw; bottom: 3.6cqw; transform: rotate(180deg); }
+.nome { position: absolute; z-index: 55; left: 14cqw; right: 14cqw; bottom: 15cqw; text-align: center; line-height: 1; color: #fff; text-shadow: 0 .3cqw 0 #000, 0 0 1.6cqw rgba(0, 0, 0, .8); }
+.nome b { display: block; font-family: var(--font-oswald), "Arial Narrow", sans-serif; font-weight: 700; font-size: 7.2cqw; letter-spacing: .05em; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nome span { display: block; margin-top: 1.4cqw; font-weight: 700; font-size: 2.7cqw; letter-spacing: .3em; color: var(--metal-claro); }
+
+/* Grafite: margem creme de baralho */
+.grafite { background: #f2ebdd; }
+.grafite .fundo { inset: 7cqw; width: calc(100% - 14cqw); height: calc(100% - 14cqw); }
+.grafite .recorte { filter: drop-shadow(.8cqw .8cqw 0 #111) drop-shadow(0 1.4cqw 1.4cqw rgba(0, 0, 0, .5)); }
+.grafite .indice { color: #8a1018; }
+.grafite .indice b { font-size: 9cqw; text-shadow: none; }
+.grafite .indice svg { width: 10cqw; filter: none; }
+.grafite.l1 .indice { color: #a07a1c; } .grafite.l2 .indice { color: #6a727b; } .grafite.l3 .indice { color: #8f4a22; }
+.grafite .nome { bottom: 17cqw; }
+.grafite .assinatura { bottom: 33cqw; filter: drop-shadow(0 0 1cqw rgba(255, 255, 255, .7)); }
+
+/* Fluido */
+.fluido .recorte { filter: drop-shadow(0 1.4cqw 1.6cqw rgba(0, 0, 0, .7)); }
+
+/* Veludo */
+.veludo { background: #0a0a0b; }
+.veludo .recorte { left: 6cqw; top: 14cqw; width: 88cqw; filter: drop-shadow(0 1.6cqw 1.8cqw rgba(0, 0, 0, .85)) saturate(1.05); }
+.veludo .foto { top: 14cqw; }
+.veludo .assinatura { bottom: 36cqw; }
+
+/* verso */
+.ficha { position: absolute; z-index: 40; inset: 16cqw 13cqw 30cqw; display: flex; flex-direction: column; color: #f4efe6; text-shadow: 0 .2cqw .6cqw rgba(0, 0, 0, .8); }
+.ficha .marca { text-align: center; font-family: var(--font-cinzel), Georgia, serif; font-weight: 800; font-size: 6.4cqw; letter-spacing: .14em; color: var(--metal); }
+.ficha .quem { text-align: center; margin-top: 3cqw; font-family: var(--font-oswald), sans-serif; font-weight: 700; font-size: 6cqw; letter-spacing: .05em; text-transform: uppercase; }
+.ficha .sub { text-align: center; font-weight: 700; font-size: 2.6cqw; letter-spacing: .28em; color: var(--metal-claro); margin-top: .6cqw; }
+.ficha table { margin-top: 3.4cqw; width: 100%; border-collapse: collapse; font-size: 3cqw; }
+.ficha td { padding: 1.2cqw 0; border-bottom: 1px solid rgba(255, 255, 255, .18); }
+.ficha td:first-child { letter-spacing: .2em; font-size: 2.4cqw; text-transform: uppercase; opacity: .75; }
+.ficha td:last-child { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.autentica { position: absolute; z-index: 40; left: 13cqw; right: 13cqw; bottom: 12cqw; display: flex; gap: 3cqw; align-items: center; color: #f4efe6; font-size: 2.6cqw; line-height: 1.4; letter-spacing: .05em; }
+.autentica svg { width: 14cqw; height: 14cqw; flex: none; }
+.autentica b { display: block; font-family: ui-monospace, Consolas, monospace; font-size: 3.4cqw; letter-spacing: .08em; color: var(--metal-claro); }
+.grafite .ficha, .grafite .autentica { inset-inline: 15cqw; }
+
+/* carta ainda sem dono (pódio antes do resultado) */
+.vazia { cursor: default; }
+.vazia .face { filter: grayscale(.55) brightness(.6); }
+.vazia .semFoto { top: 50cqw; font-family: var(--font-oswald), sans-serif; font-weight: 700; font-size: 4.4cqw; letter-spacing: .4em; color: var(--metal-claro); text-shadow: 0 0 1.4cqw rgba(0, 0, 0, .9); }
+
+/* verso do Oficial: título longe dos cantos bordados */
+.veludo .ficha { inset: 21cqw 15cqw 30cqw; }
+.veludo .ficha .marca { font-size: 5cqw; }
+.veludo .autentica { left: 17cqw; right: 17cqw; bottom: 15cqw; }

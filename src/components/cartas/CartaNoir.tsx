@@ -17,11 +17,11 @@ const NIVEL: Record<string, string> = { ELITE: "Elite", AMADOR: "Amador", INICIA
 const FILETE: Record<number, [string, string, string]> = { 1: ["#8a6a24", "#c9a24a", "#fff4c8"], 2: ["#7e868f", "#c4cad1", "#ffffff"], 3: ["#6e3b1a", "#b5703e", "#ffe0c6"] }
 
 /** Linha fina em volta com IMPERIUM BIKES; a faixa de luz segue o dedo/mouse. */
-function Filete({ id, lugar }: { id: string; lugar: number }) {
-    const [escuro, base, claro] = FILETE[lugar] ?? FILETE[2]
+export function Filete({ id, lugar, cores, className }: { id: string; lugar: number; cores?: [string, string, string]; className?: string }) {
+    const [escuro, base, claro] = cores ?? FILETE[lugar] ?? FILETE[2]
     const perimetro = 2 * (238 + 338) - 8 * 6 + 2 * Math.PI * 6
     return (
-        <svg className={s.filete} viewBox="0 0 250 350" aria-hidden="true">
+        <svg className={cn(s.filete, className)} viewBox="0 0 250 350" aria-hidden="true">
             <defs>
                 <linearGradient data-luz id={id} gradientUnits="userSpaceOnUse" x1="-250" y1="-350" x2="500" y2="700">
                     <stop offset="0" stopColor={escuro} />
@@ -41,7 +41,7 @@ function Filete({ id, lugar }: { id: string; lugar: number }) {
 }
 
 /** QR de verdade para a página de conferência da carta. */
-function QR({ texto }: { texto: string }) {
+export function QR({ texto, tinta = "#2a2a2a", fundo = "#fff" }: { texto: string; tinta?: string; fundo?: string }) {
     const caminho = useMemo(() => {
         const q = qrcode(0, "M")
         q.addData(texto)
@@ -53,8 +53,8 @@ function QR({ texto }: { texto: string }) {
     }, [texto])
     return (
         <svg viewBox={`-1 -1 ${caminho.n + 2} ${caminho.n + 2}`} shapeRendering="crispEdges" aria-label="QR code de conferência">
-            <rect x="-1" y="-1" width={caminho.n + 2} height={caminho.n + 2} fill="#fff" />
-            <path d={caminho.d} fill="#2a2a2a" />
+            <rect x="-1" y="-1" width={caminho.n + 2} height={caminho.n + 2} fill={fundo} />
+            <path d={caminho.d} fill={tinta} />
         </svg>
     )
 }
@@ -66,7 +66,7 @@ const dataBR = (iso: string | null) => (iso ? new Date(`${iso.slice(0, 10)}T12:0
  * do metal do lugar (ouro, prata, bronze). Frente só com o ano; verso com a ficha e o QR.
  * Toque vira a carta.
  */
-export function CartaNoir({ carta, recorte = false, className }: { carta: Carta; recorte?: boolean; className?: string }) {
+export function CartaNoir({ carta, recorte = false, vazia = false, className }: { carta: Carta; recorte?: boolean; vazia?: boolean; className?: string }) {
     const id = useId().replace(/:/g, "")
     const [virada, setVirada] = useState(false)
     const ref = useRef<HTMLDivElement>(null)
@@ -98,8 +98,9 @@ export function CartaNoir({ carta, recorte = false, className }: { carta: Carta;
             ref={ref}
             role="button"
             tabIndex={0}
-            onClick={() => setVirada((v) => !v)}
+            onClick={() => !vazia && setVirada((v) => !v)}
             onKeyDown={(e) => {
+                if (vazia) return
                 if (e.key === "Enter" || e.key === " ") {
                     e.preventDefault()
                     setVirada((v) => !v)
@@ -111,15 +112,16 @@ export function CartaNoir({ carta, recorte = false, className }: { carta: Carta;
                 ref.current?.style.setProperty("--ry", "0deg")
             }}
             aria-label={`Carta ${LUGAR[lugar].toLowerCase()} de ${carta.nome}. Toque para ${virada ? "ver a frente" : "ver o verso"}`}
-            className={cn(s.carta, s[`l${lugar}`], virada && s.virada, josefin.variable, oswald.variable, className)}
+            className={cn(s.carta, s[`l${lugar}`], virada && s.virada, vazia && s.vazia, josefin.variable, oswald.variable, className)}
         >
             <div className={s.miolo}>
                 {/* frente */}
                 <div className={cn(s.face, s.frente)}>
                     <span className={s.parede} />
-                    <span className={cn(s.titulo, s.metalico)}>NOIR</span>
+                    <span className={cn(s.titulo, s.metalico)}>IB·ONE</span>
                     {carta.oficial && <span className={s.oficial}>EDIÇÃO OFICIAL</span>}
-                    {foto && recorte && (
+                    {vazia && <span className={s.semFoto}>A CONQUISTAR</span>}
+                    {!vazia && foto && recorte && (
                         <>
                             {/* eslint-disable-next-line @next/next/no-img-element -- recorte do atleta */}
                             <img className={s.sombra} src={foto} alt="" />
@@ -127,20 +129,20 @@ export function CartaNoir({ carta, recorte = false, className }: { carta: Carta;
                             <img className={s.recorte} src={foto} alt="" />
                         </>
                     )}
-                    {foto && !recorte && (
+                    {!vazia && foto && !recorte && (
                         // eslint-disable-next-line @next/next/no-img-element -- foto do atleta (upload nosso ou Clerk)
                         <img className={s.foto} src={foto} alt="" />
                     )}
-                    {!foto && <span className={s.semFoto}>FOTO DO ATLETA</span>}
+                    {!vazia && !foto && <span className={s.semFoto}>FOTO DO ATLETA</span>}
                     <span className={s.lugar}>{LUGAR[lugar]}</span>
-                    <span className={s.vertical}>{[carta.nome, subtitulo].filter(Boolean).join(" · ").toUpperCase()}</span>
+                    {!vazia && <span className={s.vertical}>{[carta.nome, subtitulo].filter(Boolean).join(" · ").toUpperCase()}</span>}
                     {assinatura && (
                         // eslint-disable-next-line @next/next/no-img-element -- assinatura do atleta (PNG sem fundo)
                         <img className={s.assinatura} src={assinatura} alt={`Assinatura de ${carta.nome}`} />
                     )}
                     <span className={s.rodape}>
                         <span>{ano}</span>
-                        <span>Nº {numeroDaCarta(carta.numero)}</span>
+                        <span>{vazia ? "" : `Nº ${numeroDaCarta(carta.numero)}`}</span>
                     </span>
                     <span className={s.reflexo} />
                     <Filete id={`${id}f`} lugar={lugar} />
@@ -149,7 +151,7 @@ export function CartaNoir({ carta, recorte = false, className }: { carta: Carta;
                 {/* verso */}
                 <div className={cn(s.face, s.verso, s.versoFundo)}>
                     <div className={s.conteudo}>
-                        <span className={s.marca}>NOIR</span>
+                        <span className={s.marca}>IB·ONE</span>
                         <span className={s.quem}>
                             <b>{carta.nome}</b>
                             <span>{subtitulo || carta.categoria}</span>
