@@ -25,6 +25,8 @@ export interface VideoItem {
     userAvatarUrl?: string;
     createdAt: string;
     isShort?: boolean;
+    /** O criador deixou baixar (cópia com a marca dele). */
+    downloadPermitido?: boolean;
     /** Live criada (ainda não virou replay). */
     isLive?: boolean;
     /** Live transmitindo agora. */

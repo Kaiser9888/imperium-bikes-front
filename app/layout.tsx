@@ -72,7 +72,14 @@ export default function RootLayout({
   children: React.ReactNode
 }>) {
   return (
-    <ClerkProvider localization={ptBR} signInUrl="/sign-in" signUpUrl="/sign-up">
+    <ClerkProvider
+      localization={ptBR}
+      signInUrl="/sign-in"
+      signUpUrl="/sign-up"
+      // Na janela de conta do Clerk ficam só e-mail, senha e aparelhos: nome e foto são do nosso perfil
+      // (com limite de troca), e excluir conta é pela nossa tela, que apaga também os dados do site.
+      appearance={{ elements: { profileSection__profile: { display: "none" }, profileSection__danger: { display: "none" } } }}
+    >
       {/* A variável da fonte fica no <html> para os tokens do :root conseguirem lê-la */}
       <html lang="pt-BR" className={`${geistSans.variable} ${cinzel.variable}`} suppressHydrationWarning>
         <body className="antialiased">

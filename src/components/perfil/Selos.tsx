@@ -227,3 +227,9 @@ export function Selos({ selos, pequeno, className }: { selos: SelosDaConta; pequ
         </>
     )
 }
+
+/** A medalha de um selo pelo nome (página de selos, onde não há conta para olhar). */
+export function SimboloDoSelo({ chave, className, apagado }: { chave: "vendedor" | "criador" | "imperador" | "oficial"; className?: string; apagado?: boolean }) {
+    const tipo = TIPOS.find((t) => t.chave === chave)!
+    return <SimboloSelo tipo={tipo} className={className} apagado={apagado} />
+}

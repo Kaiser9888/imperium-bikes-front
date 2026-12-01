@@ -3,10 +3,11 @@
 import { useCallback, useEffect, useState } from "react"
 import Link from "next/link"
 import { useUser } from "@clerk/nextjs"
-import { BadgeCheck, Check, Circle, Clapperboard, Copy, Store, type LucideIcon } from "lucide-react"
+import { Check, Clock, Copy, Minus, ShieldCheck } from "lucide-react"
 
 import { AppShell } from "@/components/layout/app-shell"
 import { PageHeading } from "@/components/layout/page-heading"
+import { SimboloDoSelo } from "@/components/perfil/Selos"
 import { Button } from "@/components/ui/button"
 import { ErrorState } from "@/components/ui/error-state"
 import { Input } from "@/components/ui/input"
@@ -56,25 +57,36 @@ export default function SelosPage() {
 
     return (
         <AppShell>
-            <main className="mx-auto w-full max-w-2xl px-4 pb-16 pt-4 sm:px-6">
+            <main className="mx-auto w-full max-w-3xl px-4 pb-16 pt-4 sm:px-6">
                 <PageHeading
-                    title="Selos de verificado"
-                    description="Selos que aparecem no seu perfil e nos seus anúncios. Ninguém compra selo: o Imperium confere antes."
+                    title="Selos de verificação"
+                    description="Mostram a compradores e seguidores que a sua conta foi conferida."
                     back={{ href: "/configuracoes", label: "Configurações" }}
                 />
+
+                <p className="type-body-small mt-5 flex items-start gap-2.5 rounded-xl border border-border bg-surface px-4 py-3 text-muted-foreground">
+                    <ShieldCheck className="mt-0.5 size-4 shrink-0 text-brand" aria-hidden="true" />
+                    <span>
+                        <strong className="text-foreground">Selo não se compra.</strong> Cada um é conferido pelo site ou pela equipe do Imperium, e sai se a
+                        conta deixar de cumprir as regras.
+                    </span>
+                </p>
 
                 {(!isLoaded || (isSignedIn && !dados && !falhou)) && <Loader className="py-16" />}
                 {isLoaded && !isSignedIn && <p className="type-body mt-8 text-muted-foreground">Entre para ver seus selos.</p>}
                 {falhou && <ErrorState onRetry={carregar} />}
 
                 {dados && (
-                    <div className="mt-8 flex flex-col gap-5">
+                    <div className="mt-8 flex flex-col gap-6">
                         <Vendedor dados={dados} />
                         <PedidoSelo
                             tipo="criador"
-                            icone={Clapperboard}
                             titulo="Criador verificado"
-                            explica={`Para quem tem pelo menos ${dados.seguidoresMeta.toLocaleString("pt-BR")} seguidores no Instagram, TikTok, YouTube ou outra rede.`}
+                            explica="Para atletas e criadores de conteúdo com público em outra rede."
+                            requisitos={[
+                                `Pelo menos ${dados.seguidoresMeta.toLocaleString("pt-BR")} seguidores no Instagram, TikTok, YouTube ou outra rede`,
+                                "Perfil que mostre que é você (a equipe confere)",
+                            ]}
                             ativo={dados.criadorVerificado}
                             pedido={dados.criador}
                             codigo={dados.codigo}
@@ -82,9 +94,9 @@ export default function SelosPage() {
                         />
                         <PedidoSelo
                             tipo="loja"
-                            icone={Store}
                             titulo="Loja verificada"
-                            explica="Para bicicletarias, lojas e marcas com CNPJ ativo."
+                            explica="Para bicicletarias, lojas e marcas. Aparece com o selo azul e o nome da empresa."
+                            requisitos={["CNPJ ativo na Receita Federal", "Instagram ou site oficial da empresa"]}
                             ativo={dados.lojaVerificada}
                             nomeAtivo={dados.lojaNome}
                             pedido={dados.loja}
@@ -98,52 +110,133 @@ export default function SelosPage() {
     )
 }
 
-function Cartao({ icone: Icone, titulo, status, children }: { icone: LucideIcon; titulo: string; status?: React.ReactNode; children: React.ReactNode }) {
+/** Cartão de um selo: a medalha de verdade, nome, situação e o conteúdo. */
+function Cartao({
+    selo,
+    titulo,
+    explica,
+    status,
+    conquistado,
+    children,
+}: {
+    selo: "vendedor" | "criador"
+    titulo: string
+    explica: string
+    status: React.ReactNode
+    conquistado: boolean
+    children: React.ReactNode
+}) {
     return (
-        <section className="rounded-xl border border-border bg-surface p-5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="type-label flex items-center gap-2 text-foreground">
-                    <Icone className="size-4" aria-hidden="true" />
-                    {titulo}
-                </h2>
-                {status}
-            </div>
-            <div className="mt-3">{children}</div>
+        <section className="overflow-hidden rounded-2xl border border-border bg-surface">
+            <header className="flex items-start gap-4 border-b border-border p-5">
+                <SimboloDoSelo chave={selo} apagado={!conquistado} className="size-12" />
+                <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                        <h2 className="type-h3 text-foreground">{titulo}</h2>
+                        {status}
+                    </div>
+                    <p className="type-body-small mt-1 text-muted-foreground">{explica}</p>
+                </div>
+            </header>
+            <div className="p-5">{children}</div>
         </section>
     )
 }
 
-/** Automático: mostra cada requisito com ✓ ou o que falta. */
+type Requisito = { estado: "ok" | "falta" | "neutro"; titulo: string; detalhe: string; progresso?: [number, number] }
+
+/** Vendedor: automático. Lista de requisitos com barra de progresso. */
 function Vendedor({ dados }: { dados: Minhas }) {
     const v = dados.vendedor
-    const notaOk = v.avaliacoes === 0 || (v.nota ?? 0) >= 4.5
-    const itens: [boolean, string][] = [
-        [v.identidade, v.identidade ? "Identidade confirmada pela Stripe" : "Ative os recebimentos na Carteira (a Stripe confirma sua identidade)"],
-        [v.vendas >= dados.vendasMeta, `${Math.min(v.vendas, dados.vendasMeta)} de ${dados.vendasMeta} vendas entregues pelo Imperium`],
-        [notaOk, v.avaliacoes === 0 ? "Avaliação: ainda sem avaliações (não atrapalha)" : `Avaliação média ${Number(v.nota ?? 0).toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} (precisa de 4,5 ou mais)`],
-        [v.diasConta >= 30, v.diasConta >= 30 ? "Conta com mais de 30 dias" : `Conta com ${v.diasConta} dias (precisa de 30)`],
-        [v.semProblemas, v.semProblemas ? "Nenhuma denúncia procedente recente" : "Há uma suspensão ou denúncia procedente recente na conta"],
+    const nota = Number(v.nota ?? 0).toLocaleString("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 })
+    const requisitos: Requisito[] = [
+        {
+            estado: v.identidade ? "ok" : "falta",
+            titulo: "Identidade confirmada",
+            detalhe: v.identidade ? "Conferida pela Stripe." : "Ative os recebimentos na Carteira: a Stripe confere seu documento.",
+        },
+        {
+            estado: v.vendas >= dados.vendasMeta ? "ok" : "falta",
+            titulo: `${dados.vendasMeta} vendas concluídas`,
+            detalhe: `${Math.min(v.vendas, dados.vendasMeta)} de ${dados.vendasMeta} entregues pelo Imperium.`,
+            progresso: [Math.min(v.vendas, dados.vendasMeta), dados.vendasMeta],
+        },
+        {
+            // Sem avaliação não bloqueia: passa a contar a partir da primeira
+            estado: v.avaliacoes === 0 ? "neutro" : (v.nota ?? 0) >= 4.5 ? "ok" : "falta",
+            titulo: "Avaliação 4,5 ou mais",
+            detalhe:
+                v.avaliacoes === 0
+                    ? "Ainda sem avaliações. Passa a contar a partir da primeira."
+                    : `Sua média é ${nota} em ${v.avaliacoes} ${v.avaliacoes === 1 ? "avaliação" : "avaliações"}.`,
+        },
+        {
+            estado: v.diasConta >= 30 ? "ok" : "falta",
+            titulo: "Conta com 30 dias",
+            detalhe: v.diasConta >= 30 ? "Conta criada há mais de 30 dias." : `Sua conta tem ${v.diasConta} ${v.diasConta === 1 ? "dia" : "dias"}.`,
+            progresso: v.diasConta >= 30 ? undefined : [v.diasConta, 30],
+        },
+        {
+            estado: v.semProblemas ? "ok" : "falta",
+            titulo: "Sem denúncias procedentes",
+            detalhe: v.semProblemas ? "Nenhuma suspensão ou denúncia confirmada recente." : "Há uma suspensão ou denúncia confirmada recente na conta.",
+        },
     ]
+    const contam = requisitos.filter((r) => r.estado !== "neutro")
+    const feitos = contam.filter((r) => r.estado === "ok").length
+
     return (
         <Cartao
-            icone={BadgeCheck}
+            selo="vendedor"
             titulo="Vendedor verificado"
+            explica="Aparece sozinho quando você cumpre tudo abaixo, e sai sozinho se deixar de cumprir. O site confere todo dia."
+            conquistado={dados.vendedorVerificado}
             status={dados.vendedorVerificado ? <StatusBadge tone="success">Ativo</StatusBadge> : <StatusBadge tone="neutral">Automático</StatusBadge>}
         >
-            <p className="type-body-small text-muted-foreground">
-                Não precisa pedir: o selo aparece sozinho quando tudo abaixo estiver certo, e sai sozinho se deixar de estar.
-            </p>
-            <ul className="mt-3 flex flex-col gap-2">
-                {itens.map(([ok, texto]) => (
-                    <li key={texto} className="type-body-small flex items-start gap-2">
-                        {ok ? <Check className="mt-0.5 size-4 shrink-0 text-success" aria-label="Feito" /> : <Circle className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-label="Falta" />}
-                        <span className={ok ? "text-foreground" : "text-muted-foreground"}>{texto}</span>
+            {!dados.vendedorVerificado && (
+                <div className="mb-5">
+                    <div className="type-caption flex justify-between text-muted-foreground">
+                        <span>Seu progresso</span>
+                        <span className="tabular-nums">
+                            {feitos} de {contam.length}
+                        </span>
+                    </div>
+                    <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-surface-muted" role="progressbar" aria-valuemin={0} aria-valuemax={contam.length} aria-valuenow={feitos}>
+                        <div className="h-full rounded-full bg-brand transition-all" style={{ width: `${(feitos / contam.length) * 100}%` }} />
+                    </div>
+                </div>
+            )}
+
+            <ul className="flex flex-col divide-y divide-border">
+                {requisitos.map((r) => (
+                    <li key={r.titulo} className="flex items-start gap-3 py-3 first:pt-0 last:pb-0">
+                        <span
+                            className={cn(
+                                "mt-0.5 grid size-6 shrink-0 place-items-center rounded-full",
+                                r.estado === "ok" && "bg-success/15 text-success",
+                                r.estado === "falta" && "border border-border text-muted-foreground",
+                                r.estado === "neutro" && "bg-surface-muted text-muted-foreground",
+                            )}
+                            aria-label={r.estado === "ok" ? "Cumprido" : r.estado === "falta" ? "Falta" : "Ainda não conta"}
+                        >
+                            {r.estado === "ok" ? <Check className="size-3.5" /> : r.estado === "neutro" ? <Minus className="size-3.5" /> : null}
+                        </span>
+                        <div className="min-w-0 flex-1">
+                            <p className={cn("type-label", r.estado === "ok" ? "text-foreground" : "text-foreground/80")}>{r.titulo}</p>
+                            <p className="type-caption mt-0.5 text-muted-foreground">{r.detalhe}</p>
+                            {r.progresso && r.estado !== "ok" && (
+                                <div className="mt-2 h-1 w-40 overflow-hidden rounded-full bg-surface-muted">
+                                    <div className="h-full rounded-full bg-foreground/50" style={{ width: `${(r.progresso[0] / r.progresso[1]) * 100}%` }} />
+                                </div>
+                            )}
+                        </div>
                     </li>
                 ))}
             </ul>
+
             {!v.identidade && (
-                <Button asChild size="sm" variant="outline" className="mt-4">
-                    <Link href="/carteira">Abrir a Carteira</Link>
+                <Button asChild size="sm" variant="outline" className="mt-5">
+                    <Link href="/carteira">Ativar recebimentos</Link>
                 </Button>
             )}
         </Cartao>
@@ -157,11 +250,25 @@ const ROTULO_STATUS: Record<Pedido["status"], { texto: string; tom: "warning" | 
     REMOVIDA: { texto: "Removido", tom: "destructive" },
 }
 
+/** Passo numerado do pedido. */
+function Passo({ n, titulo, children, ultimo }: { n: number; titulo: string; children?: React.ReactNode; ultimo?: boolean }) {
+    return (
+        <li className="relative flex gap-4 pb-6 last:pb-0">
+            {!ultimo && <span aria-hidden="true" className="absolute left-[0.9375rem] top-9 h-[calc(100%-2.5rem)] w-px bg-border" />}
+            <span className="type-label grid size-8 shrink-0 place-items-center rounded-full border border-border bg-background tabular-nums text-foreground">{n}</span>
+            <div className="min-w-0 flex-1 pt-1">
+                <p className="type-label text-foreground">{titulo}</p>
+                {children && <div className="mt-2">{children}</div>}
+            </div>
+        </li>
+    )
+}
+
 function PedidoSelo({
     tipo,
-    icone,
     titulo,
     explica,
+    requisitos,
     ativo,
     nomeAtivo,
     pedido,
@@ -169,9 +276,9 @@ function PedidoSelo({
     onEnviado,
 }: {
     tipo: "criador" | "loja"
-    icone: LucideIcon
     titulo: string
     explica: string
+    requisitos: string[]
     ativo: boolean
     nomeAtivo?: string | null
     pedido: Pedido | null
@@ -189,6 +296,7 @@ function PedidoSelo({
     const status = ativo ? ROTULO_STATUS.APROVADA : pedido ? ROTULO_STATUS[pedido.status] : null
     const pode = !ativo && !emAnalise
     const valido = link.trim().length > 4 && (tipo === "criador" ? Number(seguidores) > 0 : cnpj.replace(/\D/g, "").length === 14)
+    const onde = tipo === "criador" ? "na bio do seu perfil" : "na bio do Instagram da loja ou numa página do site"
 
     async function enviar(event: React.FormEvent) {
         event.preventDefault()
@@ -218,68 +326,103 @@ function PedidoSelo({
         }
     }
 
+    // Loja usa a mesma medalha azul do vendedor
     return (
-        <Cartao icone={icone} titulo={titulo} status={status && <StatusBadge tone={status.tom}>{status.texto}</StatusBadge>}>
-            <p className="type-body-small text-muted-foreground">{explica}</p>
-
-            {ativo && nomeAtivo && <p className="type-body-small mt-2 text-foreground">Aparece como: {nomeAtivo}</p>}
-            {emAnalise && (
-                <p className="type-body-small mt-3 text-foreground">
-                    Recebemos seu pedido. <strong>Deixe o código {codigo} na bio</strong> até a resposta; avisamos pelo sino.
+        <Cartao
+            selo={tipo === "criador" ? "criador" : "vendedor"}
+            titulo={titulo}
+            explica={explica}
+            conquistado={ativo}
+            status={status ? <StatusBadge tone={status.tom}>{status.texto}</StatusBadge> : <StatusBadge tone="neutral">Por pedido</StatusBadge>}
+        >
+            {ativo ? (
+                <p className="type-body-small text-foreground">
+                    Selo ativo{nomeAtivo ? ` como ${nomeAtivo}` : ""}. Pode tirar o código da bio.
                 </p>
-            )}
-            {!ativo && pedido && (pedido.status === "RECUSADA" || pedido.status === "REMOVIDA") && pedido.motivo && (
-                <p className="type-body-small mt-3 rounded-lg bg-destructive/10 px-3 py-2 text-destructive">Motivo: {pedido.motivo}</p>
-            )}
+            ) : emAnalise ? (
+                <p className="type-body-small flex items-start gap-2.5 text-foreground">
+                    <Clock className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden="true" />
+                    <span>
+                        Pedido recebido. Deixe o código <strong className="font-mono">{codigo}</strong> {onde} até a resposta. Avisamos pelo sino.
+                    </span>
+                </p>
+            ) : (
+                <>
+                    <p className="type-caption font-semibold uppercase tracking-[0.14em] text-muted-foreground">Requisitos</p>
+                    <ul className="mt-2 flex flex-col gap-1.5">
+                        {requisitos.map((r) => (
+                            <li key={r} className="type-body-small flex items-start gap-2 text-foreground">
+                                <span aria-hidden="true" className="mt-2 size-1.5 shrink-0 rounded-full bg-foreground/40" />
+                                {r}
+                            </li>
+                        ))}
+                    </ul>
 
-            {pode && (
-                <form onSubmit={enviar} className="mt-4 flex flex-col gap-4">
-                    <div className={cn("rounded-lg bg-surface-muted p-3")}>
-                        <p className="type-body-small text-foreground">
-                            <strong>1.</strong> Para provar que {tipo === "criador" ? "o perfil é seu" : "a conta é da empresa"}, coloque este código na
-                            bio {tipo === "criador" ? "do perfil" : "do Instagram da loja ou numa página do site"}:
-                        </p>
-                        <div className="mt-2 flex items-center gap-2">
-                            <code className="rounded bg-background px-2 py-1 font-mono text-sm font-semibold text-foreground">{codigo}</code>
-                            <Button type="button" size="sm" variant="ghost" onClick={copiar}>
-                                <Copy aria-hidden="true" />
-                                {copiado ? "Copiado" : "Copiar"}
-                            </Button>
-                        </div>
-                        <p className="type-caption mt-2 text-muted-foreground">Depois da aprovação você pode tirar.</p>
-                    </div>
-
-                    <p className="type-body-small text-foreground"><strong>2.</strong> Preencha e envie:</p>
-                    {tipo === "loja" && (
-                        <div className="flex flex-col gap-2">
-                            <Label htmlFor="selo-cnpj">CNPJ</Label>
-                            <Input id="selo-cnpj" inputMode="numeric" maxLength={18} placeholder="00.000.000/0000-00" value={cnpj} onChange={(e) => setCnpj(e.target.value)} />
-                        </div>
-                    )}
-                    <div className="flex flex-col gap-2">
-                        <Label htmlFor={`selo-link-${tipo}`}>{tipo === "criador" ? "Link do seu perfil" : "Instagram ou site da loja"}</Label>
-                        <Input
-                            id={`selo-link-${tipo}`}
-                            inputMode="url"
-                            maxLength={300}
-                            placeholder={tipo === "criador" ? "instagram.com/seuperfil" : "instagram.com/sualoja"}
-                            value={link}
-                            onChange={(e) => setLink(e.target.value)}
-                        />
-                    </div>
-                    {tipo === "criador" && (
-                        <div className="flex flex-col gap-2">
-                            <Label htmlFor="selo-seguidores">Quantos seguidores tem lá</Label>
-                            <Input id="selo-seguidores" type="number" inputMode="numeric" min={0} placeholder="Ex.: 12500" value={seguidores} onChange={(e) => setSeguidores(e.target.value)} />
-                        </div>
+                    {pedido && (pedido.status === "RECUSADA" || pedido.status === "REMOVIDA") && pedido.motivo && (
+                        <p className="type-body-small mt-4 rounded-lg bg-destructive/10 px-3 py-2 text-destructive">Último pedido: {pedido.motivo}</p>
                     )}
 
-                    {erro && <p role="alert" className="type-body-small text-destructive">{erro}</p>}
+                    {pode && (
+                        <form onSubmit={enviar} className="mt-6">
+                            <ol>
+                                <Passo n={1} titulo={tipo === "criador" ? "Prove que o perfil é seu" : "Prove que a conta é da empresa"}>
+                                    <p className="type-body-small text-muted-foreground">Coloque este código {onde}. Depois da aprovação, pode tirar.</p>
+                                    <div className="mt-3 flex items-stretch overflow-hidden rounded-xl border border-border bg-background">
+                                        <code className="flex min-w-0 flex-1 items-center whitespace-nowrap px-4 py-3 font-mono text-base font-semibold tracking-wider text-foreground sm:text-lg">{codigo}</code>
+                                        <button
+                                            type="button"
+                                            onClick={copiar}
+                                            className="type-label flex shrink-0 cursor-pointer items-center gap-1.5 border-l border-border px-4 text-foreground transition-colors hover:bg-surface-muted"
+                                        >
+                                            {copiado ? <Check className="size-4 text-success" aria-hidden="true" /> : <Copy className="size-4" aria-hidden="true" />}
+                                            {copiado ? "Copiado" : "Copiar"}
+                                        </button>
+                                    </div>
+                                </Passo>
 
-                    <Button type="submit" loading={enviando} disabled={!valido} className="self-start">
-                        Pedir selo
-                    </Button>
-                </form>
+                                <Passo n={2} titulo={tipo === "criador" ? "Informe o perfil" : "Informe a empresa"}>
+                                    <div className="flex flex-col gap-4">
+                                        {tipo === "loja" && (
+                                            <div className="flex flex-col gap-2">
+                                                <Label htmlFor="selo-cnpj">CNPJ</Label>
+                                                <Input id="selo-cnpj" inputMode="numeric" maxLength={18} placeholder="00.000.000/0000-00" value={cnpj} onChange={(e) => setCnpj(e.target.value)} />
+                                            </div>
+                                        )}
+                                        <div className="flex flex-col gap-2">
+                                            <Label htmlFor={`selo-link-${tipo}`}>{tipo === "criador" ? "Link do perfil" : "Instagram ou site da loja"}</Label>
+                                            <Input
+                                                id={`selo-link-${tipo}`}
+                                                inputMode="url"
+                                                maxLength={300}
+                                                placeholder={tipo === "criador" ? "instagram.com/seuperfil" : "instagram.com/sualoja"}
+                                                value={link}
+                                                onChange={(e) => setLink(e.target.value)}
+                                            />
+                                        </div>
+                                        {tipo === "criador" && (
+                                            <div className="flex flex-col gap-2">
+                                                <Label htmlFor="selo-seguidores">Seguidores nesse perfil</Label>
+                                                <Input id="selo-seguidores" type="number" inputMode="numeric" min={0} placeholder="Ex.: 12500" value={seguidores} onChange={(e) => setSeguidores(e.target.value)} />
+                                            </div>
+                                        )}
+                                    </div>
+                                </Passo>
+
+                                <Passo n={3} titulo="Envie para análise" ultimo>
+                                    <p className="type-body-small text-muted-foreground">A equipe confere o código e os dados. A resposta chega pelo sino.</p>
+                                    {erro && (
+                                        <p role="alert" className="type-body-small mt-3 text-destructive">
+                                            {erro}
+                                        </p>
+                                    )}
+                                    <Button type="submit" loading={enviando} disabled={!valido} className="mt-4">
+                                        Enviar pedido
+                                    </Button>
+                                </Passo>
+                            </ol>
+                        </form>
+                    )}
+                </>
             )}
         </Cartao>
     )

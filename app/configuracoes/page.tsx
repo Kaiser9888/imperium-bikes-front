@@ -22,7 +22,7 @@ const TEMAS: { value: string; label: string; icon: LucideIcon }[] = [
 ]
 
 const ATALHOS: { href: string; label: string; icon: LucideIcon }[] = [
-    { href: "/perfil", label: "Editar perfil", icon: UserRound },
+    { href: "/perfil/editar", label: "Editar perfil", icon: UserRound },
     ...(ETIQUETA_AUTOMATICA ? [{ href: "/configuracoes/endereco-envio", label: "Endereço de envio", icon: Truck }] : []),
     { href: "/configuracoes/patrocinadores", label: "Patrocinadores", icon: Megaphone },
     { href: "/configuracoes/selos", label: "Selos de verificado", icon: BadgeCheck },

@@ -42,6 +42,7 @@ import { StatusBadge } from "@/components/ui/status-badge";
 import { ErrorState } from "@/components/videos/FeedStates";
 import { PainelCriador } from "@/components/videos/PainelCriador";
 import { CopyLinkButton } from "@/components/videos/CopyLinkButton";
+import { AlternarDownload } from "@/components/videos/BaixarVideo";
 import { VideoCard } from "@/components/videos/VideoCard";
 import { VideoGridSkeleton } from "@/components/videos/VideoGridSkeleton";
 import { monetizacaoService, type MonetizacaoStatus } from "@/lib/ads";
@@ -367,6 +368,9 @@ function Central() {
                           onCapa={() => escolherCapa(video.id)}
                           onRemoverCapa={() => aplicarCapa(video.id, null)}
                           onExcluir={() => setExcluindo(video)}
+                          onDownload={(permitido) =>
+                            setVideos((prev) => prev?.map((v) => (v.id === video.id ? { ...v, downloadPermitido: permitido } : v)) ?? prev)
+                          }
                         />
                       ))}
                     </ul>
@@ -448,12 +452,14 @@ function ItemDoCanal({
   onCapa,
   onRemoverCapa,
   onExcluir,
+  onDownload,
 }: {
   video: VideoItem;
   trocandoCapa: boolean;
   onCapa: () => void;
   onRemoverCapa: () => void;
   onExcluir: () => void;
+  onDownload: (permitido: boolean) => void;
 }) {
   const href = video.isLive ? `/videos/live?id=${video.id}` : `/videos/watch/${video.id}`;
   const acao = "grid size-9 cursor-pointer place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-surface-muted hover:text-foreground disabled:opacity-50";
@@ -511,6 +517,10 @@ function ItemDoCanal({
           </button>
         )}
         {video.status === "PUBLISHED" && <CopyLinkButton path={`/videos/watch/${video.id}`} />}
+        {/* Baixar com a marca do criador: só vídeo enviado aqui (não YouTube nem live em andamento) */}
+        {video.status === "PUBLISHED" && video.platform !== "YOUTUBE" && !video.isLive && (
+          <AlternarDownload videoId={video.id} permitido={Boolean(video.downloadPermitido)} onMudou={onDownload} />
+        )}
         <button
           type="button"
           onClick={onExcluir}

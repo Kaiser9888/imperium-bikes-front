@@ -20,6 +20,7 @@ import { VideoSidebar } from "@/components/videos/VideoSidebar";
 import { VideoAvatar } from "@/components/videos/VideoAvatar";
 import { VideoDescription } from "@/components/videos/VideoDescription";
 import { SubscribeButton } from "@/components/videos/SubscribeButton";
+import { BotaoBaixar } from "@/components/videos/BaixarVideo";
 import { Loader } from "@/components/ui/loader";
 
 interface Reaction {
@@ -162,7 +163,9 @@ export default function WatchPage() {
         dislikesCount={reaction.dislikesCount}
         onToggleLike={() => void toggle("like")}
         onToggleDislike={() => void toggle("dislike")}
-      />
+      >
+          {video.downloadPermitido && <BotaoBaixar videoId={video.id} />}
+      </VideoActions>
     );
 
     return (

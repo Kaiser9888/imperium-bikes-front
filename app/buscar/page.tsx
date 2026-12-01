@@ -59,16 +59,19 @@ const FAIXAS_PRECO: { label: string; min?: string; max?: string }[] = [
 /** Campos que já têm pílula no topo; os demais aparecem como etiqueta removível. */
 const NAS_PILULAS: Filtro[] = ["category", "modality", "condition"]
 
-/** Pílula de filtro: escura quando escolhida (mesmo padrão do botão principal). */
+/** Pílula de filtro: escura quando escolhida (mesmo padrão do botão principal). Com 0 anúncios fica apagada. */
 function Pilula({ ativo, onClick, children, contagem }: { ativo: boolean; onClick: () => void; children: React.ReactNode; contagem?: number }) {
+  const vazia = contagem === 0 && !ativo
   return (
     <button
       type="button"
       aria-pressed={ativo}
       onClick={onClick}
+      disabled={vazia}
       className={cn(
         "type-label inline-flex h-9 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full border px-3.5 transition-colors [&_svg]:size-4",
         ativo ? "border-foreground bg-foreground text-background" : "border-border bg-surface text-foreground hover:border-foreground/40",
+        vazia && "cursor-not-allowed border-dashed bg-transparent text-muted-foreground opacity-50 hover:border-border",
       )}
     >
       {children}
@@ -237,13 +240,14 @@ function BuscarPageContent() {
     <div className="min-h-screen bg-background">
       <header className="sticky top-0 z-40 border-b border-border bg-background/95 backdrop-blur-md">
         <div className="mx-auto flex w-full max-w-7xl items-center gap-3 px-4 py-3 sm:gap-4 sm:px-6 lg:px-8">
+          {/* Marca à esquerda, como no resto do site; no celular só a seta de voltar */}
+          <Logo className="hidden shrink-0 md:flex" />
           <BackButton
             onClick={() => (window.history.length > 1 ? router.back() : router.push("/"))}
-            // Celular: só a seta, para o campo de busca ter espaço
-            className="shrink-0 max-sm:min-w-11 max-sm:px-0 max-sm:[&>span]:sr-only"
+            className="shrink-0 min-w-11 px-0 md:hidden [&>span]:sr-only"
           />
 
-          <form role="search" onSubmit={enviar} className="relative min-w-0 flex-1">
+          <form role="search" onSubmit={enviar} className="relative min-w-0 flex-1 md:max-w-2xl">
             <Search className="pointer-events-none absolute left-3.5 top-1/2 size-5 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
             <input
               ref={inputRef}
@@ -266,8 +270,6 @@ function BuscarPageContent() {
               </button>
             )}
           </form>
-
-          <Logo className="hidden md:flex" />
         </div>
       </header>
 
@@ -348,7 +350,7 @@ function BuscarPageContent() {
                 </div>
               </div>
 
-              <FiltrosRapidos params={params} atualizar={atualizar} />
+              <FiltrosRapidos params={params} atualizar={atualizar} facets={resultado?.facets} />
 
               {temFiltro && (
                 <ul className="mt-3 flex flex-wrap items-center gap-2" aria-label="Filtros ativos">
@@ -504,18 +506,22 @@ function PainelFiltros({
   return (
     <div className="flex flex-col divide-y divide-border">
       {FILTROS.map((campo) => {
+        // O servidor conta os anúncios de verdade; enquanto carrega, não mostra número
+        const contado = facets[campo] !== undefined
         const contagens = facets[campo] ?? {}
-        let valores = Object.keys(contagens).sort((a, b) => contagens[b] - contagens[a])
-        if (valores.length === 0) valores = OPCOES_FIXAS[campo] ?? []
+        const fixas = OPCOES_FIXAS[campo]
+        // Listas fixas (categoria, modalidade…) mantêm a ordem e mostram 0; as livres (marca, estado) só o que existe
+        let valores = fixas ?? Object.keys(contagens).sort((a, b) => contagens[b] - contagens[a])
         const escolhido = params.filtros[campo]
         if (escolhido && !valores.includes(escolhido)) valores = [escolhido, ...valores]
         if (valores.length === 0) return null
+        const numeros = contado ? Object.fromEntries(valores.map((v) => [v, contagens[v] ?? 0])) : {}
         return (
           <GrupoFiltro
             key={campo}
             titulo={ROTULOS[campo]}
             valores={valores}
-            contagens={contagens}
+            contagens={numeros}
             escolhido={escolhido}
             rotulo={(v) => rotuloDoValor(campo, v)}
             onEscolher={(v) => onFiltro(campo, v === escolhido ? null : v)}
@@ -547,8 +553,8 @@ function GrupoFiltro({
   const [todos, setTodos] = useState(false)
   const lista = todos ? valores : valores.slice(0, VISIVEIS)
   return (
-    <fieldset className="py-5 first:pt-0">
-      <legend className="type-label text-foreground">{titulo}</legend>
+    <div role="group" aria-label={titulo} className="py-5 first:pt-0">
+      <h3 className="type-label text-foreground">{titulo}</h3>
       {/* Pílulas em vez de lista com bolinhas */}
       <ul className="mt-3 flex flex-wrap gap-2">
         {lista.map((valor) => (
@@ -564,7 +570,7 @@ function GrupoFiltro({
           {todos ? "Ver menos" : `Ver mais (${valores.length - VISIVEIS})`}
         </button>
       )}
-    </fieldset>
+    </div>
   )
 }
 
@@ -580,8 +586,8 @@ function FiltroPreco({ min, max, onAplicar }: { min?: string; max?: string; onAp
         onAplicar(limpar(minimo) || null, limpar(maximo) || null)
       }}
     >
-      <fieldset>
-        <legend className="type-label text-foreground">Preço (R$)</legend>
+      <div role="group" aria-label="Preço">
+        <h3 className="type-label text-foreground">Preço (R$)</h3>
         <ul className="mt-3 flex flex-wrap gap-2">
           {FAIXAS_PRECO.map((faixa) => {
             const ativo = (min ?? "") === (faixa.min ?? "") && (max ?? "") === (faixa.max ?? "")
@@ -605,7 +611,7 @@ function FiltroPreco({ min, max, onAplicar }: { min?: string; max?: string; onAp
         <Button type="submit" variant="outline" size="sm" className="mt-3 w-full">
           Aplicar preço
         </Button>
-      </fieldset>
+      </div>
     </form>
   )
 }
@@ -615,31 +621,37 @@ function faixaEscolhida(params: BuscaParams) {
 }
 
 /**
- * Filtros em um toque, logo abaixo do título: categoria (ou modalidade, dentro de Bikes),
- * condição e faixa de preço. Rola de lado no celular. O botão Filtros abre o resto.
+ * Filtros em um toque, logo abaixo do título (só no celular e tablet: no PC a coluna da esquerda
+ * já tem tudo). Categoria (ou modalidade, dentro de Bikes) e condição, só as que têm anúncio.
  */
 function FiltrosRapidos({
   params,
   atualizar,
+  facets,
 }: {
   params: BuscaParams
   atualizar: (mudancas: Record<string, string | null | undefined>) => void
+  facets?: BuscaResultado["facets"]
 }) {
   const { category, modality, condition } = params.filtros
-  const faixa = faixaEscolhida(params)
   const alternar = (campo: Filtro, valor: string, atual?: string) => atualizar({ [campo]: atual === valor ? null : valor })
+  // Antes da resposta do servidor mostra tudo; depois, só o que tem anúncio (o escolhido sempre fica)
+  const n = (campo: Filtro, valor: string) => (facets?.[campo] ? (facets[campo]![valor] ?? 0) : undefined)
+  const mostra = (campo: Filtro, valor: string, atual?: string) => atual === valor || n(campo, valor) !== 0
 
   return (
-    <ul className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:px-0" aria-label="Filtros rápidos">
+    <ul className="-mx-4 mt-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:px-0 lg:hidden" aria-label="Filtros rápidos">
       {!category &&
-        categoriasLoja.map(({ slug, curto, icone: Icone }) => (
-          <li key={slug}>
-            <Pilula ativo={false} onClick={() => atualizar({ category: slug })}>
-              <Icone aria-hidden="true" />
-              {curto}
-            </Pilula>
-          </li>
-        ))}
+        categoriasLoja
+          .filter(({ slug }) => mostra("category", slug))
+          .map(({ slug, curto, icone: Icone }) => (
+            <li key={slug}>
+              <Pilula ativo={false} onClick={() => atualizar({ category: slug })} contagem={n("category", slug)}>
+                <Icone aria-hidden="true" />
+                {curto}
+              </Pilula>
+            </li>
+          ))}
       {category && (
         <li>
           <Pilula ativo onClick={() => atualizar({ category: null, modality: null })}>
@@ -650,31 +662,25 @@ function FiltrosRapidos({
         </li>
       )}
       {category === "bikes" &&
-        modalidades.map(({ slug, label }) => (
-          <li key={slug}>
-            <Pilula ativo={modality === slug} onClick={() => alternar("modality", slug, modality)}>
-              {label}
-            </Pilula>
-          </li>
-        ))}
+        modalidades
+          .filter(({ slug }) => mostra("modality", slug, modality))
+          .map(({ slug, label }) => (
+            <li key={slug}>
+              <Pilula ativo={modality === slug} onClick={() => alternar("modality", slug, modality)} contagem={n("modality", slug)}>
+                {label}
+              </Pilula>
+            </li>
+          ))}
       {category !== "servicos" &&
-        (["USED", "NEW"] as const).map((valor) => (
-          <li key={valor}>
-            <Pilula ativo={condition === valor} onClick={() => alternar("condition", valor, condition)}>
-              {valor === "NEW" ? "Novo" : "Usado"}
-            </Pilula>
-          </li>
-        ))}
-      {FAIXAS_PRECO.map((f) => (
-        <li key={f.label}>
-          <Pilula
-            ativo={faixa === f}
-            onClick={() => atualizar(faixa === f ? { minPrice: null, maxPrice: null } : { minPrice: f.min ?? null, maxPrice: f.max ?? null })}
-          >
-            {f.label}
-          </Pilula>
-        </li>
-      ))}
+        (["USED", "NEW"] as const)
+          .filter((valor) => mostra("condition", valor, condition))
+          .map((valor) => (
+            <li key={valor}>
+              <Pilula ativo={condition === valor} onClick={() => alternar("condition", valor, condition)} contagem={n("condition", valor)}>
+                {valor === "NEW" ? "Novo" : "Usado"}
+              </Pilula>
+            </li>
+          ))}
     </ul>
   )
 }

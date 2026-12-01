@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react"
 import { Bell, Menu, ShoppingCart, Trophy, TvMinimalPlay, User } from "lucide-react"
-import { UserButton } from "@clerk/nextjs"
+import { useUser } from "@clerk/nextjs"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { isRouteActive } from "@/lib/navigation"
@@ -23,6 +23,28 @@ import { rotuloContador, useContadores } from "@/hooks/useContadores"
 
   O sino mostra as notificações não lidas; o ponto no menu avisa mensagem nova no chat.
 */
+/**
+ * Foto no canto (PC): leva ao NOSSO perfil. Antes era o botão do Clerk, que abria outra tela de
+ * perfil (com troca de nome sem limite); agora há um perfil só.
+ */
+function FotoDoPerfil() {
+    const { user } = useUser()
+    return (
+        <Link
+            href="/perfil"
+            aria-label="Seu perfil"
+            className="hidden size-10 items-center justify-center rounded-full transition-colors hover:bg-surface-muted lg:flex"
+        >
+            {user?.imageUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element -- foto do Clerk, domínio externo
+                <img src={user.imageUrl} alt="" className="size-8 rounded-full object-cover ring-1 ring-border" />
+            ) : (
+                <User className="size-[22px]" aria-hidden="true" />
+            )}
+        </Link>
+    )
+}
+
 function Selo({ children }: { children: React.ReactNode }) {
     return (
         <span
@@ -140,9 +162,7 @@ export function Header({
                     </Guest>
 
                     <Authed>
-                        <div className="hidden size-10 items-center justify-center lg:flex">
-                            <UserButton appearance={{ elements: { avatarBox: "size-8" } }} />
-                        </div>
+                        <FotoDoPerfil />
                     </Authed>
 
                     <Button
