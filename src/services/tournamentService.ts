@@ -1,3 +1,4 @@
+import { lerCategorias, type CategoriaEvento } from "@/lib/categorias-evento"
 import api from "@/lib/api"
 import { urlDaArte } from "@/lib/ads"
 import { modoDaApi, modoParaApi, tempoParaApi, type ModoPontuacao } from "@/lib/placar"
@@ -33,6 +34,8 @@ export interface Tournament {
     doacoesEntregues: number
     /** Categorias de inscrição; vazio = todos em "Geral". */
     categorias: string[]
+    /** Nível, valor e premiação de cada categoria (nível null = evento antigo). */
+    categoriasDetalhadas: CategoriaEvento[]
     /** Resumo do percurso; os pontos vêm de `rota()`. */
     rota: { distanciaM: number; subidaM: number | null } | null
 }
@@ -66,6 +69,7 @@ function normalize(item: Raw): Tournament {
         solidaria: typeof item.solidariaDescricao === "string" && item.solidariaDescricao ? item.solidariaDescricao : null,
         doacoesEntregues: Number(item.doacoesEntregues ?? 0),
         categorias: Array.isArray(item.categoriasInscricao) ? item.categoriasInscricao.map(String) : [],
+        categoriasDetalhadas: lerCategorias(item.categoriasDetalhadas),
         rota: item.temRota ? { distanciaM: Number(item.rotaDistanciaM ?? 0), subidaM: typeof item.rotaSubidaM === "number" ? item.rotaSubidaM : null } : null,
     }
 }
@@ -178,6 +182,8 @@ export interface CriarTorneio {
     scoringMode: ModoPontuacao
     solidariaDescricao: string
     categoriasInscricao: string[]
+    /** Com nível, valor e premiação; quando vem, manda nos nomes e no valor. */
+    categorias?: CategoriaEvento[]
 }
 
 export const tournamentService = {
@@ -323,8 +329,8 @@ export const tournamentService = {
     },
 
     /** Prévia do cupom: lança com a mensagem do servidor se não vale. */
-    async conferirCupom(tournamentId: string, codigo: string): Promise<Cupom> {
-        return cupomDaApi((await api.get(`/api/tournaments/${tournamentId}/cupons/conferir`, { params: { codigo } })).data)
+    async conferirCupom(tournamentId: string, codigo: string, categoria?: string): Promise<Cupom> {
+        return cupomDaApi((await api.get(`/api/tournaments/${tournamentId}/cupons/conferir`, { params: { codigo, categoria: categoria || undefined } })).data)
     },
 
     /** Cupom numa inscrição que ainda espera pagamento. Devolve true se ficou confirmada (100%). */

@@ -30,6 +30,7 @@ const TIPO: Record<TipoDenunciado, { label: string; href?: (id: string) => strin
     USER: { label: "Usuário", href: (id) => `/perfil/${id}`, remover: { botao: "Congelar conta", efeito: "A pessoa não entra mais e os anúncios dela saem do ar. Para liberar, descongele em Usuários." } },
     VIDEO: { label: "Vídeo", href: (id) => `/videos/watch/${id}`, remover: { botao: "Remover vídeo", efeito: "O vídeo sai do site e é apagado no Mux." } },
     TOURNAMENT: { label: "Evento", href: (id) => `/torneios/${id}`, remover: { botao: "Cancelar evento", efeito: "O evento é cancelado e as inscrições pagas são devolvidas." } },
+    CARTA: { label: "Carta do pódio", remover: { botao: "Tirar a foto", efeito: "A foto sai da carta; o dono pode mandar outra." } },
     POST: { label: "Post do fórum" },
     COMMENT: { label: "Comentário" },
 }

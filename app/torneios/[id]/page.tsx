@@ -22,6 +22,8 @@ import { VideoPlayer } from "@/components/videos/VideoPlayer"
 import { YouTubePlayer } from "@/components/videos/YouTubePlayer"
 import api from "@/lib/api"
 import { formatarPreco, partesDaData, textoDaPremiacao } from "@/lib/format"
+import { rotuloDoNivel } from "@/lib/categorias-evento"
+import { CartasDoEvento } from "@/components/cartas/CartasDoEvento"
 import { MODOS } from "@/lib/placar"
 import { fetchTournamentLive, fetchTournamentVideos, playbackIdFrom } from "@/lib/videos/api"
 import type { VideoItem } from "@/lib/videos/types"
@@ -194,7 +196,7 @@ export default function TorneioDetalhesPage() {
         setConferindo(true)
         setCupomErro(null)
         try {
-            setCupom(await tournamentService.conferirCupom(id, cupomCodigo.trim()))
+            setCupom(await tournamentService.conferirCupom(id, cupomCodigo.trim(), inscricao?.categoria || categoriaInscricao))
         } catch (cause) {
             setCupom(null)
             setCupomErro(mensagemDaApi(cause, "Não foi possível conferir o cupom."))
@@ -302,6 +304,7 @@ export default function TorneioDetalhesPage() {
                 void carregar()
                 tournamentService.minhaInscricao(id).then(setInscricao).catch(() => {})
             } else if (torneio.valorInscricao > 0) {
+                // Valor da categoria escolhida: o servidor calcula de novo, nunca confia no navegador
                 window.location.assign(await tournamentService.pagarInscricao(id, torneio.nome))
                 return
             }
@@ -339,7 +342,14 @@ export default function TorneioDetalhesPage() {
         : mesmoMes
           ? `${diaDaSemana(torneio.dataInicio)} a ${dataPorExtenso(torneio.dataFim)}`
           : `${dataPorExtenso(torneio.dataInicio)} a ${dataPorExtenso(torneio.dataFim)}`
-    const preco = torneio.valorInscricao > 0 ? formatarPreco(torneio.valorInscricao) : "Grátis"
+    // Cada categoria pode ter o seu valor: mostra a faixa e, depois de escolher, o valor dela
+    const detalhes = torneio.categoriasDetalhadas
+    const valores = detalhes.map((c) => c.valor)
+    const menor = valores.length ? Math.min(...valores) : torneio.valorInscricao
+    const maior = valores.length ? Math.max(...valores) : torneio.valorInscricao
+    const escolhida = detalhes.find((c) => c.nome === (inscricao?.categoria || categoriaInscricao))
+    const valorEscolhido = escolhida ? escolhida.valor : torneio.valorInscricao
+    const preco = maior <= 0 ? "Grátis" : menor === maior ? formatarPreco(maior) : `${menor > 0 ? formatarPreco(menor) : "Grátis"} a ${formatarPreco(maior)}`
     const limite = torneio.maxParticipantes > 0
     const restantes = Math.max(0, torneio.maxParticipantes - torneio.participantes)
     const ocupacao = limite ? Math.min(1, torneio.participantes / torneio.maxParticipantes) : 0
@@ -412,7 +422,23 @@ export default function TorneioDetalhesPage() {
             : []),
         // Só a regra ("Menor tempo vence"); os exemplos de modalidade são para quem cria o evento
         ...(formato ? [{ rotulo: "Disputa", valor: <>{formato.titulo}<span className="block text-muted-foreground">{formato.texto.split(".")[0]}.</span></> }] : []),
-        ...(torneio.categorias.length > 0 ? [{ rotulo: "Categorias", valor: torneio.categorias.join(", ") }] : []),
+        ...(torneio.categorias.length > 0
+            ? [{
+                  rotulo: "Categorias",
+                  valor: detalhes.some((c) => c.nivel || c.premiacao || c.valor !== torneio.valorInscricao) ? (
+                      <ul className="flex flex-col gap-1.5">
+                          {detalhes.map((c) => (
+                              <li key={c.nome}>
+                                  <span className="font-semibold">{c.nome}</span>
+                                  {c.nivel && <span className="text-muted-foreground"> · {rotuloDoNivel(c.nivel)}</span>}
+                                  <span className="text-muted-foreground"> · {c.valor > 0 ? formatarPreco(c.valor) : "Grátis"}</span>
+                                  {c.premiacao && <span className="block text-muted-foreground">Prêmio: {c.premiacao}</span>}
+                              </li>
+                          ))}
+                      </ul>
+                  ) : torneio.categorias.join(", "),
+              }]
+            : []),
         { rotulo: "Inscrição", valor: preco },
         ...(premio && !premioCurto ? [{ rotulo: "Premiação", valor: <span className="whitespace-pre-line">{premio}</span> }] : []),
         { rotulo: "Vagas", valor: limite ? `${torneio.maxParticipantes} no total` : "Sem limite" },
@@ -574,14 +600,28 @@ export default function TorneioDetalhesPage() {
                                         <span className="type-label text-foreground">Sua categoria</span>
                                         <select
                                             value={categoriaInscricao}
-                                            onChange={(e) => setCategoriaInscricao(e.target.value)}
+                                            onChange={(e) => {
+                                                setCategoriaInscricao(e.target.value)
+                                                // O desconto do cupom depende do valor da categoria
+                                                setCupom(null)
+                                            }}
                                             className="h-11 w-full rounded-lg border border-border bg-surface px-3 text-base md:text-sm"
                                         >
                                             <option value="">Escolha…</option>
                                             {torneio.categorias.map((c) => (
-                                                <option key={c} value={c}>{c}</option>
+                                                <option key={c} value={c}>
+                                                    {(() => {
+                                                        const d = detalhes.find((x) => x.nome === c)
+                                                        return d && maior > 0 ? `${c} · ${d.valor > 0 ? formatarPreco(d.valor) : "grátis"}` : c
+                                                    })()}
+                                                </option>
                                             ))}
                                         </select>
+                                        {escolhida && (escolhida.nivel || escolhida.premiacao) && (
+                                            <span className="type-caption text-muted-foreground">
+                                                {[escolhida.nivel && `Nível ${rotuloDoNivel(escolhida.nivel)}`, escolhida.premiacao && `Prêmio: ${escolhida.premiacao}`].filter(Boolean).join(" · ")}
+                                            </span>
+                                        )}
                                     </label>
                                 )}
                                 {torneio.valorInscricao > 0 &&
@@ -614,7 +654,7 @@ export default function TorneioDetalhesPage() {
                                                     {cupom.valorComDesconto > 0 ? (
                                                         <>
                                                             você paga <strong>{formatarPreco(cupom.valorComDesconto)}</strong>{" "}
-                                                            <s className="text-muted-foreground">{formatarPreco(torneio.valorInscricao)}</s>
+                                                            <s className="text-muted-foreground">{formatarPreco(valorEscolhido)}</s>
                                                         </>
                                                     ) : (
                                                         <strong>inscrição grátis</strong>
@@ -749,6 +789,7 @@ export default function TorneioDetalhesPage() {
                                         ) : (
                                             <PodioVazio />
                                         )}
+                                        <CartasDoEvento tournamentId={torneio.id} categoria={categoriaAtual || null} encerrado={torneio.status === "encerrado" && !torneio.cancelado} />
                                         <Classificacao
                                             inscritos={daCategoria}
                                             modo={torneio.modo}

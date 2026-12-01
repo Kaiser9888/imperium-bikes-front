@@ -37,7 +37,7 @@ export const bannerService = {
 export type StatusDenuncia = "PENDING" | "REVIEWED" | "RESOLVED" | "DISMISSED"
 export type MotivoDenuncia = "SPAM" | "ABUSE" | "SCAM" | "INAPPROPRIATE" | "FAKE" | "COPYRIGHT" | "OTHER"
 
-export type TipoDenunciado = "PRODUCT" | "USER" | "POST" | "COMMENT" | "VIDEO" | "TOURNAMENT"
+export type TipoDenunciado = "PRODUCT" | "USER" | "POST" | "COMMENT" | "VIDEO" | "TOURNAMENT" | "CARTA"
 
 export type Denuncia = {
     id: string

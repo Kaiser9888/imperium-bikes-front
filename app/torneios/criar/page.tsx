@@ -17,6 +17,8 @@ import { liquidoInscricaoCentavos, TAXA_PLATAFORMA_EVENTO_PERCENTUAL } from "@/l
 import { useRecebimentos } from "@/hooks/useRecebimentos"
 import { AtivarRecebimentos } from "@/components/carteira/AtivarRecebimentos"
 import { NOMES_UF } from "@/components/torneios/mapa-brasil-dados"
+import { EditorCategorias } from "@/components/torneios/EditorCategorias"
+import { maiorValor, paraApi, problemaNasCategorias, type CategoriaForm } from "@/lib/categorias-evento"
 
 const PASSOS = ["O evento", "Local e vagas", "Inscrição"] as const
 
@@ -50,19 +52,12 @@ export default function CriarTorneioPage() {
     })
     // Sem padrão de propósito: quem escolhe tempo ou pontos ganha o placar ao vivo
     const [modo, setModo] = useState<ModoPontuacao | null>(null)
-    // Categorias (ex.: Elite Masculino): vazio = todo mundo em "Geral"
-    const [categorias, setCategorias] = useState<string[]>([])
-    const [novaCategoria, setNovaCategoria] = useState("")
+    // Categorias com nível, valor e premiação (ex.: Elite Masculino): vazio = todo mundo em "Geral"
+    const [categorias, setCategorias] = useState<CategoriaForm[]>([])
     // Inscrição solidária: o que o inscrito leva no dia
     const [solidaria, setSolidaria] = useState(false)
     const [doacao, setDoacao] = useState("1 kg de alimento não perecível")
 
-    const adicionarCategoria = () => {
-        const nome = novaCategoria.trim().slice(0, 50)
-        if (!nome || categorias.some((c) => c.toLowerCase() === nome.toLowerCase()) || categorias.length >= 12) return
-        setCategorias([...categorias, nome])
-        setNovaCategoria("")
-    }
 
     const [passo, setPasso] = useState(1)
     // Hoje no fuso do aparelho (AAAA-MM-DD), para não aceitar evento no passado
@@ -108,10 +103,11 @@ export default function CriarTorneioPage() {
                 location: form.local.trim(), city: form.cidade.trim(), state: form.estado.trim().toUpperCase(),
                 startDate: form.dataInicio, endDate: form.dataFim || form.dataInicio, registrationDeadline: form.prazoInscricao,
                 maxParticipants: Number(form.maxParticipantes), minParticipants: Number(form.minParticipantes),
-                registrationFee: Number(form.valorInscricao) || 0, prizes: form.premiacao.trim(), rules: form.regras.trim(), coverImageUrl: form.capa,
+                registrationFee: categorias.length ? maiorValor(categorias) : Number(form.valorInscricao) || 0, prizes: form.premiacao.trim(), rules: form.regras.trim(), coverImageUrl: form.capa,
                 scoringMode: modo ?? "posicao",
                 solidariaDescricao: solidaria ? doacao.trim() : "",
-                categoriasInscricao: categorias,
+                categoriasInscricao: paraApi(categorias).map((c) => c.nome),
+                categorias: paraApi(categorias),
             }))
             setRascunhoId(id)
             const publicado = await tournamentService.publicar(id)
@@ -139,6 +135,7 @@ export default function CriarTorneioPage() {
             if (form.prazoInscricao && form.prazoInscricao > form.dataInicio) return "As inscrições precisam fechar até o dia do início."
         }
         if (p === 3) {
+            if (categorias.length) return problemaNasCategorias(categorias)
             const v = Number(form.valorInscricao) || 0
             if (v > 0 && v < 10) return "A inscrição paga é de no mínimo R$ 10,00. Deixe vazio para ser grátis."
             if (v > 500) return "A inscrição pode ser de até R$ 500,00."
@@ -197,7 +194,7 @@ export default function CriarTorneioPage() {
     }
 
     const data = partesDaData(form.dataInicio)
-    const valor = Number(form.valorInscricao) || 0
+    const valor = categorias.length ? maiorValor(categorias) : Number(form.valorInscricao) || 0
     const semRecebimentos = valor > 0 && (recebimentos === "pendente" || recebimentos === "analise")
 
     return (
@@ -392,6 +389,18 @@ export default function CriarTorneioPage() {
                             <p className="type-body-small mt-1.5 text-muted-foreground">Confira o resumo e publique.</p>
                         </div>
 
+                        <div>
+                            <h2 className={rotulo}>Categorias <span className="font-normal text-muted-foreground">(opcional)</span></h2>
+                            <p className={ajuda}>
+                                Cada categoria tem o seu nível, o seu valor, a sua premiação e o seu pódio. O nível (Elite, Amador ou Iniciante) define a
+                                carta que os três primeiros ganham. Feminino, Júnior e Master vão no nome: Elite Feminino ganha a carta de Elite.
+                            </p>
+                            <div className="mt-3">
+                                <EditorCategorias lista={categorias} onChange={setCategorias} />
+                            </div>
+                        </div>
+
+{categorias.length === 0 ? (
                         <div className="grid gap-5 sm:grid-cols-2">
                             <div>
                                 <label htmlFor="valor" className={rotulo}>Valor da inscrição (R$)</label>
@@ -415,56 +424,18 @@ export default function CriarTorneioPage() {
                             </div>
                         </div>
 
-                        <div>
-                            <label htmlFor="categoria-nova" className={rotulo}>Categorias <span className="font-normal text-muted-foreground">(opcional)</span></label>
-                            <div className="mt-2 flex gap-2">
-                                <input
-                                    id="categoria-nova"
-                                    type="text"
-                                    value={novaCategoria}
-                                    maxLength={50}
-                                    onChange={(e) => setNovaCategoria(e.target.value)}
-                                    onKeyDown={(e) => {
-                                        if (e.key === "Enter") {
-                                            e.preventDefault()
-                                            adicionarCategoria()
-                                        }
-                                    }}
-                                    placeholder="Ex.: Elite Masculino"
-                                    data-plain className={`${campoSemMargem} flex-1`}
-                                />
-                                <button
-                                    type="button"
-                                    onClick={adicionarCategoria}
-                                    disabled={!novaCategoria.trim() || categorias.length >= 12}
-                                    className="type-label inline-flex h-12 shrink-0 items-center gap-1.5 rounded-xl border border-border bg-surface px-4 text-foreground transition-colors hover:border-accent hover:text-accent disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-border disabled:hover:text-foreground"
-                                >
-                                    <Plus className="size-4" aria-hidden="true" />
-                                    Adicionar
-                                </button>
+) : (
+                            <div>
+                                <label htmlFor="premio" className={rotulo}>Premiação geral <span className="font-normal text-muted-foreground">(opcional)</span></label>
+                                <input id="premio" type="text" value={form.premiacao} onChange={(e) => update("premiacao", e.target.value)} placeholder="Ex.: medalha para todos que completarem" data-plain className={campo} />
+                                {valor > 0 && (
+                                    <p className="type-caption mt-2 rounded-xl bg-surface-muted px-3.5 py-3 text-muted-foreground">
+                                        De cada inscrição paga, a Imperium fica com {TAXA_PLATAFORMA_EVENTO_PERCENTUAL}% (já com o cartão). O resto vai para a sua Carteira 7
+                                        dias depois do fim do evento.
+                                    </p>
+                                )}
                             </div>
-                            {categorias.length > 0 && (
-                                <ul className="mt-3 flex flex-wrap gap-2">
-                                    {categorias.map((c) => (
-                                        <li key={c} className="type-label flex items-center gap-1 rounded-full bg-surface-muted py-1 pl-3.5 pr-1 text-foreground">
-                                            {c}
-                                            <button
-                                                type="button"
-                                                onClick={() => setCategorias(categorias.filter((x) => x !== c))}
-                                                aria-label={`Tirar a categoria ${c}`}
-                                                className="grid size-6 place-items-center rounded-full text-muted-foreground hover:bg-background hover:text-destructive"
-                                            >
-                                                <X className="size-3.5" aria-hidden="true" />
-                                            </button>
-                                        </li>
-                                    ))}
-                                </ul>
-                            )}
-                            <p className={ajuda}>
-                                Cada pessoa escolhe a dela ao se inscrever, e cada categoria tem a sua classificação e o seu pódio. Sem categorias, todo mundo
-                                disputa junto.
-                            </p>
-                        </div>
+                        )}
 
                         {/* Cartão que liga e desliga, com o campo do que levar dentro dele */}
                         <div className={`rounded-xl border p-4 transition-colors ${solidaria ? "border-accent bg-accent/5" : "border-border bg-surface"}`}>

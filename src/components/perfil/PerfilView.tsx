@@ -6,6 +6,7 @@ import { CalendarDays, Clapperboard, MapPin, Medal, ShieldCheck, Star, Trophy, t
 
 import { ProdutoGrid } from "@/components/perfil/ProdutoGrid"
 import { Seguidores } from "@/components/perfil/Seguidores"
+import { CartasDoPerfil } from "@/components/cartas/CartasDoPerfil"
 import { Selos, type SelosDaConta } from "@/components/perfil/Selos"
 import { SubscribeButton } from "@/components/videos/SubscribeButton"
 import { SponsorBanners, sponsorImageUrl, type Sponsor } from "@/components/perfil/SponsorBanners"
@@ -237,6 +238,8 @@ export function PerfilView({
             </section>
 
             {!dono && <DenunciarButton tipo="USER" id={perfil.id} className="mt-3" />}
+
+            <CartasDoPerfil key={`cartas-${perfil.id}`} userId={perfil.id} />
 
             {carregando && abas.length === 0 && <ListaCarregando />}
             {!carregando && abas.length === 0 && (

@@ -1,12 +1,14 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { ImagePlus, Pencil, Plus, X } from "lucide-react"
+import { ImagePlus, Pencil, X } from "lucide-react"
 
 import api from "@/lib/api"
 import { compactarImagem } from "@/lib/imagem"
 import { MODOS, modoDaApi, modoParaApi, type ModoPontuacao } from "@/lib/placar"
 import { mensagemDaApi } from "@/services/tournamentService"
+import { EditorCategorias } from "@/components/torneios/EditorCategorias"
+import { lerCategorias, maiorValor, paraApi, paraForm, problemaNasCategorias, type CategoriaForm } from "@/lib/categorias-evento"
 
 type Raw = Record<string, unknown>
 const texto = (v: unknown) => (typeof v === "string" ? v : "")
@@ -27,8 +29,7 @@ export function EditarEvento({ torneioId, aoSalvar }: { torneioId: string; aoSal
     })
     const [modo, setModo] = useState<ModoPontuacao>("posicao")
     const [solidaria, setSolidaria] = useState(false)
-    const [categorias, setCategorias] = useState<string[]>([])
-    const [novaCategoria, setNovaCategoria] = useState("")
+    const [categorias, setCategorias] = useState<CategoriaForm[]>([])
     const [salvando, setSalvando] = useState(false)
     const [erro, setErro] = useState<string | null>(null)
     const [ok, setOk] = useState(false)
@@ -52,7 +53,7 @@ export function EditarEvento({ torneioId, aoSalvar }: { torneioId: string; aoSal
                 })
                 setModo(modoDaApi(d.scoringMode))
                 setSolidaria(Boolean(d.solidariaDescricao))
-                setCategorias(Array.isArray(d.categoriasInscricao) ? d.categoriasInscricao.map(String) : [])
+                setCategorias(paraForm(lerCategorias(d.categoriasDetalhadas)))
             })
             .catch((cause) => ativo && setErro(mensagemDaApi(cause, "Não foi possível carregar o evento.")))
         return () => {
@@ -80,6 +81,11 @@ export function EditarEvento({ torneioId, aoSalvar }: { torneioId: string; aoSal
 
     async function salvar(event: React.FormEvent) {
         event.preventDefault()
+        const problema = categorias.length ? problemaNasCategorias(categorias) : null
+        if (problema) {
+            setErro(problema)
+            return
+        }
         setSalvando(true)
         setErro(null)
         try {
@@ -95,12 +101,13 @@ export function EditarEvento({ torneioId, aoSalvar }: { torneioId: string; aoSal
                 endDate: form.dataFim || form.dataInicio,
                 registrationDeadline: `${form.prazo || form.dataInicio}T23:59:59`,
                 maxParticipants: form.vagas ? Number(form.vagas) : null,
-                registrationFee: Number(form.valor) || 0,
+                registrationFee: categorias.length ? maiorValor(categorias) : Number(form.valor) || 0,
                 // Sem foto nova, a capa atual fica
                 coverImageUrl: form.capa || null,
                 scoringMode: modoParaApi(modo),
                 solidariaDescricao: solidaria ? form.doacao.trim() : "",
-                categoriasInscricao: categorias,
+                categoriasInscricao: paraApi(categorias).map((c) => c.nome),
+                categorias: paraApi(categorias),
             })
             setOk(true)
             setForm((f) => ({ ...f, capa: "" }))
@@ -181,10 +188,10 @@ export function EditarEvento({ torneioId, aoSalvar }: { torneioId: string; aoSal
                             <span className={rotulo}>Vagas</span>
                             <input type="number" inputMode="numeric" min={Math.max(inscritos, 1)} value={form.vagas} onChange={(e) => mudar("vagas", e.target.value)} disabled={comecou} className={campo} />
                         </label>
-                        <label className="block">
+                        {categorias.length === 0 && <label className="block">
                             <span className={rotulo}>Valor da inscrição (R$)</span>
                             <input type="number" inputMode="decimal" min={0} max={500} step="0.01" value={form.valor} onChange={(e) => mudar("valor", e.target.value)} disabled={travado} className={campo} />
-                        </label>
+                        </label>}
                     </div>
 
                     <fieldset disabled={comecou} className="disabled:opacity-45">
@@ -201,49 +208,12 @@ export function EditarEvento({ torneioId, aoSalvar }: { torneioId: string; aoSal
 
                     <div>
                         <span className={rotulo}>Categorias</span>
-                        {!travado && (
-                            <div className="mt-1.5 flex gap-2">
-                                <input
-                                    value={novaCategoria}
-                                    maxLength={50}
-                                    onChange={(e) => setNovaCategoria(e.target.value)}
-                                    onKeyDown={(e) => {
-                                        if (e.key !== "Enter") return
-                                        e.preventDefault()
-                                        const n = novaCategoria.trim()
-                                        if (n && !categorias.some((c) => c.toLowerCase() === n.toLowerCase()) && categorias.length < 12) setCategorias([...categorias, n])
-                                        setNovaCategoria("")
-                                    }}
-                                    placeholder="Ex.: Elite Masculino (Enter para adicionar)"
-                                    className={`${campo} mt-0 flex-1`}
-                                />
-                                <button
-                                    type="button"
-                                    className="line-btn line-btn--sm shrink-0 self-center"
-                                    onClick={() => {
-                                        const n = novaCategoria.trim()
-                                        if (n && !categorias.some((c) => c.toLowerCase() === n.toLowerCase()) && categorias.length < 12) setCategorias([...categorias, n])
-                                        setNovaCategoria("")
-                                    }}
-                                >
-                                    <Plus aria-hidden="true" />
-                                    Adicionar
-                                </button>
-                            </div>
-                        )}
-                        <ul className="mt-2 flex flex-wrap gap-2">
-                            {categorias.length === 0 && <li className="type-caption text-muted-foreground">Sem categorias: todos disputam juntos.</li>}
-                            {categorias.map((c) => (
-                                <li key={c} className="type-label flex items-center gap-1 rounded-full border border-foreground py-1 pl-3 pr-1">
-                                    {c}
-                                    {!travado && (
-                                        <button type="button" onClick={() => setCategorias(categorias.filter((x) => x !== c))} aria-label={`Tirar ${c}`} className="grid size-6 place-items-center rounded-full hover:bg-surface-muted">
-                                            <X className="size-3.5" aria-hidden="true" />
-                                        </button>
-                                    )}
-                                </li>
-                            ))}
-                        </ul>
+                        <p className="type-caption mt-1 text-muted-foreground">
+                            Cada uma com nível (define a carta do pódio), valor e premiação. {travado ? "Com inscritos, só a premiação muda." : "Sem categorias, todos disputam juntos."}
+                        </p>
+                        <div className="mt-2">
+                            <EditorCategorias lista={categorias} onChange={setCategorias} travado={travado} nivelLivre={travado && categorias.some((c) => !c.nivel)} />
+                        </div>
                     </div>
 
                     <div>
