@@ -77,3 +77,7 @@
 .veludo .ficha { inset: 21cqw 15cqw 30cqw; }
 .veludo .ficha .marca { font-size: 5cqw; }
 .veludo .autentica { left: 17cqw; right: 17cqw; bottom: 15cqw; }
+
+/* mostruário: o modelo da temporada, aceso */
+.mostruario { cursor: default; }
+.mostruario .semFoto { top: 50cqw; font-family: var(--font-oswald), sans-serif; font-weight: 700; font-size: 4.4cqw; letter-spacing: .4em; color: var(--metal-claro); text-shadow: 0 0 1.4cqw rgba(0, 0, 0, .9); }

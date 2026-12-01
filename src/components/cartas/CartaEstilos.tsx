@@ -96,7 +96,9 @@ const dataBR = (iso: string | null) => (iso ? new Date(`${iso.slice(0, 10)}T12:0
  * (Edição Oficial). O fundo é desenhado com a semente do evento + categoria (cada evento é único) e
  * a moldura muda de cor com o lugar (ouro, prata, bronze). Toque vira a carta.
  */
-export function CartaEstilo({ carta, estilo, recorte = false, vazia = false, className }: { carta: Carta; estilo: Estilo; recorte?: boolean; vazia?: boolean; className?: string }) {
+export function CartaEstilo({ carta, estilo, recorte = false, vazia: vaziaProp = false, mostruario = false, className }: { carta: Carta; estilo: Estilo; recorte?: boolean; vazia?: boolean; mostruario?: boolean; className?: string }) {
+    // mostruário: o modelo da temporada, aceso, sem atleta (página Cartas)
+    const vazia = vaziaProp || mostruario
     const id = useId().replace(/:/g, "")
     const [virada, setVirada] = useState(false)
     const ref = useRef<HTMLDivElement>(null)
@@ -124,7 +126,7 @@ export function CartaEstilo({ carta, estilo, recorte = false, vazia = false, cla
     }
 
     const atleta = vazia ? (
-        <span className={s.semFoto}>A CONQUISTAR</span>
+        <span className={s.semFoto}>{mostruario ? `TEMPORADA ${carta.temporada}` : "A CONQUISTAR"}</span>
     ) : foto ? (
         // eslint-disable-next-line @next/next/no-img-element -- foto do atleta (recorte sem fundo ou foto comum)
         <img className={recorte ? s.recorte : s.foto} src={foto} alt="" />
@@ -201,7 +203,7 @@ export function CartaEstilo({ carta, estilo, recorte = false, vazia = false, cla
                 ref.current?.style.setProperty("--ry", "0deg")
             }}
             aria-label={vazia ? `Carta do ${LUGAR[lugar].toLowerCase()}, ainda a conquistar` : `Carta ${LUGAR[lugar].toLowerCase()} de ${carta.nome}. Toque para ${virada ? "ver a frente" : "ver o verso"}`}
-            className={cn(s.carta, s[`l${lugar}`], virada && s.virada, vazia && s.vazia, cinzel.variable, josefin.variable, oswald.variable, className)}
+            className={cn(s.carta, s[`l${lugar}`], virada && s.virada, vaziaProp && s.vazia, mostruario && s.mostruario, cinzel.variable, josefin.variable, oswald.variable, className)}
         >
             <div className={s.miolo}>
                 <div className={cn(s.face, s[estilo], s[`l${lugar}`])}>

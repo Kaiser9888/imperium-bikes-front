@@ -8,9 +8,9 @@ import { CartaNoir } from "./CartaNoir"
  * Escolhe o design pela categoria: Edição Oficial (conta Oficial) = Veludo bordado; Elite = Noir;
  * Amador = Grafite; Iniciante = Tinta fluida. Evento antigo, sem nível, usa o do Amador.
  */
-export function CartaPodio({ carta, recorte, vazia, className }: { carta: Carta; recorte?: boolean; vazia?: boolean; className?: string }) {
-    if (carta.oficial) return <CartaEstilo carta={carta} estilo="veludo" recorte={recorte} vazia={vazia} className={className} />
-    if (carta.nivel === "ELITE") return <CartaNoir carta={carta} recorte={recorte} vazia={vazia} className={className} />
-    if (carta.nivel === "INICIANTE") return <CartaEstilo carta={carta} estilo="fluido" recorte={recorte} vazia={vazia} className={className} />
-    return <CartaEstilo carta={carta} estilo="grafite" recorte={recorte} vazia={vazia} className={className} />
+export function CartaPodio({ carta, recorte, vazia, mostruario, className }: { carta: Carta; recorte?: boolean; vazia?: boolean; mostruario?: boolean; className?: string }) {
+    if (carta.oficial) return <CartaEstilo carta={carta} estilo="veludo" recorte={recorte} vazia={vazia} mostruario={mostruario} className={className} />
+    if (carta.nivel === "ELITE") return <CartaNoir carta={carta} recorte={recorte} vazia={vazia} mostruario={mostruario} className={className} />
+    if (carta.nivel === "INICIANTE") return <CartaEstilo carta={carta} estilo="fluido" recorte={recorte} vazia={vazia} mostruario={mostruario} className={className} />
+    return <CartaEstilo carta={carta} estilo="grafite" recorte={recorte} vazia={vazia} mostruario={mostruario} className={className} />
 }

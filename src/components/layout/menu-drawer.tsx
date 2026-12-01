@@ -26,6 +26,7 @@ import {
     User,
     Wallet,
     type LucideIcon,
+    GalleryVerticalEnd,
 } from "lucide-react"
 
 import { OrcaMark } from "@/components/layout/logo"
@@ -76,6 +77,7 @@ const menuSections: MenuSection[] = [
         items: [
             { icon: Trophy, label: "Eventos", href: "/torneios" },
             { icon: PlusCircle, label: "Criar evento", href: "/torneios/criar" },
+            { icon: GalleryVerticalEnd, label: "Cartas do pódio", href: "/cartas" },
             { icon: Clapperboard, label: "Vídeos", href: "/videos" },
             ...(ANUNCIOS_ABERTOS ? [{ icon: CircleDollarSign, label: "Monetização", href: "/videos/monetizacao", conta: true }] : []),
         ],

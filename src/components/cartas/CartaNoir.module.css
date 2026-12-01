@@ -77,3 +77,7 @@
 .vazia { cursor: default; }
 .vazia .frente { filter: brightness(.82) saturate(.6); }
 .vazia .semFoto { background: transparent; border: 1px dashed var(--metal-cor); color: var(--metal-cor); font-weight: 600; letter-spacing: .4em; }
+
+/* mostruário: o modelo da temporada, aceso */
+.mostruario { cursor: default; }
+.mostruario .semFoto { background: transparent; border: 1px solid var(--metal-cor); color: var(--metal-cor); font-weight: 600; letter-spacing: .4em; }

@@ -66,7 +66,8 @@ const dataBR = (iso: string | null) => (iso ? new Date(`${iso.slice(0, 10)}T12:0
  * do metal do lugar (ouro, prata, bronze). Frente só com o ano; verso com a ficha e o QR.
  * Toque vira a carta.
  */
-export function CartaNoir({ carta, recorte = false, vazia = false, className }: { carta: Carta; recorte?: boolean; vazia?: boolean; className?: string }) {
+export function CartaNoir({ carta, recorte = false, vazia: vaziaProp = false, mostruario = false, className }: { carta: Carta; recorte?: boolean; vazia?: boolean; mostruario?: boolean; className?: string }) {
+    const vazia = vaziaProp || mostruario
     const id = useId().replace(/:/g, "")
     const [virada, setVirada] = useState(false)
     const ref = useRef<HTMLDivElement>(null)
@@ -112,7 +113,7 @@ export function CartaNoir({ carta, recorte = false, vazia = false, className }: 
                 ref.current?.style.setProperty("--ry", "0deg")
             }}
             aria-label={`Carta ${LUGAR[lugar].toLowerCase()} de ${carta.nome}. Toque para ${virada ? "ver a frente" : "ver o verso"}`}
-            className={cn(s.carta, s[`l${lugar}`], virada && s.virada, vazia && s.vazia, josefin.variable, oswald.variable, className)}
+            className={cn(s.carta, s[`l${lugar}`], virada && s.virada, vaziaProp && s.vazia, mostruario && s.mostruario, josefin.variable, oswald.variable, className)}
         >
             <div className={s.miolo}>
                 {/* frente */}
@@ -120,7 +121,7 @@ export function CartaNoir({ carta, recorte = false, vazia = false, className }: 
                     <span className={s.parede} />
                     <span className={cn(s.titulo, s.metalico)}>IB·ONE</span>
                     {carta.oficial && <span className={s.oficial}>EDIÇÃO OFICIAL</span>}
-                    {vazia && <span className={s.semFoto}>A CONQUISTAR</span>}
+                    {vazia && <span className={s.semFoto}>{mostruario ? `TEMPORADA ${carta.temporada}` : "A CONQUISTAR"}</span>}
                     {!vazia && foto && recorte && (
                         <>
                             {/* eslint-disable-next-line @next/next/no-img-element -- recorte do atleta */}

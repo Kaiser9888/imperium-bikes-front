@@ -89,6 +89,9 @@ export default function TorneiosPage() {
                                         ? `${contagem.aberto} ${contagem.aberto === 1 ? "evento com inscrição aberta" : "eventos com inscrições abertas"} agora.`
                                         : "Nenhuma inscrição aberta no momento. Que tal organizar o próximo?"}
                             </p>
+                            <Link href="/cartas" className="type-caption mt-3 inline-flex items-center gap-1.5 font-semibold text-white/80 underline underline-offset-4 hover:text-white">
+                                Cartas do pódio da temporada
+                            </Link>
                         </div>
 
                         {/* O mapa faz parte do painel: some só enquanto carrega ou se deu erro */}
