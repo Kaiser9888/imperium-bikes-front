@@ -38,15 +38,31 @@ export default function StripeStatusBanner({ status: inicial }: { status: ContaC
     );
   }
 
+  // Conta "Ativada", mas o depósito voltou (banco errado): o dinheiro fica no saldo até corrigir
+  if (status.onboardingCompleto && status.repasseFalhou) {
+    return (
+      <div role="alert" className="rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-4">
+        <p className="text-sm font-semibold text-foreground">O depósito no seu banco falhou</p>
+        <p className="mt-1 mb-3 text-sm text-muted-foreground">
+          O dinheiro não se perdeu: voltou para o seu saldo na Stripe. Quase sempre é a conta bancária
+          cadastrada errada (banco, agência ou número). Corrija na sua conta da Stripe e o próximo
+          depósito sai com o valor todo.
+        </p>
+        <ConnectStripeButton rota="/api/conta-conectada/painel" texto="Corrigir conta bancária" novaAba />
+      </div>
+    );
+  }
+
   if (status.onboardingCompleto) {
     return (
-      <div className="flex items-center gap-2.5 rounded-lg border border-verdigris/30 bg-verdigris/5 px-4 py-3">
+      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-3 rounded-lg border border-verdigris/30 bg-verdigris/5 px-4 py-3">
         <span className="wax-seal flex h-6 w-6 items-center justify-center rounded-full bg-verdigris text-[11px] font-bold text-white">
           ✓
         </span>
-        <span className="text-sm text-foreground">
+        <span className="flex-1 text-sm text-foreground">
           Sua conta está conectada e pronta para receber pagamentos.
         </span>
+        <ConnectStripeButton rota="/api/conta-conectada/painel" texto="Meus depósitos e dados bancários" novaAba variante="secondary" />
       </div>
     );
   }

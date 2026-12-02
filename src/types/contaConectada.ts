@@ -8,5 +8,7 @@ export interface ContaConectadaResponse {
   saqueBloqueado?: boolean;
   /** Há dados a enviar à Stripe; sem isso, é só esperar a análise. */
   temPendencia?: boolean;
+  /** O último depósito no banco voltou (conta bancária errada). */
+  repasseFalhou?: boolean;
   onboardingUrl?: string;
 }

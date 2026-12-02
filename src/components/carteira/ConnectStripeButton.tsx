@@ -14,9 +14,14 @@ export default function ConnectStripeButton({
   voltarPara,
   texto = "Conectar conta para receber pagamentos",
   novaAba = false,
+  rota = "/api/conta-conectada/onboarding",
+  variante,
 }: {
   voltarPara?: string;
   texto?: string;
+  /** /painel abre a conta Stripe do próprio vendedor (banco, documentos, depósitos). */
+  rota?: string;
+  variante?: "secondary";
   /** Abre o Stripe em outra aba, para não perder um formulário já preenchido nesta. */
   novaAba?: boolean;
 }) {
@@ -31,7 +36,7 @@ export default function ConnectStripeButton({
     const aba = novaAba ? window.open("", "_blank") : null;
     try {
       const data = await apiFetch<ContaConectadaResponse>(
-        "/api/conta-conectada/onboarding",
+        rota,
         getToken,
         { method: "POST" }
       );
@@ -62,7 +67,7 @@ export default function ConnectStripeButton({
       <Button
         onClick={handleConectar}
         disabled={carregando}
-
+        variant={variante}
       >
         {carregando ? "Abrindo o Stripe..." : texto}
       </Button>
