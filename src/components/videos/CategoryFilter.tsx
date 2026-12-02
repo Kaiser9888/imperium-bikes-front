@@ -9,7 +9,12 @@ import { aoMudarGosto, interesses, PESO, registrarInteresse } from "@/lib/videos
 interface CategoryFilterProps {
   value: string;
   onChange: (id: string) => void;
+  /** Lives no ar agora: com alguma, o chip "Ao vivo" ganha o ponto vermelho pulsando. */
+  aoVivo?: number;
 }
+
+/** Não é hashtag nem ordenação: a página troca a grade pelas lives no ar. */
+export const AO_VIVO = "aovivo";
 
 type Tag = { id: string; label: string };
 
@@ -24,6 +29,7 @@ const ORDENS: Tag[] = [
 
 /** Só nomes bonitos (acento, sigla) para hashtags comuns; não decide o que aparece. */
 const NOMES: Record<string, string> = {
+  aovivo: "Ao vivo",
   mtb: "MTB",
   bmx: "BMX",
   urban: "Urbana",
@@ -53,7 +59,7 @@ export function montarCategorias(reais: string[], gosto: string[]): { paraVoce: 
   return { paraVoce, outras: reais.filter((t) => !ja.has(t)) };
 }
 
-function Chip({ tag, ativo, onClick }: { tag: Tag; ativo: boolean; onClick: () => void }) {
+function Chip({ tag, ativo, onClick, ponto = false }: { tag: Tag; ativo: boolean; onClick: () => void; ponto?: boolean }) {
   return (
     <button
       type="button"
@@ -67,12 +73,13 @@ function Chip({ tag, ativo, onClick }: { tag: Tag; ativo: boolean; onClick: () =
           : "border-border text-muted-foreground hover:border-foreground/40 hover:text-foreground"
       }`}
     >
+      {ponto && <span className="live-dot mr-2" aria-hidden="true" />}
       {tag.label}
     </button>
   );
 }
 
-export function CategoryFilter({ value, onChange }: CategoryFilterProps) {
+export function CategoryFilter({ value, onChange, aoVivo = 0 }: CategoryFilterProps) {
   const [reais, setReais] = useState<string[]>([]);
   const [gosto, setGosto] = useState<string[]>([]);
 
@@ -95,7 +102,7 @@ export function CategoryFilter({ value, onChange }: CategoryFilterProps) {
     if (arraste.current.moveu) return; // foi arraste, não clique
     // Tocar de novo na ativa desmarca e volta ao "Para você"
     if (id === value) return onChange(PADRAO);
-    if (!ORDENS.some((o) => o.id === id)) registrarInteresse([id], PESO.filtro);
+    if (id !== AO_VIVO && !ORDENS.some((o) => o.id === id)) registrarInteresse([id], PESO.filtro);
     onChange(id);
   }
 
@@ -118,11 +125,11 @@ export function CategoryFilter({ value, onChange }: CategoryFilterProps) {
   }
 
   const { paraVoce, outras } = montarCategorias(reais, gosto);
-  const todas = new Set([...ORDENS.map((o) => o.id), ...reais, PADRAO]);
+  const todas = new Set([...ORDENS.map((o) => o.id), ...reais, PADRAO, AO_VIVO]);
   // Categoria ativa que não está na fileira (ex.: veio de uma hashtag sem vídeo público)
   const extra = todas.has(value) ? null : value;
   const chip = (id: string) => (
-    <Chip key={id} tag={{ id, label: rotulo(id) }} ativo={value === id} onClick={() => escolher(id)} />
+    <Chip key={id} tag={{ id, label: rotulo(id) }} ativo={value === id} onClick={() => escolher(id)} ponto={id === AO_VIVO && aoVivo > 0} />
   );
   const divisor = <span aria-hidden="true" className="mx-1 h-5 w-px shrink-0 bg-border" />;
 
@@ -138,6 +145,7 @@ export function CategoryFilter({ value, onChange }: CategoryFilterProps) {
         role="tablist"
         aria-label="Filtrar por categoria"
       >
+        {chip(AO_VIVO)}
         {ORDENS.map((o) => chip(o.id))}
         {extra && chip(extra)}
         {paraVoce.length > 0 && (

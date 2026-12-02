@@ -7,7 +7,7 @@ import { useVideoFeed } from "@/hooks/useVideoFeed";
 import { fetchLiveVideos, fetchVideoPage } from "@/lib/videos/api";
 import type { FeedOrder, VideoItem } from "@/lib/videos/types";
 import { timeAgo, visualizacoes } from "@/lib/videos/format";
-import { CategoryFilter, PADRAO } from "@/components/videos/CategoryFilter";
+import { AO_VIVO, CategoryFilter, PADRAO } from "@/components/videos/CategoryFilter";
 import { aoMudarGosto, interesses, ordenarPorGosto } from "@/lib/videos/gosto";
 import { VideoCard } from "@/components/videos/VideoCard";
 import { VideoAvatar } from "@/components/videos/VideoAvatar";
@@ -22,7 +22,7 @@ const MIN_PARA_DESTAQUE = 6;
 /** Categoria → consulta no servidor (antes filtrava só os 12 vídeos já carregados). */
 function feedFor(category: string): { order: FeedOrder; query: string } {
   if (category === "vistos") return { order: "views", query: "" };
-  if (category === DEFAULT_CATEGORY || category === "recentes") return { order: "recent", query: "" };
+  if (category === DEFAULT_CATEGORY || category === "recentes" || category === AO_VIVO) return { order: "recent", query: "" };
   return { order: "recent", query: category };
 }
 
@@ -56,6 +56,17 @@ export default function VideosPage() {
     return aoMudarGosto(atualizar);
   }, []);
 
+  // Escolheu "Ao vivo": pergunta de novo, a lista do início pode já ter mudado
+  const aoVivo = category === AO_VIVO;
+  useEffect(() => {
+    if (!aoVivo) return;
+    let cancelled = false;
+    fetchLiveVideos().then((items) => !cancelled && setLives(items));
+    return () => {
+      cancelled = true;
+    };
+  }, [aoVivo]);
+
   // Destaque e Memento só na vitrine; escolheu categoria, vai direto aos vídeos
   const vitrine = category === DEFAULT_CATEGORY;
   // Com poucos vídeos o destaque deixava a lista vazia: só aparece quando sobra conteúdo embaixo
@@ -69,9 +80,30 @@ export default function VideosPage() {
     <div className="mx-auto max-w-7xl px-4 py-3 sm:px-6 sm:py-5 lg:px-8">
       {/* Categorias no topo: filtrar é a primeira coisa que se faz aqui */}
       <div className="mb-4 sm:mb-6">
-        <CategoryFilter value={category} onChange={setCategory} />
+        <CategoryFilter value={category} onChange={setCategory} aoVivo={lives.length} />
       </div>
 
+      {aoVivo ? (
+        lives.length === 0 ? (
+          <div className="py-12 text-center">
+            <p className="font-semibold text-foreground">Nenhuma live agora</p>
+            <p className="mt-1 text-sm text-muted-foreground">Quando alguém entrar ao vivo, aparece aqui.</p>
+            <Link href="/videos/live" className="mt-4 inline-flex items-center gap-1.5 text-sm font-semibold text-foreground underline underline-offset-2">
+              <Radio className="size-3.5" aria-hidden="true" />
+              Fazer uma live
+            </Link>
+          </div>
+        ) : (
+          <ul className="grid grid-cols-1 gap-x-5 gap-y-6 sm:grid-cols-2 sm:gap-y-8 lg:grid-cols-3 xl:grid-cols-4">
+            {lives.map((live) => (
+              <li key={live.id}>
+                <LiveCard live={live} />
+              </li>
+            ))}
+          </ul>
+        )
+      ) : (
+      <>
       {comDestaque && <FeaturedHero video={featured!} />}
 
       {lives.length > 0 && <LiveStrip lives={lives} />}
@@ -116,6 +148,8 @@ export default function VideosPage() {
             </div>
           )}
         </>
+      )}
+      </>
       )}
     </div>
   );
@@ -252,23 +286,29 @@ function LiveStrip({ lives }: { lives: VideoItem[] }) {
       <ul className="-mx-4 flex snap-x gap-4 overflow-x-auto px-4 pb-2 scrollbar-none sm:mx-0 sm:px-0">
           {lives.map((live) => (
             <li key={live.id} className="w-64 shrink-0 snap-start">
-              <Link href={`/videos/watch/${live.id}`} className="group block">
-                <div className="relative aspect-video overflow-hidden rounded-xl bg-secondary ring-2 ring-brand">
-                  {live.thumbnailUrl && (
-                    <img src={live.thumbnailUrl} alt="" loading="lazy" className="size-full object-cover" />
-                  )}
-                  <span className="absolute left-2 top-2 inline-flex items-center gap-1.5 rounded bg-brand px-2 py-0.5 text-[0.625rem] font-bold uppercase tracking-widest text-white">
-                    <span className="size-1.5 rounded-full bg-white" aria-hidden="true" />
-                    Ao vivo
-                  </span>
-                </div>
-                <p className="mt-2 line-clamp-1 text-sm font-semibold group-hover:text-primary">{live.title}</p>
-                <p className="truncate text-xs text-muted-foreground">{live.userName}</p>
-              </Link>
+              <LiveCard live={live} />
             </li>
           ))}
       </ul>
     </section>
+  );
+}
+
+function LiveCard({ live }: { live: VideoItem }) {
+  return (
+    <Link href={`/videos/watch/${live.id}`} className="group block">
+      <div className="relative aspect-video overflow-hidden rounded-xl bg-secondary ring-2 ring-brand">
+        {live.thumbnailUrl && (
+          <img src={live.thumbnailUrl} alt="" loading="lazy" className="size-full object-cover" />
+        )}
+        <span className="absolute left-2 top-2 inline-flex items-center gap-1.5 rounded bg-brand px-2 py-0.5 text-[0.625rem] font-bold uppercase tracking-widest text-white">
+          <span className="size-1.5 rounded-full bg-white" aria-hidden="true" />
+          Ao vivo
+        </span>
+      </div>
+      <p className="mt-2 line-clamp-1 text-sm font-semibold group-hover:text-primary">{live.title}</p>
+      <p className="truncate text-xs text-muted-foreground">{live.userName}</p>
+    </Link>
   );
 }
 
