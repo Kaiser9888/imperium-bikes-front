@@ -8,7 +8,7 @@ import { Loader2, Send, ShieldAlert } from "lucide-react"
 import Link from "next/link"
 import { Logo } from "@/components/layout/logo"
 import { useParams } from "next/navigation"
-import { useEffect, useRef, useState } from "react"
+import { Fragment, useEffect, useRef, useState } from "react"
 import type { Channel } from "stream-chat"
 import { useStreamClient } from "@/lib/stream"
 import { atualizarContadores } from "@/hooks/useContadores"
@@ -20,6 +20,20 @@ function hora(d?: Date | string | null) {
     if (!d) return ""
     return new Date(d).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })
 }
+
+/** Separador de dia da conversa: "Hoje", "Ontem" ou a data completa (serve de registro em disputa). */
+function dia(d?: Date | string | null) {
+    if (!d) return ""
+    const data = new Date(d)
+    const hoje = new Date()
+    const ontem = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() - 1)
+    if (data.toDateString() === hoje.toDateString()) return "Hoje"
+    if (data.toDateString() === ontem.toDateString()) return "Ontem"
+    return data.toLocaleDateString("pt-BR", { weekday: "short", day: "numeric", month: "long", year: "numeric" })
+}
+
+const dataHoraCompleta = (d?: Date | string | null) =>
+    d ? new Date(d).toLocaleString("pt-BR", { dateStyle: "full", timeStyle: "medium" }) : undefined
 
 export default function ConversaPage() {
     const { isLoaded, isSignedIn } = useUser()
@@ -148,13 +162,24 @@ export default function ConversaPage() {
                   const minha = m.user?.id === meuId
                   const anterior = visiveis[i - 1]
                   const proxima = visiveis[i + 1]
-                  const primeiraDoGrupo = anterior?.user?.id !== m.user?.id
-                  const ultimaDoGrupo = proxima?.user?.id !== m.user?.id
+                  const novoDia = dia(anterior?.created_at) !== dia(m.created_at)
+                  const proximoDia = proxima && dia(proxima.created_at) !== dia(m.created_at)
+                  // Virou o dia: a conversa recomeça um grupo, para a hora aparecer em cada dia
+                  const primeiraDoGrupo = novoDia || anterior?.user?.id !== m.user?.id
+                  const ultimaDoGrupo = proximoDia || proxima?.user?.id !== m.user?.id
                   const apagada = m.type === "deleted"
+                  const editada = !apagada && Boolean(m.message_text_updated_at)
 
                   return (
+                    <Fragment key={m.id}>
+                    {novoDia && (
+                      <p className="my-4 text-center">
+                          <span className="rounded-full bg-surface-muted px-3 py-1 text-[0.6875rem] font-medium text-muted-foreground first-letter:uppercase">
+                              {dia(m.created_at)}
+                          </span>
+                      </p>
+                    )}
                     <div
-                      key={m.id}
                       className={`flex items-end gap-2 ${minha ? "justify-end" : "justify-start"} ${primeiraDoGrupo ? "mt-3" : "mt-0.5"}`}
                     >
                         {/* avatar do outro usuário (só na última do grupo) */}
@@ -180,9 +205,12 @@ export default function ConversaPage() {
                             <p className={`whitespace-pre-wrap break-words text-sm ${apagada ? "italic opacity-70" : ""}`}>
                                 {apagada ? "Mensagem apagada" : m.text}
                             </p>
-                            {ultimaDoGrupo && (
+                            {(ultimaDoGrupo || editada) && (
                               <p className={`mt-1 text-right text-[0.6rem] ${minha ? "text-primary-foreground/70" : "text-muted-foreground"}`}>
-                                  {hora(m.created_at)}
+                                  <time dateTime={new Date(m.created_at).toISOString()} title={dataHoraCompleta(m.created_at)}>
+                                      {hora(m.created_at)}
+                                  </time>
+                                  {editada && <span title={`Editada em ${dataHoraCompleta(m.message_text_updated_at)}`}> · editada</span>}
                               </p>
                             )}
                             {!apagada && !minha && !combinadoDireto && pareceNegociacaoFora(m.text) && (
@@ -193,6 +221,7 @@ export default function ConversaPage() {
                             )}
                         </div>
                     </div>
+                    </Fragment>
                   )
               })}
               <div ref={fimRef} />
