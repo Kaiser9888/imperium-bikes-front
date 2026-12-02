@@ -182,6 +182,14 @@ export default function TorneioDetalhesPage() {
 
     // Cupom de desconto: conferido antes de se inscrever, para mostrar o preço novo
     const [cupomAberto, setCupomAberto] = useState(false)
+    // Celular: a inscrição mora numa gaveta que sobe da barra fixa, para as cartas ficarem à vista
+    const [gaveta, setGaveta] = useState(false)
+    useEffect(() => {
+        if (!gaveta) return
+        const fechar = (e: KeyboardEvent) => e.key === "Escape" && setGaveta(false)
+        window.addEventListener("keydown", fechar)
+        return () => window.removeEventListener("keydown", fechar)
+    }, [gaveta])
     const [cupomCodigo, setCupomCodigo] = useState("")
     const [cupom, setCupom] = useState<Cupom | null>(null)
     const [cupomErro, setCupomErro] = useState<string | null>(null)
@@ -384,7 +392,14 @@ export default function TorneioDetalhesPage() {
                     key={c}
                     type="button"
                     aria-pressed={categoriaAtual === c}
-                    onClick={() => setCategoriaVista(c)}
+                    onClick={() => {
+                        setCategoriaVista(c)
+                        // Tocar na categoria das cartas já deixa ela escolhida para a inscrição
+                        if (!inscricao && categoriaInscricao !== c) {
+                            setCategoriaInscricao(c)
+                            setCupom(null)
+                        }
+                    }}
                     className={`type-label shrink-0 rounded-full border px-3.5 py-1.5 transition-colors ${
                         categoriaAtual === c ? "border-foreground bg-foreground text-background" : "border-border text-muted-foreground hover:border-foreground/50 hover:text-foreground"
                     }`}
@@ -449,6 +464,18 @@ export default function TorneioDetalhesPage() {
         ...(torneio.solidaria ? [{ rotulo: "Solidária", valor: `Levar ${torneio.solidaria} no dia` }] : []),
     ]
 
+    // Com inscrição aberta (ou já inscrito), o celular troca o cartão pela barra fixa + gaveta
+    const comBarra = !torneio.cancelado && (torneio.status === "aberto" || inscricao?.situacao === "PAGA")
+    // Já inscrito: a barra some (tela limpa); sobra uma linha discreta no topo que abre a gaveta
+    const inscrito = inscricao?.situacao === "PAGA"
+    const cartao = "h-fit rounded-lg border border-foreground bg-surface p-4 shadow-[4px_4px_0_var(--foreground)] sm:p-5 lg:sticky lg:top-24 lg:col-start-2 lg:row-start-1"
+    const classeCartao = !comBarra
+        ? `order-first ${cartao}`
+        : gaveta
+          ? `${cartao} fixed inset-x-0 bottom-0 z-[70] max-h-[85dvh] overflow-y-auto rounded-b-none pb-[calc(1.25rem+env(safe-area-inset-bottom))] lg:max-h-none lg:overflow-visible lg:rounded-b-lg lg:pb-5`
+          : `hidden lg:block ${cartao}`
+    const vagasTexto = !limite ? "Sem limite" : restantes === 0 ? "Esgotado" : `${restantes} livres de ${torneio.maxParticipantes}`
+
     return (
         <AppShell>
             <main className="mx-auto w-full max-w-5xl px-4 pb-16 pt-4 sm:px-6">
@@ -476,6 +503,38 @@ export default function TorneioDetalhesPage() {
                                 <span className="truncate">{torneio.local}</span>
                             </p>
                         )}
+                        {/* Celular: o que o cartão dizia em linhas vira uma linha só */}
+                        {comBarra && (
+                            <p className="type-body-small mt-1 text-muted-foreground lg:hidden">
+                                <span className="first-letter:uppercase inline-block">{quando}</span>
+                                {torneio.status !== "encerrado" && <> · {vagasTexto}</>}
+                            </p>
+                        )}
+                        {comBarra && inscrito && (
+                            <button type="button" onClick={() => setGaveta(true)} className="type-label mt-2 flex items-center gap-1.5 text-success lg:hidden">
+                                <CheckCircle className="size-4 shrink-0" aria-hidden="true" />
+                                Você está inscrito
+                                {inscricao?.numero !== null && inscricao?.numero !== undefined && <span className="tabular-nums"> · Nº {inscricao.numero}</span>}
+                                <span className="type-caption font-semibold text-muted-foreground underline underline-offset-2">ver</span>
+                            </button>
+                        )}
+                        {organizador && (
+                            <div className="mt-3 flex flex-wrap gap-2 lg:hidden">
+                                <Link href={`/torneios/${torneio.id}/gerenciar`} className="line-btn line-btn--sm">
+                                    <ClipboardList aria-hidden="true" />
+                                    {torneio.modo !== "posicao" && torneio.status === "andamento" ? "Placar" : "Gerenciar"}
+                                </Link>
+                                {!torneio.cancelado && torneio.status !== "encerrado" && (
+                                    <Link
+                                        href={live ? `/videos/live?id=${live.id}&torneio=${torneio.id}` : `/videos/live?torneio=${torneio.id}`}
+                                        className="line-btn line-btn--sm"
+                                    >
+                                        <Radio aria-hidden="true" />
+                                        {live ? "Transmissão" : "Ao vivo"}
+                                    </Link>
+                                )}
+                            </div>
+                        )}
                     </div>
                 </header>
 
@@ -487,7 +546,16 @@ export default function TorneioDetalhesPage() {
                 />
 
                 <div className="mt-5 grid gap-6 lg:mt-10 lg:grid-cols-[1fr_20rem] lg:gap-14">
-                    <aside className="order-first h-fit rounded-lg border border-foreground bg-surface p-4 shadow-[4px_4px_0_var(--foreground)] sm:p-5 lg:order-none lg:sticky lg:top-24 lg:col-start-2 lg:row-start-1">
+                    {gaveta && <div className="fixed inset-0 z-[65] bg-black/60 lg:hidden" aria-hidden="true" onClick={() => setGaveta(false)} />}
+                    <aside className={classeCartao} role={gaveta ? "dialog" : undefined} aria-modal={gaveta || undefined} aria-label="Inscrição">
+                        {gaveta && (
+                            <div className="-mt-1 mb-3 flex items-center justify-between lg:hidden">
+                                <span className="mx-auto h-1 w-10 rounded-full bg-border" aria-hidden="true" />
+                                <button type="button" onClick={() => setGaveta(false)} className="type-caption absolute right-4 top-3 font-semibold text-muted-foreground underline underline-offset-2">
+                                    Fechar
+                                </button>
+                            </div>
+                        )}
                         {/* Inscrição e premiação lado a lado: as duas coisas que a pessoa quer saber primeiro */}
                         <div className={premio ? "grid grid-cols-2 gap-4" : ""}>
                             <div>
@@ -727,7 +795,7 @@ export default function TorneioDetalhesPage() {
                         )}
                         {/* Ferramentas do organizador separadas do que o público vê */}
                         {organizador && (
-                            <div className="mt-6 border-t border-border pt-5">
+                            <div className={`mt-6 border-t border-border pt-5 ${comBarra ? "hidden lg:block" : ""}`}>
                                 <p className="type-caption font-semibold uppercase tracking-[0.14em] text-muted-foreground">Você organiza este evento</p>
                                 <div className="mt-3 flex flex-col items-start gap-4">
                                     <Button asChild variant="default" className="w-full">
@@ -901,7 +969,24 @@ export default function TorneioDetalhesPage() {
                         </div>
                     </article>
                 </div>
+                {comBarra && !inscrito && <div className="h-20 lg:hidden" aria-hidden="true" />}
             </main>
+
+            {/* Celular: preço e inscrição sempre à mão, logo acima da barra de navegação */}
+            {comBarra && !inscrito && !gaveta && (
+                <div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 border-t border-border bg-background/95 px-4 py-3 backdrop-blur lg:hidden">
+                    <div className="mx-auto flex max-w-xl items-center gap-4">
+                        <p className="min-w-0 flex-1 truncate">
+                            <span className="text-xl font-bold tabular-nums text-foreground">{preco}</span>
+                            {categoriaInscricao && <span className="type-caption block truncate text-muted-foreground">{categoriaInscricao}</span>}
+                        </p>
+                        <Button type="button" size="lg" onClick={() => setGaveta(true)} className="shrink-0">
+                            {inscricao?.situacao === "PENDENTE" ? "Pagar inscrição" : "Participar"}
+                            <ArrowRight aria-hidden="true" />
+                        </Button>
+                    </div>
+                </div>
+            )}
         </AppShell>
     )
 }
