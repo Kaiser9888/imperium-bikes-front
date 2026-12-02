@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { useCallback, useEffect, useState } from "react"
-import { BadgeCheck, CheckCircle2, CircleAlert, HandCoins, Landmark, Loader2, type LucideIcon, Megaphone, Flag, LifeBuoy, Printer, Receipt, Snowflake, ShieldAlert, Scale, Tag, Timer, Truck } from "lucide-react"
+import { BadgeCheck, CalendarX, CheckCircle2, CircleAlert, HandCoins, Landmark, Loader2, type LucideIcon, Megaphone, Flag, LifeBuoy, Printer, Receipt, Snowflake, ShieldAlert, Scale, Tag, Timer, Truck } from "lucide-react"
 
 import api from "@/lib/api"
 import { formatarPreco } from "@/lib/format"
@@ -10,7 +10,8 @@ import { cn } from "@/lib/utils"
 import { usuarioAdminService } from "@/services/adminService"
 import { mensagemDaApi } from "@/services/tournamentService"
 
-type Contagens = { campanhas: number; denuncias: number; chamados: number; contasCongeladas: number; bikesRoubadas: number; disputas: number; anunciosEmAnalise: number; retiradasParadas: number; enviosAtrasados: number; etiquetas: number; repassesTravados: number; pagosSemRegistro: number; dinheiroARecuperar: number; dividas: number; verificacoes: number }
+type Contagens = { campanhas: number; denuncias: number; chamados: number; contasCongeladas: number; bikesRoubadas: number; disputas: number; anunciosEmAnalise: number; retiradasParadas: number; enviosAtrasados: number; etiquetas: number; repassesTravados: number; pagosSemRegistro: number; dinheiroARecuperar: number; dividas: number; verificacoes: number; eventosNaoEncerrados: number }
+type EventoParado = { tournamentId: string; nome: string; organizador: string | null; fim: string; inscritos: number }
 type Devedor = { userId: string; nome: string | null; email: string | null; valor: number }
 type ContaCongelada = { userId: string; fullName: string | null; email: string | null; congeladaEm: string }
 type AnuncioEmAnalise = { productId: string; title: string; price: number; vendedor: string | null; contaCriadaEm: string | null; createdAt: string; motivo?: string | null }
@@ -32,6 +33,7 @@ const FILAS: { chave: keyof Contagens; aba?: AbaPendencia; titulo: string; texto
     { chave: "repassesTravados", titulo: "Repasses travados", texto: "Vendas que já deviam ter ido para o vendedor", icon: Landmark, urgente: true },
     { chave: "pagosSemRegistro", titulo: "Pagos sem registro", texto: "O Stripe cobrou e o site não registrou", icon: CircleAlert, urgente: true },
     { chave: "dinheiroARecuperar", titulo: "Dinheiro a recuperar", texto: "Devolvido depois do repasse: reverter no Stripe", icon: HandCoins, urgente: true },
+    { chave: "eventosNaoEncerrados", titulo: "Eventos não encerrados", texto: "Terminaram há 3 dias e o organizador não encerrou", icon: CalendarX, urgente: true },
     { chave: "dividas", titulo: "Vendedores com dívida", texto: "Tarifa de reembolso a descontar; perdoe se não foi culpa dele", icon: Receipt },
     { chave: "verificacoes", aba: "selos", titulo: "Pedidos de selo", texto: "Criador e loja: conferir o código na bio", icon: BadgeCheck },
     { chave: "bikesRoubadas", aba: "bikes-roubadas", titulo: "Alertas de bike roubada", texto: "Conferir o boletim de ocorrência", icon: ShieldAlert },
@@ -51,6 +53,7 @@ export function PendenciasAdmin({ onAbrir }: { onAbrir: (aba: AbaPendencia) => v
     const [semRegistro, setSemRegistro] = useState<ItemSemId[]>([])
     const [recuperar, setRecuperar] = useState<ItemSemId[]>([])
     const [devedores, setDevedores] = useState<Devedor[]>([])
+    const [eventos, setEventos] = useState<EventoParado[]>([])
     const [etiquetas, setEtiquetas] = useState<Etiquetas | null>(null)
     const [gerando, setGerando] = useState<string | null>(null)
     const [erro, setErro] = useState<string | null>(null)
@@ -58,7 +61,7 @@ export function PendenciasAdmin({ onAbrir }: { onAbrir: (aba: AbaPendencia) => v
     const carregar = useCallback(async () => {
         setErro(null)
         try {
-            const [c, contas, anuncios, paradas, envios, etiq, repasses, pagos, perdas, dividas] = await Promise.all([
+            const [c, contas, anuncios, paradas, envios, etiq, repasses, pagos, perdas, dividas, parados] = await Promise.all([
                 api.get<Contagens>("/api/admin/pendencias"),
                 api.get<ContaCongelada[]>("/api/admin/pendencias/contas-congeladas"),
                 api.get<AnuncioEmAnalise[]>("/api/admin/pendencias/anuncios-em-analise"),
@@ -70,6 +73,7 @@ export function PendenciasAdmin({ onAbrir }: { onAbrir: (aba: AbaPendencia) => v
                 api.get<ItemSemId[]>("/api/admin/pendencias/pagos-sem-registro").catch(() => ({ data: [] as ItemSemId[] })),
                 api.get<ItemSemId[]>("/api/admin/pendencias/dinheiro-a-recuperar").catch(() => ({ data: [] as ItemSemId[] })),
                 api.get<Devedor[]>("/api/admin/pendencias/dividas").catch(() => ({ data: [] as Devedor[] })),
+                api.get<EventoParado[]>("/api/admin/pendencias/eventos-nao-encerrados").catch(() => ({ data: [] as EventoParado[] })),
             ])
             setContagens(c.data)
             setCongeladas(contas.data)
@@ -81,6 +85,7 @@ export function PendenciasAdmin({ onAbrir }: { onAbrir: (aba: AbaPendencia) => v
             setSemRegistro(pagos.data)
             setRecuperar(perdas.data)
             setDevedores(dividas.data)
+            setEventos(parados.data)
         } catch (cause) {
             setErro(mensagemDaApi(cause, "Não foi possível carregar as pendências."))
         }
@@ -134,6 +139,20 @@ export function PendenciasAdmin({ onAbrir }: { onAbrir: (aba: AbaPendencia) => v
             await carregar()
         } catch (cause) {
             setErro(mensagemDaApi(cause, "Não foi possível perdoar a dívida."))
+        }
+    }
+
+    /** Organizador sumiu: encerrar repassa as inscrições em 7 dias; cancelar devolve aos inscritos. */
+    async function decidirEvento(e: EventoParado, encerrar: boolean) {
+        if (!window.confirm(encerrar
+            ? `Encerrar "${e.nome}"? Use só se o evento aconteceu: as inscrições vão para o organizador em 7 dias.`
+            : `Cancelar "${e.nome}"? As inscrições pagas voltam aos inscritos.`)) return
+        setErro(null)
+        try {
+            await api.post(`/api/admin/pendencias/eventos-nao-encerrados/${e.tournamentId}`, null, { params: { encerrar } })
+            await carregar()
+        } catch (cause) {
+            setErro(mensagemDaApi(cause, "Não foi possível decidir o evento."))
         }
     }
 
@@ -280,6 +299,35 @@ export function PendenciasAdmin({ onAbrir }: { onAbrir: (aba: AbaPendencia) => v
                         </ul>
                     </section>
                 ),
+            )}
+
+            {eventos.length > 0 && (
+                <section aria-labelledby="eventos-title" className="mt-8">
+                    <h2 id="eventos-title" className="type-label uppercase tracking-wider text-muted-foreground">
+                        Eventos não encerrados
+                    </h2>
+                    <p className="type-caption mt-1 text-muted-foreground">
+                        O organizador já foi lembrado todo dia. Pergunte a ele se o evento aconteceu: sim, encerre; não, cancele.
+                    </p>
+                    <ul className="mt-3 divide-y divide-border border-y border-border">
+                        {eventos.map((e) => (
+                            <li key={e.tournamentId} className="py-3">
+                                <Link href={`/torneios/${e.tournamentId}`} className="block truncate text-sm font-semibold hover:underline">{e.nome}</Link>
+                                <p className="truncate text-xs text-muted-foreground">
+                                    {e.organizador} · terminou em {new Date(`${e.fim}T12:00:00`).toLocaleDateString("pt-BR")} · {e.inscritos} {e.inscritos === 1 ? "inscrito" : "inscritos"}
+                                </p>
+                                <div className="mt-2 flex gap-2">
+                                    <button type="button" onClick={() => decidirEvento(e, true)} className="line-btn line-btn--sm">
+                                        Encerrar
+                                    </button>
+                                    <button type="button" onClick={() => decidirEvento(e, false)} className="line-btn line-btn--sm">
+                                        Cancelar e devolver
+                                    </button>
+                                </div>
+                            </li>
+                        ))}
+                    </ul>
+                </section>
             )}
 
             {travados.length > 0 && (

@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { useParams } from "next/navigation"
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useRef, useState } from "react"
 import { useUser } from "@clerk/nextjs"
 import { ArrowRight, Award, CheckCircle, ChevronRight, ClipboardList, HeartHandshake, Loader2, MapPin, Radio, ScrollText, Ticket, Trophy, Upload } from "lucide-react"
 
@@ -184,11 +184,19 @@ export default function TorneioDetalhesPage() {
     const [cupomAberto, setCupomAberto] = useState(false)
     // Celular: a inscrição mora numa gaveta que sobe da barra fixa, para as cartas ficarem à vista
     const [gaveta, setGaveta] = useState(false)
+    const gavetaRef = useRef<HTMLElement>(null)
     useEffect(() => {
         if (!gaveta) return
         const fechar = (e: KeyboardEvent) => e.key === "Escape" && setGaveta(false)
         window.addEventListener("keydown", fechar)
-        return () => window.removeEventListener("keydown", fechar)
+        // Página de trás parada e foco dentro da gaveta (teclado e leitor de tela começam por ela)
+        const rolagem = document.body.style.overflow
+        document.body.style.overflow = "hidden"
+        gavetaRef.current?.querySelector<HTMLElement>("select, input, button:not([disabled])")?.focus()
+        return () => {
+            window.removeEventListener("keydown", fechar)
+            document.body.style.overflow = rolagem
+        }
     }, [gaveta])
     const [cupomCodigo, setCupomCodigo] = useState("")
     const [cupom, setCupom] = useState<Cupom | null>(null)
@@ -547,7 +555,7 @@ export default function TorneioDetalhesPage() {
 
                 <div className="mt-5 grid gap-6 lg:mt-10 lg:grid-cols-[1fr_20rem] lg:gap-14">
                     {gaveta && <div className="fixed inset-0 z-[65] bg-black/60 lg:hidden" aria-hidden="true" onClick={() => setGaveta(false)} />}
-                    <aside className={classeCartao} role={gaveta ? "dialog" : undefined} aria-modal={gaveta || undefined} aria-label="Inscrição">
+                    <aside ref={gavetaRef} className={classeCartao} role={gaveta ? "dialog" : undefined} aria-modal={gaveta || undefined} aria-label="Inscrição">
                         {gaveta && (
                             <div className="-mt-1 mb-3 flex items-center justify-between lg:hidden">
                                 <span className="mx-auto h-1 w-10 rounded-full bg-border" aria-hidden="true" />
