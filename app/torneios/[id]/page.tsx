@@ -606,6 +606,8 @@ export default function TorneioDetalhesPage() {
                                             value={categoriaInscricao}
                                             onChange={(e) => {
                                                 setCategoriaInscricao(e.target.value)
+                                                // As cartas do pódio passam a mostrar a categoria escolhida
+                                                if (e.target.value) setCategoriaVista(e.target.value)
                                                 // O desconto do cupom depende do valor da categoria
                                                 setCupom(null)
                                             }}
@@ -777,6 +779,7 @@ export default function TorneioDetalhesPage() {
                             {abaAtual === "ranking" &&
                                 (inscritos.length === 0 ? (
                                     <div className="space-y-6">
+                                        {filtroCategorias}
                                         <CartasDoEvento
                                             tournamentId={torneio.id}
                                             eventoNome={torneio.nome}
