@@ -1,13 +1,18 @@
+"use client"
+
+import { useState } from "react"
 import { Trophy } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 
 /**
  * Capa do evento. Sem foto do organizador, mostra um fundo escuro da marca com o troféu
- * em vez da imagem cinza de "indisponível".
+ * em vez da imagem cinza de "indisponível". Se a foto não carregar (link quebrado, arquivo apagado),
+ * cai no mesmo fundo em vez de mostrar o texto alternativo espalhado pelo quadro.
  */
 export function CapaEvento({ src, nome, apagada, className }: { src: string; nome: string; apagada?: boolean; className?: string }) {
-    if (!src || src.endsWith("placeholder.svg")) {
+    const [quebrada, setQuebrada] = useState<string | null>(null)
+    if (!src || src.endsWith("placeholder.svg") || quebrada === src) {
         return (
             <div
                 aria-hidden="true"
@@ -25,6 +30,6 @@ export function CapaEvento({ src, nome, apagada, className }: { src: string; nom
     }
     return (
         // eslint-disable-next-line @next/next/no-img-element -- capa enviada pelo organizador, domínio variável
-        <img src={src} alt={`Capa do evento ${nome}`} className={cn("object-cover", apagada && "grayscale", className)} />
+        <img src={src} alt={`Capa do evento ${nome}`} className={cn("object-cover", apagada && "grayscale", className)} onError={() => setQuebrada(src)} />
     )
 }

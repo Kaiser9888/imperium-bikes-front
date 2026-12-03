@@ -13,9 +13,13 @@ const MEDALHA: Record<number, { cor: string; degrau: string; altura: number; fot
     3: { cor: "#C7834A", degrau: "linear-gradient(#D9955C, #8A5528)", altura: 210, foto: 210 },
 }
 
-async function buscar<T>(path: string): Promise<T | null> {
+/** O servidor respondeu que não existe (id errado ou evento apagado): não adianta tentar de novo. */
+const NAO_EXISTE = "nao-existe" as const
+
+async function buscar<T>(path: string): Promise<T | typeof NAO_EXISTE | null> {
     try {
         const res = await fetch(`${API_BASE_URL}${path}`, { headers: { Accept: "application/json" }, cache: "no-store", signal: AbortSignal.timeout(9000) })
+        if (res.status === 404 || res.status === 400) return NAO_EXISTE
         return res.ok ? ((await res.json()) as T) : null
     } catch {
         return null
@@ -52,6 +56,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
         buscar<Evento>(`/api/tournaments/${encodeURIComponent(id)}`),
         buscar<Inscrito[]>(`/api/tournaments/${encodeURIComponent(id)}/participants/public`),
     ])
+    if (evento === NAO_EXISTE) return new Response("Evento não encontrado.", { status: 404 })
     if (!evento || !Array.isArray(inscritos)) {
         return new Response("Não foi possível montar o pódio agora. Tente de novo em alguns segundos.", { status: 503 })
     }

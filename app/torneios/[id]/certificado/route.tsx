@@ -9,9 +9,13 @@ type Inscrito = { id?: string; category?: string | null; userName?: string; rank
 
 const MEDALHA: Record<number, string> = { 1: "#E8B931", 2: "#C0C4CC", 3: "#C7834A" }
 
-async function buscar<T>(path: string): Promise<T | null> {
+/** O servidor respondeu que não existe (id errado ou evento apagado): não adianta tentar de novo. */
+const NAO_EXISTE = "nao-existe" as const
+
+async function buscar<T>(path: string): Promise<T | typeof NAO_EXISTE | null> {
     try {
         const res = await fetch(`${API_BASE_URL}${path}`, { headers: { Accept: "application/json" }, cache: "no-store", signal: AbortSignal.timeout(9000) })
+        if (res.status === 404 || res.status === 400) return NAO_EXISTE
         return res.ok ? ((await res.json()) as T) : null
     } catch {
         return null
@@ -37,6 +41,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
         buscar<Evento>(`/api/tournaments/${encodeURIComponent(id)}`),
         buscar<Inscrito[]>(`/api/tournaments/${encodeURIComponent(id)}/participants/public`),
     ])
+    if (evento === NAO_EXISTE) return new Response("Evento não encontrado.", { status: 404 })
     if (!evento || !Array.isArray(inscritos)) {
         return new Response("Não foi possível montar o certificado agora. Tente de novo em alguns segundos.", { status: 503 })
     }
