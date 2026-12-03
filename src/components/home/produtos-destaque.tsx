@@ -56,15 +56,23 @@ export function ProdutosDestaque() {
 
     useEffect(() => {
         let ativo = true
-        api
-            .get("/api/products", { params: { page: 0, size: 10, sort: "createdAt,desc" } })
-            .then((response) => response.data?.content ?? response.data)
-            .then((dados) => {
-                if (ativo) setEstado({ status: "ok", produtos: Array.isArray(dados) ? dados : [] })
-            })
-            .catch(() => {
-                if (ativo) setEstado({ status: "error" })
-            })
+        // O servidor pode estar acordando ou ocupado num pico: tenta de novo sozinho (como os banners)
+        // e só mostra o erro depois de ~25 s, mantendo os esqueletos na tela enquanto isso.
+        void (async () => {
+            for (let n = 0; n < 4 && ativo; n++) {
+                try {
+                    const response = await api.get("/api/products", {
+                        params: { page: 0, size: 10, sort: "createdAt,desc" },
+                    })
+                    const dados = response.data?.content ?? response.data
+                    if (ativo) setEstado({ status: "ok", produtos: Array.isArray(dados) ? dados : [] })
+                    return
+                } catch {
+                    if (n < 3) await new Promise((resolve) => setTimeout(resolve, 4000 * (n + 1)))
+                }
+            }
+            if (ativo) setEstado({ status: "error" })
+        })()
         return () => {
             ativo = false
         }
@@ -91,7 +99,8 @@ export function ProdutosDestaque() {
 
             {estado.status === "error" && (
                 <ErrorState
-                    title="Não foi possível carregar os produtos"
+                    title="Não foi possível carregar os anúncios"
+                    description="Nosso servidor está ocupado agora. Tente de novo em alguns segundos."
                     onRetry={tentarNovamente}
                     className="rounded-xl bg-surface-secondary"
                 />
