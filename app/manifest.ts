@@ -3,7 +3,8 @@ import type { MetadataRoute } from 'next'
 /**
  * Manifesto do app (PWA): com ele e HTTPS o celular oferece "Instalar app" /
  * "Adicionar à tela inicial", e o site abre em tela cheia com o ícone da orca.
- * Sem service worker de propósito: cache offline esconderia as atualizações.
+ * O service worker (public/sw.js) só recebe os avisos no celular: sem cache offline, que
+ * esconderia as atualizações.
  */
 export default function manifest(): MetadataRoute.Manifest {
   return {

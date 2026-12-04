@@ -6,6 +6,7 @@ import { useUser } from "@clerk/nextjs"
 import { Bell, ChevronRight, CircleDollarSign, Heart, Megaphone, MessageCircle, RotateCcw, ShieldCheck, Tag, Trophy, UserPlus, type LucideIcon } from "lucide-react"
 
 import { PageHeading } from "@/components/layout/page-heading"
+import { AvisosNoCelular } from "@/components/notificacoes/avisos-no-celular"
 import { EmptyState } from "@/components/ui/empty-state"
 import { ErrorState } from "@/components/ui/error-state"
 import { Loader } from "@/components/ui/loader"
@@ -79,7 +80,10 @@ export default function NotificacoesPage() {
     return (
         <main className="mx-auto w-full max-w-3xl px-4 pb-16 pt-4 sm:px-6">
             <PageHeading title="Notificações" back={{ href: "/", label: "Início" }} />
-            <div className="mt-6 flex flex-col gap-3">
+            <div className="mt-6">
+                <AvisosNoCelular />
+            </div>
+            <div className="flex flex-col gap-3">
                 {isLoaded && !isSignedIn && <EmptyState icon={Bell} title="Entre para ver suas notificações" />}
                 {falhou && <ErrorState onRetry={carregar} />}
                 {isSignedIn && !falhou && !itens && <Loader className="py-16" />}
