@@ -1,7 +1,8 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { BellRing } from "lucide-react"
+import { usePathname } from "next/navigation"
+import { BellRing, X } from "lucide-react"
 import { useUser } from "@clerk/nextjs"
 
 import { Button } from "@/components/ui/button"
@@ -26,11 +27,37 @@ function instalado() {
     return window.matchMedia("(display-mode: standalone)").matches || (navigator as Navigator & { standalone?: boolean }).standalone === true
 }
 
+const ADIADO_ATE = "imperium:convite-avisos-ate"
+const DIAS_ADIADO = 7
+
+function adiado() {
+    try {
+        return Number(localStorage.getItem(ADIADO_ATE) ?? 0) > Date.now()
+    } catch {
+        return false
+    }
+}
+
 /**
- * Liga os avisos do Imperium neste aparelho (prazo de pagamento, venda, entrega...). No iPhone só funciona
- * com o site adicionado à Tela de Início e aberto por lá (regra da Apple, iOS 16.4+).
+ * Convite que aparece em qualquer página, uns segundos depois de entrar, para quem ainda não ligou os
+ * avisos. "Agora não" esconde por 7 dias. Nas páginas que já têm o cartão fixo ele não aparece.
  */
-export function AvisosNoCelular() {
+export function ConviteAvisosNoCelular() {
+    const pathname = usePathname()
+    const [pronto, setPronto] = useState(false)
+    useEffect(() => {
+        const t = setTimeout(() => setPronto(!adiado()), 4000)
+        return () => clearTimeout(t)
+    }, [])
+    if (!pronto || pathname === "/notificacoes" || pathname === "/pedidos" || pathname.startsWith("/admin")) return null
+    return <AvisosNoCelular convite onFechar={() => setPronto(false)} />
+}
+
+/**
+ * Liga os avisos do Imperium neste aparelho (pagamento, venda, entrega, mensagens, torneios, vídeos...).
+ * No iPhone só funciona com o site adicionado à Tela de Início e aberto por lá (regra da Apple, iOS 16.4+).
+ */
+export function AvisosNoCelular({ convite = false, onFechar }: { convite?: boolean; onFechar?: () => void }) {
     const { isSignedIn } = useUser()
     const [estado, setEstado] = useState<Estado>("carregando")
     const [chave, setChave] = useState("")
@@ -89,6 +116,7 @@ export function AvisosNoCelular() {
             const { data } = await api.post<{ aparelhos: number }>("/api/celular/testar")
             setEstado("ligado")
             setMensagem(data.aparelhos > 0 ? "Pronto. Mandamos um aviso de teste para este aparelho." : "Ligado, mas o aviso de teste não chegou. Tente de novo em instantes.")
+            if (convite) setTimeout(() => onFechar?.(), 5000)
         } catch (cause) {
             setMensagem(mensagemDaApi(cause, "Não foi possível ligar os avisos neste aparelho."))
         } finally {
@@ -113,28 +141,52 @@ export function AvisosNoCelular() {
     }
 
     if (!isSignedIn || estado === "carregando" || estado === "servidor-desligado" || estado === "sem-suporte") return null
+    // O convite só aparece para quem ainda pode ligar; depois de ligar mostra o "Pronto" e some
+    if (convite && estado !== "desligado" && estado !== "iphone-instalar" && !(estado === "ligado" && mensagem)) return null
+
+    function agoraNao() {
+        try {
+            localStorage.setItem(ADIADO_ATE, String(Date.now() + DIAS_ADIADO * 86_400_000))
+        } catch {}
+        onFechar?.()
+    }
 
     const texto: Record<Exclude<Estado, "carregando" | "servidor-desligado" | "sem-suporte">, string> = {
-        "iphone-instalar": "No iPhone: toque em Compartilhar e depois em Adicionar à Tela de Início. Abra o Imperium pelo ícone e volte aqui para ligar os avisos.",
+        "iphone-instalar": "No iPhone: toque em Compartilhar e depois em Adicionar à Tela de Início. Abra o Imperium pelo ícone e ligue os avisos em Notificações.",
         bloqueado: "Os avisos estão bloqueados para este site. Libere nas configurações do navegador (Notificações) e volte aqui.",
-        desligado: "Receba no celular os avisos de pagamento, entrega e prazo de disputa, mesmo com o site fechado.",
+        desligado: "Mensagens, vendas, pagamentos, entregas, torneios e vídeos novos chegam no seu celular, mesmo com o site fechado.",
         ligado: "Os avisos do Imperium chegam neste aparelho.",
     }
 
     return (
-        <section className="mb-4 flex flex-col gap-3 rounded-xl border border-border bg-surface p-4 sm:flex-row sm:items-center">
+        <section
+            className={
+                convite
+                    ? "fixed inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-50 flex flex-col gap-3 rounded-xl border border-border bg-surface p-4 shadow-lg sm:left-auto sm:right-4 sm:w-96 lg:bottom-4"
+                    : "mb-4 flex flex-col gap-3 rounded-xl border border-border bg-surface p-4 sm:flex-row sm:items-center"
+            }
+            aria-label="Avisos no celular"
+        >
+            {convite && (
+                <button type="button" onClick={agoraNao} className="absolute right-2 top-2 rounded-md p-1.5 text-muted-foreground hover:bg-surface-muted" aria-label="Fechar">
+                    <X className="size-4" aria-hidden />
+                </button>
+            )}
             <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
                 <BellRing className="size-5" aria-hidden />
             </span>
             <div className="min-w-0 flex-1">
-                <p className="type-label text-foreground">Avisos no celular</p>
+                <p className="type-label pr-6 text-foreground">{convite ? "Receba os avisos no celular" : "Avisos no celular"}</p>
                 <p className="type-body-small mt-0.5 text-muted-foreground">{texto[estado]}</p>
                 {mensagem && <p className="type-caption mt-1.5 text-foreground" role="status">{mensagem}</p>}
             </div>
             {estado === "desligado" && (
-                <Button onClick={ligar} loading={ocupado} size="sm">Ligar avisos</Button>
+                <div className="flex gap-2">
+                    <Button onClick={ligar} loading={ocupado} size="sm">Ligar avisos</Button>
+                    {convite && <Button onClick={agoraNao} size="sm" variant="ghost">Agora não</Button>}
+                </div>
             )}
-            {estado === "ligado" && (
+            {estado === "ligado" && !convite && (
                 <Button onClick={desligar} loading={ocupado} size="sm" variant="outline">Desligar</Button>
             )}
         </section>

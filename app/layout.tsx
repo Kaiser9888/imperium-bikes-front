@@ -8,6 +8,7 @@ import { AvisoCookies } from '@/components/layout/aviso-cookies'
 import { Toaster } from '@/components/ui/sonner'
 import { RastreioNavegacao } from '@/components/ui/back-button'
 import { UserSyncProvider } from '@/lib/UserSyncContext'
+import { ConviteAvisosNoCelular } from '@/components/notificacoes/avisos-no-celular'
 import { OuvirVoltar } from '@/lib/navegacao-voltar'
 import './globals.css'
 
@@ -87,6 +88,7 @@ export default function RootLayout({
           <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
             <UserSyncProvider>
               <AppShellProvider>{children}</AppShellProvider>
+              <ConviteAvisosNoCelular />
             </UserSyncProvider>
             <Toaster />
             <RastreioNavegacao />

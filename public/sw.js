@@ -11,15 +11,19 @@ self.addEventListener("push", (event) => {
         dados = { body: event.data ? event.data.text() : "" }
     }
     const url = typeof dados.url === "string" && dados.url.startsWith("/") ? dados.url : "/notificacoes"
-    event.waitUntil(
-        self.registration.showNotification(dados.title || "Imperium Bikes", {
-            body: dados.body || "",
-            icon: "/icons/icon-192.png",
-            badge: "/icons/icon-192.png",
-            lang: "pt-BR",
-            data: { url },
-        }),
-    )
+    const opcoes = {
+        body: dados.body || "",
+        // Orca no fundo creme ao lado do texto; na barra de cima do Android, só o contorno branco da orca
+        icon: "/icons/icon-192.png",
+        badge: "/icons/badge-96.png",
+        lang: "pt-BR",
+        timestamp: Date.now(),
+        vibrate: [80, 40, 80],
+        data: { url },
+    }
+    // Mesmo grupo (ex.: mensagens da mesma conversa): o aviso novo substitui o anterior e vibra de novo
+    if (typeof dados.tag === "string") Object.assign(opcoes, { tag: dados.tag, renotify: true })
+    event.waitUntil(self.registration.showNotification(dados.title || "Imperium Bikes", opcoes))
 })
 
 // Toque no aviso: abre (ou traz para frente) o site na página do aviso
