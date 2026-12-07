@@ -30,6 +30,32 @@ export function protecaoCentavos(precoCentavos: number, freteCentavos = 0): numb
   return Math.ceil(numerador / (1 - TAXA_PAGAMENTO_PERCENTUAL / 100) - 1e-6)
 }
 
+/** Reais (como vêm da API) para centavos inteiros, sem resto de ponto flutuante. */
+export function centavos(reais: number | string | null | undefined): number {
+  const n = Number(reais)
+  return Number.isFinite(n) ? Math.round(n * 100) : 0
+}
+
+export type ItemDaCompra = { precoCentavos: number; freteCentavos?: number }
+export type ResumoDaCompra = { produtos: number; frete: number; protecao: number; total: number }
+
+/**
+ * Soma da compra em centavos, item por item, como o backend cobra (StripeService): cada item tem a sua
+ * Proteção, calculada sobre o preço e o frete dele. Carrinho e checkout usam esta mesma conta.
+ */
+export function resumoDaCompra(itens: ItemDaCompra[]): ResumoDaCompra {
+  let produtos = 0
+  let frete = 0
+  let protecao = 0
+  for (const item of itens) {
+    const f = item.freteCentavos ?? 0
+    produtos += item.precoCentavos
+    frete += f
+    protecao += protecaoCentavos(item.precoCentavos, f)
+  }
+  return { produtos, frete, protecao, total: produtos + frete + protecao }
+}
+
 /** Parte da Imperium em cada inscrição de evento pago, com o cartão incluído. */
 export const TAXA_PLATAFORMA_EVENTO_PERCENTUAL = 10
 

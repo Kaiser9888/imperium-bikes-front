@@ -39,6 +39,7 @@ import { isFavoriteProduct, toggleFavorite } from "@/lib/favorites"
 import { lerFicha } from "@/lib/publicar/perguntas"
 import { iniciarConversa } from "@/lib/stream"
 import { protecaoCentavos } from "@/lib/taxas"
+import { useMeuId } from "@/lib/use-is-admin"
 import { cn } from "@/lib/utils"
 import { productService } from "@/services/publish/product.service"
 import { PRODUCT_CONDITIONS, type ProductResponse, type ShippingQuote } from "@/types/publish/product"
@@ -88,6 +89,7 @@ function ProdutoPage() {
   const id = params?.id
 
   const { getToken, isSignedIn } = useAuth()
+  const meuId = useMeuId()
 
   const [produto, setProduto] = useState<ProductResponse | null>(null)
   const [loading, setLoading] = useState(true)
@@ -217,6 +219,8 @@ function ProdutoPage() {
   const condicao = servico ? undefined : PRODUCT_CONDITIONS.find((c) => c.value === p.condition)?.label
   // Vendido, pausado ou sem estoque: não dá para comprar
   const esgotado = p.status !== "ACTIVE" || p.stock < 1
+  // O próprio vendedor: comprar ou pôr no carrinho só terminaria em erro no pagamento
+  const meuAnuncio = Boolean(meuId && p.seller?.id === meuId)
   const freteGratis = p.freeShippingLimit ? Number(p.freeShippingLimit) : 0
   // Serviço "a partir de": vitrine, sem compra pelo site (valor e pagamento combinados direto)
   const combinadoDireto = servico && Boolean(p.precoAPartirDe)
@@ -488,6 +492,11 @@ function ProdutoPage() {
                   </span>
                 </p>
               </div>
+              ) : meuAnuncio ? (
+                <p className="type-body-small mt-6 rounded-xl bg-surface-muted px-4 py-3 text-muted-foreground">
+                  Este anúncio é seu. Para mudar preço, fotos ou pausar, abra a{" "}
+                  <Link href="/vendedor" className="font-semibold text-foreground underline underline-offset-2">Central do vendedor</Link>.
+                </p>
               ) : (
               <>
               <div className="mt-6 flex flex-col gap-3">

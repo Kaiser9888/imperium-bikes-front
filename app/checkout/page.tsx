@@ -12,7 +12,8 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { CHECKOUT_ITENS_KEY } from "@/lib/cart"
 import { formatarPreco } from "@/lib/format"
-import { FRETE_COMBINADO, protecaoCentavos } from "@/lib/taxas"
+import { FRETE_COMBINADO, centavos, resumoDaCompra } from "@/lib/taxas"
+import { useMeuId } from "@/lib/use-is-admin"
 import { cn } from "@/lib/utils"
 import { paymentService } from "@/services/publish/payment.service"
 import { productService } from "@/services/publish/product.service"
@@ -83,8 +84,25 @@ const soRetirada = (p: ProductResponse) => p.categorySlug === "servicos" || Bool
 const localDe = (p: ProductResponse) => [p.city, p.state].filter(Boolean).join(", ")
 const disponivel = (p: ProductResponse) => p.status === "ACTIVE" && p.stock > 0 && !p.precoAPartirDe
 
+const espera = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
+
+/** Anúncio de agora (sem contar visita). null = não existe mais; lança se não deu para conferir. */
+async function buscarProduto(id: string): Promise<ProductResponse | null> {
+  for (let tentativa = 0; ; tentativa++) {
+    try {
+      return await productService.getById(id, { contarVisita: false })
+    } catch (cause) {
+      const status = (cause as { response?: { status?: number } })?.response?.status
+      if (status === 404 || status === 400) return null
+      if (tentativa >= 2) throw cause
+      await espera(3000 * (tentativa + 1))
+    }
+  }
+}
+
 function CheckoutContent() {
   const { getToken, isLoaded, isSignedIn } = useAuth()
+  const meuId = useMeuId()
   const params = useSearchParams()
   const router = useRouter()
   // Um produto (botão Comprar) ou vários (carrinho): ?productId=x ou ?itens=a,b
@@ -101,6 +119,8 @@ function CheckoutContent() {
   const [error, setError] = useState<string | null>(null)
 
   const [cep, setCep] = useState("")
+  // CEP que gerou as opções de frete na tela: é ele que vai para o pagamento, nunca um digitado depois
+  const [cepCotado, setCepCotado] = useState("")
   const [cotando, setCotando] = useState(false)
   const [erroCep, setErroCep] = useState<string | null>(null)
   const [fretes, setFretes] = useState<Record<string, Frete>>({})
@@ -139,33 +159,36 @@ function CheckoutContent() {
     }
     if (!chaveIds) return
     let active = true
-    Promise.allSettled(chaveIds.split(",").map((id) => productService.getById(id)))
+    Promise.allSettled(chaveIds.split(",").map(buscarProduto))
       .then((resultados) => {
         if (!active) return
-        const lista = resultados.flatMap((r) => (r.status === "fulfilled" ? [r.value] : []))
+        const lista = resultados.flatMap((r) => (r.status === "fulfilled" && r.value ? [r.value] : []))
         setProdutos(lista)
-        if (lista.length < resultados.length) setError("Algum item saiu do ar e não está nesta compra.")
+        const removidos = resultados.filter((r) => r.status === "fulfilled" && !r.value).length
+        const semResposta = resultados.filter((r) => r.status === "rejected").length
+        // Falha de conexão não é "saiu do ar": a pessoa recarrega e o item volta
+        if (semResposta > 0) setError("Não deu para carregar todos os itens agora. Recarregue a página para tentar de novo.")
+        else if (removidos > 0) setError("Algum item saiu do ar e não está nesta compra.")
         // Quem só pode ser retirado já começa assim; os outros esperam o CEP
         setEntregas(Object.fromEntries(lista.filter(soRetirada).map((p) => [p.id, { tipo: "retirada" } as Entrega])))
       })
     return () => { active = false }
   }, [chaveIds, isLoaded, isSignedIn, router])
 
-  const comprando = (produtos ?? []).filter(disponivel)
-  const indisponiveis = (produtos ?? []).filter((p) => !disponivel(p))
+  const meu = (p: ProductResponse) => Boolean(meuId && p.seller?.id === meuId)
+  const comprando = (produtos ?? []).filter((p) => disponivel(p) && !meu(p))
+  const indisponiveis = (produtos ?? []).filter((p) => !disponivel(p) && !meu(p))
+  const meus = (produtos ?? []).filter(meu)
   const enviaveis = comprando.filter((p) => !soRetirada(p))
-  const subtotal = comprando.reduce((soma, p) => soma + p.price, 0)
-  const frete = comprando.reduce((soma, p) => {
+  // Cada item tem a sua Proteção (cartão + 3% do Imperium, teto de R$ 60), em centavos, igual ao backend
+  const resumo = resumoDaCompra(comprando.map((p) => {
     const e = entregas[p.id]
-    return soma + (e?.tipo === "envio" ? Number(e.opcao.valor) : 0)
-  }, 0)
-  // Cada item tem a sua Proteção (cartão + 3% do Imperium, teto de R$ 60), igual ao backend
-  const protecao = comprando.reduce((soma, p) => {
-    const e = entregas[p.id]
-    const freteItem = e?.tipo === "envio" ? Math.round(Number(e.opcao.valor) * 100) : 0
-    return soma + protecaoCentavos(Math.round(p.price * 100), freteItem) / 100
-  }, 0)
-  const total = subtotal + frete + protecao
+    return { precoCentavos: centavos(p.price), freteCentavos: e?.tipo === "envio" ? centavos(e.opcao.valor) : 0 }
+  }))
+  const subtotal = resumo.produtos / 100
+  const frete = resumo.frete / 100
+  const protecao = resumo.protecao / 100
+  const total = resumo.total / 100
   const temCombinado = comprando.some((p) => entregas[p.id]?.tipo === "combinado")
   const faltaEscolher = comprando.some((p) => !entregas[p.id])
   const temEnvio = comprando.some((p) => entregas[p.id]?.tipo === "envio")
@@ -202,6 +225,7 @@ function CheckoutContent() {
     })
     setFretes(novosFretes)
     setEntregas(novasEntregas)
+    setCepCotado(digitos)
     setCotando(false)
     // Rua, bairro e cidade vêm do CEP; o resto fica do que a pessoa já usou neste aparelho
     const salvo = lerEnderecoSalvo()
@@ -235,7 +259,7 @@ function CheckoutContent() {
         uf: endereco.uf.trim().toUpperCase(),
       }
       if (temEnvio) guardarEndereco(destino)
-      const comEnvio = temEnvio ? { cepDestino: soDigitos(cep), endereco: destino } : {}
+      const comEnvio = temEnvio ? { cepDestino: cepCotado, endereco: destino } : {}
       const freteDe = (p: ProductResponse) => {
         const e = entregas[p.id]
         return e?.tipo === "envio" ? e.opcao.id : e?.tipo === "combinado" ? FRETE_COMBINADO : undefined
@@ -410,6 +434,13 @@ function CheckoutContent() {
           })}
         </ul>
 
+        {meus.length > 0 && (
+          <p role="alert" className="type-body-small mt-3 rounded-xl bg-surface-muted px-4 py-3 text-muted-foreground">
+            {meus.length === 1 ? `"${meus[0].title}" é um anúncio seu` : `${meus.length} itens são anúncios seus`} e
+            {meus.length === 1 ? " não entra" : " não entram"} nesta compra.
+          </p>
+        )}
+
         {indisponiveis.length > 0 && (
           <p role="alert" className="type-body-small mt-3 rounded-xl bg-destructive/10 px-4 py-3 text-destructive">
             {indisponiveis.length === 1
@@ -436,6 +467,13 @@ function CheckoutContent() {
                   const d = e.target.value.replace(/\D/g, "").slice(0, 8)
                   setCep(d.length > 5 ? `${d.slice(0, 5)}-${d.slice(5)}` : d)
                   setErroCep(null)
+                  // CEP novo: o frete calculado para o antigo não vale mais (antes dava para pagar
+                  // com o preço de um CEP e o endereço de outro)
+                  if (cepCotado && d !== cepCotado) {
+                    setCepCotado("")
+                    setFretes({})
+                    setEntregas((atual) => Object.fromEntries(Object.entries(atual).filter(([, ent]) => ent.tipo !== "envio")))
+                  }
                 }}
                 inputMode="numeric"
                 autoComplete="postal-code"

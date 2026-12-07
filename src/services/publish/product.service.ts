@@ -44,8 +44,9 @@ export const productService = {
         return res.data
     },
 
-    getById: async (id: string): Promise<ProductResponse> => {
-        const res = await api.get(BASE + '/' + id)
+    /** contarVisita: false em carrinho e checkout (só a página do anúncio conta como visita). */
+    getById: async (id: string, opcoes?: { contarVisita?: boolean }): Promise<ProductResponse> => {
+        const res = await api.get(BASE + '/' + id, opcoes?.contarVisita === false ? { params: { contarVisita: false } } : undefined)
         return res.data
     },
 

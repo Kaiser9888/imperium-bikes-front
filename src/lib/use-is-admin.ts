@@ -6,8 +6,11 @@ import { useUser } from "@clerk/nextjs"
 import api from "@/lib/api"
 import { useUserSync } from "@/lib/UserSyncContext"
 
+/** O que o /api/users/me diz de quem está logado e as telas usam: se é admin e o id no backend. */
+type Eu = { admin: boolean; id: string | null }
+
 // Uma consulta por sessão de login, compartilhada entre os componentes
-let consulta: { userId: string; promessa: Promise<boolean> } | null = null
+let consulta: { userId: string; promessa: Promise<Eu> } | null = null
 
 const espera = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
@@ -16,11 +19,11 @@ const espera = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
  * falhar. Tenta de novo algumas vezes e, se ainda falhar, NÃO guarda o "não é admin"
  * (antes guardava e o painel sumia até recarregar a página).
  */
-async function buscarAdmin(): Promise<boolean> {
+async function buscarEu(): Promise<Eu> {
     for (let tentativa = 0; ; tentativa++) {
         try {
-            const r = await api.get<{ admin?: boolean | null }>("/api/users/me")
-            return r.data.admin === true
+            const r = await api.get<{ admin?: boolean | null; userId?: string | null }>("/api/users/me")
+            return { admin: r.data.admin === true, id: r.data.userId ?? null }
         } catch (cause) {
             const status = (cause as { response?: { status?: number } })?.response?.status
             // 401/403 é resposta de verdade (sem login ou sem permissão); o resto é falha de rede ou servidor acordando
@@ -30,16 +33,36 @@ async function buscarAdmin(): Promise<boolean> {
     }
 }
 
-function consultarAdmin(userId: string): Promise<boolean> {
+function consultarEu(userId: string): Promise<Eu> {
     if (consulta?.userId !== userId) {
-        const promessa = buscarAdmin().catch(() => {
+        const promessa = buscarEu().catch(() => {
             // Esquece a falha: a próxima tela que perguntar tenta de novo
             if (consulta?.promessa === promessa) consulta = null
-            return false
+            return { admin: false, id: null }
         })
         consulta = { userId, promessa }
     }
     return consulta.promessa
+}
+
+function useEu(): { eu: Eu | null; carregando: boolean } {
+    const { user, isSignedIn } = useUser()
+    const { isSynced } = useUserSync()
+    const [resultado, setResultado] = useState<{ userId: string; eu: Eu } | null>(null)
+
+    const userId = isSignedIn ? user?.id : undefined
+    useEffect(() => {
+        if (!userId || !isSynced) return
+        let ativo = true
+        consultarEu(userId).then((eu) => ativo && setResultado({ userId, eu }))
+        return () => {
+            ativo = false
+        }
+    }, [userId, isSynced])
+
+    if (!userId) return { eu: null, carregando: isSignedIn === undefined }
+    if (resultado?.userId !== userId) return { eu: null, carregando: true }
+    return { eu: resultado.eu, carregando: false }
 }
 
 /**
@@ -47,21 +70,11 @@ function consultarAdmin(userId: string): Promise<boolean> {
  * Serve só para mostrar ou esconder a interface; quem barra de verdade é o backend.
  */
 export function useIsAdmin(): { isAdmin: boolean; carregando: boolean } {
-    const { user, isSignedIn } = useUser()
-    const { isSynced } = useUserSync()
-    const [resultado, setResultado] = useState<{ userId: string; admin: boolean } | null>(null)
+    const { eu, carregando } = useEu()
+    return { isAdmin: eu?.admin === true, carregando }
+}
 
-    const userId = isSignedIn ? user?.id : undefined
-    useEffect(() => {
-        if (!userId || !isSynced) return
-        let ativo = true
-        consultarAdmin(userId).then((admin) => ativo && setResultado({ userId, admin }))
-        return () => {
-            ativo = false
-        }
-    }, [userId, isSynced])
-
-    if (!userId) return { isAdmin: false, carregando: isSignedIn === undefined }
-    if (resultado?.userId !== userId) return { isAdmin: false, carregando: true }
-    return { isAdmin: resultado.admin, carregando: false }
+/** Id (no backend) de quem está logado, para reconhecer o próprio anúncio. null sem login ou enquanto carrega. */
+export function useMeuId(): string | null {
+    return useEu().eu?.id ?? null
 }
