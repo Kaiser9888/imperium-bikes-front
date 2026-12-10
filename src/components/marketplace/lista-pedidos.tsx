@@ -228,7 +228,7 @@ export function ListaPedidos({ lado }: { lado: "compras" | "vendas" }) {
                             </Link>
                             <div className="min-w-0 flex-1">
                                 <div className="flex items-start justify-between gap-3">
-                                    <Link href={`/produtos/${pedido.productId}`} className="type-label text-foreground hover:underline">
+                                    <Link href={`/produtos/${pedido.productId}`} className="type-label min-w-0 break-words text-foreground hover:underline">
                                         {pedido.productTitle}
                                     </Link>
                                     <StatusBadge tone={STATUS[pedido.status].tone}>{STATUS[pedido.status].label}</StatusBadge>
@@ -293,7 +293,7 @@ export function ListaPedidos({ lado }: { lado: "compras" | "vendas" }) {
                         )}
                         {pedido.status === "PAGO" && pedido.envio && (
                             pedido.comprador ? (
-                                <EnvioDoComprador envio={pedido.envio} />
+                                <EnvioDoComprador envio={pedido.envio} pagoEm={pedido.createdAt} />
                             ) : (
                                 <EnvioDoVendedor
                                     orderId={pedido.id}
@@ -313,11 +313,15 @@ export function ListaPedidos({ lado }: { lado: "compras" | "vendas" }) {
                                 />
                             )
                         )}
+                        {/* Depois de entregue (ou em disputa) o comprador ainda vê por onde o pedido passou */}
+                        {pedido.comprador && pedido.envio && (pedido.status === "ENTREGUE" || pedido.status === "LIBERADO" || pedido.status === "EM_DISPUTA") && (
+                            <EnvioDoComprador envio={pedido.envio} pagoEm={pedido.createdAt} recebido={pedido.status !== "EM_DISPUTA"} />
+                        )}
                         {pedido.status === "PAGO" && !pedido.retiradaEmMaos && pedido.envio?.enviadoEm && (
                             <p className="type-body-small mt-3 text-muted-foreground">
                                 {pedido.comprador
                                     ? `Se algo der errado, avise até ${dia(pedido.prazoDisputa)}. Depois disso o pagamento é liberado ao vendedor.`
-                                    : `O valor é liberado quando o comprador confirmar o recebimento ou em ${dia(pedido.prazoDisputa)}.`}
+                                    : `O valor é liberado quando o comprador confirmar o recebimento ou a partir de ${dia(pedido.prazoDisputa)}, com a entrega confirmada.`}
                             </p>
                         )}
                         {pedido.status === "PAGO" && pedido.prazoDevolucao && (pedido.retiradaEmMaos || !pedido.envio?.enviadoEm) && (

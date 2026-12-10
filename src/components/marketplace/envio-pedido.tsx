@@ -38,7 +38,7 @@ export type Envio = {
         uf: string | null
         cep: string | null
     } | null
-    /** Etiqueta gerada pelo site (Melhor Envio); null quando o vendedor compra a dele. */
+    /** Etiqueta gerada pelo site; null quando o vendedor compra a dele. */
     etiqueta: {
         status: "PENDENTE" | "GERADA" | "POSTADA" | "ENTREGUE" | "ERRO" | "MANUAL" | "CANCELADA"
         /** Motivo da falha (só para o vendedor). */
@@ -48,6 +48,11 @@ export type Envio = {
         /** Parte do frete que o vendedor cobre (sai do repasse dele). */
         pagoVendedor: number | null
     } | null
+    /** Linha do tempo do comprador. */
+    etiquetaGeradaEm: string | null
+    entregueEm: string | null
+    /** Transportadora avisou que não entregou ou parou. */
+    problema: string | null
 }
 
 const dia = (iso: string) => new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "long" })
@@ -199,7 +204,7 @@ function EtiquetaDoVendedor({
                 <div role="alertdialog" aria-labelledby={`manual-${orderId}`} className="mt-3 rounded-lg border border-border bg-surface px-3 py-3">
                     <p id={`manual-${orderId}`} className="type-label text-foreground">Comprar a etiqueta você mesmo?</p>
                     <p className="type-body-small mt-1 text-muted-foreground">
-                        Você compra a etiqueta no Melhor Envio ou nos Correios, posta e informa o rastreio aqui.
+                        Você compra a etiqueta por conta própria, posta e informa o rastreio aqui.
                         {freteManual > 0 && <> O frete ({formatarPreco(freteManual)}) passa a ir para você junto com a venda.</>}
                     </p>
                     <div className="mt-3 flex gap-2">
@@ -304,9 +309,9 @@ function EnvioManual({ envio, onInformar }: { envio: Envio; onInformar: (codigo:
 
             <ol className="type-body-small mt-2 flex list-decimal flex-col gap-2 pl-5 text-muted-foreground">
                 <li>
-                    Compre a etiqueta no{" "}
+                    Compre a etiqueta num{" "}
                     <a href="https://melhorenvio.com.br" target="_blank" rel="noreferrer" className="inline-flex items-center gap-0.5 font-medium text-foreground underline underline-offset-2">
-                        Melhor Envio <ExternalLink className="size-3" aria-hidden="true" />
+                        site de fretes <ExternalLink className="size-3" aria-hidden="true" />
                     </a>{" "}
                     em <strong className="text-foreground">{[envio.transportadora, envio.servico].filter(Boolean).join(" · ")}</strong>, o serviço que o
                     comprador escolheu. Assim o valor bate com o frete pago
@@ -363,27 +368,97 @@ function EnvioManual({ envio, onInformar }: { envio: Envio; onInformar: (codigo:
     )
 }
 
-/** Comprador: aguardando a postagem ou acompanhando a entrega. */
-export function EnvioDoComprador({ envio }: { envio: Envio }) {
-    if (!envio.enviadoEm || !envio.rastreioCodigo) {
-        return (
-            <p className="type-body-small mt-3 flex items-start gap-2 rounded-lg bg-surface-muted px-3 py-2.5 text-muted-foreground">
-                <Truck className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden="true" />
-                <span>
-                    Aguardando o vendedor postar (até {dia(envio.prazoEnvio)}). O pagamento continua retido e você é avisado quando sair.
-                </span>
-            </p>
-        )
-    }
+const diaHora = (iso: string) =>
+    new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" })
+
+/**
+ * Comprador: linha do tempo da entrega. Com etiqueta do site, cada passo chega da transportadora
+ * (na hora pelo aviso dela, ou na consulta a cada 30 min). Com código digitado pelo vendedor, só
+ * sabemos até "enviado": o resto fica no link da transportadora.
+ */
+export function EnvioDoComprador({ envio, pagoEm, recebido = false }: { envio: Envio; pagoEm: string; recebido?: boolean }) {
+    const automatica = envio.etiqueta && envio.etiqueta.status !== "MANUAL" && envio.etiqueta.status !== "CANCELADA"
+    const entregueEm = envio.entregueEm
+    const passos: { titulo: string; quando: string | null; detalhe?: string }[] = [
+        { titulo: "Pagamento confirmado", quando: pagoEm },
+        ...(automatica ? [{ titulo: "Etiqueta pronta", quando: envio.etiquetaGeradaEm, detalhe: "O vendedor está embalando" }] : []),
+        {
+            titulo: "Com a transportadora",
+            quando: envio.enviadoEm,
+            detalhe: envio.enviadoEm ? undefined : `O vendedor tem até ${dia(envio.prazoEnvio)} para postar`,
+        },
+        { titulo: "Entregue", quando: entregueEm ?? (recebido ? "" : null) },
+    ]
+    const atual = passos.findIndex((p) => p.quando === null)
+    const previsao =
+        envio.enviadoEm && !entregueEm && !recebido && envio.prazoDias
+            ? new Date(new Date(envio.enviadoEm).getTime() + envio.prazoDias * 86_400_000)
+            : null
+
     return (
-        <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-surface-muted px-3 py-2.5">
-            <PackageCheck className="size-4 text-success" aria-hidden="true" />
-            <span className="type-body-small text-foreground">
-                Enviado em {dia(envio.enviadoEm)} · <span className="font-mono">{envio.rastreioCodigo}</span>
-            </span>
-            <a href={linkRastreio(envio.rastreioCodigo)} target="_blank" rel="noreferrer" className="type-caption inline-flex items-center gap-1 font-semibold text-primary hover:underline">
-                Acompanhar <ExternalLink className="size-3" aria-hidden="true" />
-            </a>
+        <div className="mt-3 rounded-lg bg-surface-muted px-3 py-3">
+            {envio.problema && (
+                <p role="status" className="type-body-small mb-3 flex items-start gap-2 rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-foreground">
+                    <AlertTriangle className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden="true" />
+                    {envio.problema}
+                </p>
+            )}
+            <ol aria-label="Andamento da entrega" className="flex flex-col">
+                {passos.map((p, i) => {
+                    const feito = p.quando !== null
+                    const ehAtual = i === atual
+                    return (
+                        <li key={p.titulo} className="relative flex gap-3 pb-4 last:pb-0" aria-current={ehAtual ? "step" : undefined}>
+                            {i < passos.length - 1 && (
+                                <span aria-hidden="true" className={cn("absolute left-[9px] top-5 h-[calc(100%-1.25rem)] w-0.5", feito ? "bg-success" : "bg-border")} />
+                            )}
+                            <span
+                                aria-hidden="true"
+                                className={cn(
+                                    "relative z-10 mt-0.5 grid size-5 shrink-0 place-items-center rounded-full border-2",
+                                    feito ? "border-success bg-success text-white" : ehAtual ? "border-primary bg-surface" : "border-border bg-surface",
+                                )}
+                            >
+                                {feito && <Check className="size-3" strokeWidth={3} />}
+                                {ehAtual && <span className="size-2 animate-pulse rounded-full bg-primary" />}
+                            </span>
+                            <div className="min-w-0">
+                                <p className={cn("type-label", feito || ehAtual ? "text-foreground" : "text-muted-foreground")}>
+                                    {p.titulo}
+                                    <span className="sr-only">{feito ? " (feito)" : ehAtual ? " (agora)" : " (a seguir)"}</span>
+                                </p>
+                                {p.quando ? (
+                                    <p className="type-caption text-muted-foreground">{diaHora(p.quando)}</p>
+                                ) : (
+                                    ehAtual && p.detalhe && <p className="type-caption text-muted-foreground">{p.detalhe}</p>
+                                )}
+                            </div>
+                        </li>
+                    )
+                })}
+            </ol>
+            {(previsao || envio.rastreioCodigo) && (
+                <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-border pt-3">
+                    {previsao && (
+                        <span className="type-body-small text-foreground">
+                            <PackageCheck className="mr-1.5 inline size-4 align-[-3px] text-primary" aria-hidden="true" />
+                            Previsão: até {dia(previsao.toISOString())}
+                        </span>
+                    )}
+                    {envio.rastreioCodigo && (
+                        <a
+                            href={linkRastreio(envio.rastreioCodigo)}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="type-label ml-auto inline-flex min-h-10 items-center gap-1.5 rounded-md px-2 text-primary hover:bg-surface"
+                        >
+                            <span className="font-mono">{envio.rastreioCodigo}</span>
+                            <ExternalLink className="size-3.5" aria-hidden="true" />
+                            <span className="sr-only">ver na transportadora</span>
+                        </a>
+                    )}
+                </div>
+            )}
         </div>
     )
 }
