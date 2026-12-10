@@ -240,7 +240,7 @@ export function UploadForm({ mode, torneioId }: { mode: UploadMode; torneioId?: 
           </span>
           <p className="type-h3 mt-4 text-foreground">{isDragging ? "Solte para enviar" : isMemento ? "Escolha seu Memento" : "Escolha seu vídeo"}</p>
           <p className="type-caption mt-1 text-muted-foreground">
-            Arraste ou toque para escolher · MP4, MOV ou WebM até {MAX_SIZE_MB} MB
+            MP4, MOV ou WebM até {MAX_SIZE_MB} MB
           </p>
           <input
             ref={fileInputRef}
@@ -414,7 +414,6 @@ export function UploadForm({ mode, torneioId }: { mode: UploadMode; torneioId?: 
               onChange={setEvento}
               carregar={buscarEventos}
               disabled={busy}
-              ajuda="Gravou num evento? Marque e o vídeo aparece na página dele."
             />
 
             {/* Envio */}

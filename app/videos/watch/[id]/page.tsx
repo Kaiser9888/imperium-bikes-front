@@ -201,6 +201,8 @@ export default function WatchPage() {
     const liveWaiting = video.isLive && !video.isLiveNow;
     const souDono = !!backendUserId && backendUserId === video.userId;
     const temDescricao = Boolean(video.description?.trim()) || (video.hashtags?.length ?? 0) > 0;
+    const textoDescricao = `${video.description ?? ""} ${(video.hashtags ?? []).map((h) => `#${h}`).join(" ")}`;
+    const descricaoLonga = textoDescricao.length > 140 || textoDescricao.split("\n").length > 3;
 
     const actions = (
       <VideoActions
@@ -229,7 +231,7 @@ export default function WatchPage() {
                                   {video.status === "PROCESSING"
                                       ? "Processando o vídeo. Ele aparece aqui assim que ficar pronto."
                                       : liveWaiting
-                                        ? "A transmissão ainda não começou. Esta página atualiza sozinha quando entrar no ar."
+                                        ? "A transmissão ainda não começou."
                                         : souDono
                                           ? "Não foi possível processar este vídeo. Envie o arquivo novamente."
                                           : "Este vídeo não está disponível."}
@@ -278,18 +280,18 @@ export default function WatchPage() {
                       {/* Canal + ações */}
                       <div className="mt-4 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
                           <div className="flex min-w-0 items-center gap-3">
-                              <Link href={video.userId ? `/perfil/${video.userId}` : "#"} className="shrink-0" aria-label={`Canal de ${video.userName}`}>
-                                  <VideoAvatar name={video.userName} url={video.userAvatarUrl} className="size-11" />
-                              </Link>
-                              <div className="min-w-0">
-                                  <Link
-                                    href={video.userId ? `/perfil/${video.userId}` : "#"}
-                                    className="type-label block truncate text-foreground hover:text-primary"
-                                  >
-                                      {video.userName}
-                                  </Link>
-                                  <p className="type-caption text-muted-foreground">Criador Imperium</p>
-                              </div>
+                              {/* Sem id do canal (conta removida) não há para onde ir: nada de link "#" que sobe a página */}
+                              {video.userId ? (
+                                <Link href={`/perfil/${video.userId}`} className="flex min-w-0 items-center gap-3 hover:text-primary">
+                                    <VideoAvatar name={video.userName} url={video.userAvatarUrl} className="size-11 shrink-0" />
+                                    <span className="type-label truncate text-foreground">{video.userName}</span>
+                                </Link>
+                              ) : (
+                                <span className="flex min-w-0 items-center gap-3">
+                                    <VideoAvatar name={video.userName} url={video.userAvatarUrl} className="size-11 shrink-0" />
+                                    <span className="type-label truncate text-foreground">{video.userName}</span>
+                                </span>
+                              )}
                               <SubscribeButton userId={video.userId} showCount className="ml-auto lg:ml-4" />
                           </div>
                           {actions}
@@ -297,7 +299,7 @@ export default function WatchPage() {
 
                       {liveWaiting && souDono && (
                         <p className="type-body-small mt-4 rounded-xl border border-border bg-surface px-4 py-3 text-muted-foreground">
-                            É sua live? Os dados para o OBS estão em{" "}
+                            Os dados da transmissão estão em{" "}
                             <Link href={`/videos/live?id=${video.id}`} className="font-medium text-primary hover:underline">
                                 Fazer live
                             </Link>
@@ -311,14 +313,17 @@ export default function WatchPage() {
                                 <div className={showMore ? "" : "line-clamp-3"}>
                                     <VideoDescription description={video.description || " "} hashtags={video.hashtags} />
                                 </div>
-                                <button
-                                  type="button"
-                                  onClick={() => setShowMore((v) => !v)}
-                                  aria-expanded={showMore}
-                                  className="type-caption mt-2 cursor-pointer font-semibold text-primary hover:underline"
-                                >
-                                    {showMore ? "Mostrar menos" : "Ler mais"}
-                                </button>
+                                {/* Só quando a descrição passa das 3 linhas: em texto curto o botão não abria nada */}
+                                {descricaoLonga && (
+                                  <button
+                                    type="button"
+                                    onClick={() => setShowMore((v) => !v)}
+                                    aria-expanded={showMore}
+                                    className="type-label mt-1 inline-flex min-h-10 cursor-pointer items-center text-primary hover:underline"
+                                  >
+                                      {showMore ? "Mostrar menos" : "Ler mais"}
+                                  </button>
+                                )}
                             </div>
                         </section>
                       )}

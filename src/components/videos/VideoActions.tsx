@@ -37,7 +37,7 @@ export function VideoActions({
           type="button"
           onClick={onToggleLike}
           aria-pressed={liked}
-          aria-label={`Curtir, ${likesCount} curtidas`}
+          aria-label={`Curtir, ${likesCount} ${likesCount === 1 ? "curtida" : "curtidas"}`}
           className={`
                         flex items-center gap-2 px-3 py-2.5 text-sm font-medium sm:px-4
                         transition-all duration-200 hover:bg-muted/80
@@ -72,7 +72,7 @@ export function VideoActions({
         </button>
       </div>
 
-      <CopyLinkButton path={`/videos/watch/${videoId}`} />
+      <CopyLinkButton path={`/videos/watch/${videoId}`} compartilhar />
       <SaveButton videoId={videoId} />
       {children}
     </div>

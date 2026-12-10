@@ -12,15 +12,17 @@ export function visualizacoes(views: number): string {
     return `${formatViews(views)} ${(views ?? 0) === 1 ? "visualização" : "visualizações"}`;
 }
 
+/** "hoje", "ontem", "há 3 dias", "há 1 mês". Antes "1m" (minuto ou mês?) e "2a". */
 export function timeAgo(date: string): string {
     if (!date) return "";
     const diffDays = Math.floor((Date.now() - new Date(date).getTime()) / 86_400_000);
-    if (diffDays <= 0) return "Hoje";
-    if (diffDays === 1) return "Ontem";
-    if (diffDays < 7) return `${diffDays}d`;
-    if (diffDays < 30) return `${Math.floor(diffDays / 7)}sem`;
-    if (diffDays < 365) return `${Math.floor(diffDays / 30)}m`;
-    return `${Math.floor(diffDays / 365)}a`;
+    const ha = (n: number, um: string, varios: string) => `há ${n} ${n === 1 ? um : varios}`;
+    if (diffDays <= 0) return "hoje";
+    if (diffDays === 1) return "ontem";
+    if (diffDays < 7) return ha(diffDays, "dia", "dias");
+    if (diffDays < 30) return ha(Math.floor(diffDays / 7), "semana", "semanas");
+    if (diffDays < 365) return ha(Math.floor(diffDays / 30), "mês", "meses");
+    return ha(Math.floor(diffDays / 365), "ano", "anos");
 }
 
 export function formatBytes(bytes: number): string {

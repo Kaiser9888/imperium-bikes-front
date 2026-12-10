@@ -558,7 +558,7 @@ function MementoFeedView() {
                         <Link
                             href="/videos/buscar"
                             aria-label="Buscar vídeos"
-                            className="flex size-9 items-center justify-center rounded-full text-white transition hover:bg-white/10"
+                            className="flex size-10 items-center justify-center rounded-full text-white transition hover:bg-white/10"
                         >
                             <Search className="size-5" aria-hidden="true" />
                         </Link>
@@ -567,7 +567,7 @@ function MementoFeedView() {
                                 type="button"
                                 onClick={toggleSound}
                                 aria-label={isMuted ? "Ativar som" : "Desativar som"}
-                                className="flex size-9 items-center justify-center rounded-full text-white transition hover:bg-white/10"
+                                className="flex size-10 items-center justify-center rounded-full text-white transition hover:bg-white/10"
                             >
                                 {isMuted ? <VolumeX className="size-5" aria-hidden="true" /> : <Volume2 className="size-5" aria-hidden="true" />}
                             </button>
@@ -697,7 +697,7 @@ function MementoFeedView() {
                                 type="button"
                                 onClick={() => setShowComments(false)}
                                 aria-label="Fechar comentários"
-                                className="absolute right-2 top-2 grid size-9 cursor-pointer place-items-center rounded-full text-muted-foreground transition hover:bg-secondary hover:text-foreground"
+                                className="absolute right-2 top-2 grid size-10 cursor-pointer place-items-center rounded-full text-muted-foreground transition hover:bg-secondary hover:text-foreground"
                             >
                                 <X className="size-5" aria-hidden="true" />
                             </button>

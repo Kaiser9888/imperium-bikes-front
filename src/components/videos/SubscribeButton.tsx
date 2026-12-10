@@ -9,6 +9,7 @@ import { toast } from "sonner";
 import api from "@/lib/api";
 import { useUserSync } from "@/lib/UserSyncContext";
 import { cn } from "@/lib/utils";
+import { formatViews } from "@/lib/videos/format";
 
 type Props = {
   /** Id do criador no backend. */
@@ -24,10 +25,9 @@ type Props = {
   onMudou?: (seguindo: boolean) => void;
 };
 
+/** Mesmo formato das views: "1 mil", "1,2 mil" (antes "1,0 mil"). */
 export function formatInscritos(n: number): string {
-  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1).replace(".", ",")} mi`;
-  if (n >= 1_000) return `${(n / 1_000).toFixed(1).replace(".", ",")} mil`;
-  return String(n);
+  return formatViews(n);
 }
 
 /** Seguir o criador. Some no próprio canal. */
@@ -91,7 +91,8 @@ export function SubscribeButton({ userId, variant = "default", destaque = false,
         aria-pressed={inscrito}
         aria-label={inscrito ? "Deixar de seguir" : "Seguir"}
         className={cn(
-          "grid size-5 cursor-pointer place-items-center rounded-full text-white shadow ring-2 ring-black/40 transition",
+          // O círculo é pequeno, mas a área de toque vai a 44px (before invisível)
+          "relative grid size-5 cursor-pointer place-items-center rounded-full text-white shadow ring-2 ring-black/40 transition before:absolute before:-inset-3 before:content-['']",
           inscrito ? "bg-white text-black" : "bg-primary",
           className,
         )}
@@ -117,7 +118,7 @@ export function SubscribeButton({ userId, variant = "default", destaque = false,
           // Simples e sem cor: contorno, cantos retos (não a pílula branca de outras plataformas)
           // Destaque usa a mesma fonte dos outros botões da linha (Mensagem)
           destaque ? "type-button" : "type-label",
-          "inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-3.5 transition-colors disabled:opacity-60",
+          "inline-flex h-10 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-3.5 transition-colors disabled:opacity-60",
           destaque && "h-10 w-full px-5",
           destaque && !inscrito
             ? "bg-foreground text-background hover:bg-foreground/85"

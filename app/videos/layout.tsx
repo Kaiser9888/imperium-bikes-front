@@ -85,7 +85,7 @@ export default function VideosLayout({ children }: { children: React.ReactNode }
           <Link
             href="/videos/buscar"
             aria-label="Buscar vídeos"
-            className="inline-flex size-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-foreground md:hidden"
+            className="inline-flex size-10 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:text-foreground md:hidden"
           >
             <Search className="size-5" aria-hidden="true" />
           </Link>
@@ -93,14 +93,15 @@ export default function VideosLayout({ children }: { children: React.ReactNode }
             href="/videos/upload"
             aria-label="Publicar vídeo"
             // Celular: só o "+" redondo, cabe ao lado das abas
-            className="type-label inline-flex size-8 shrink-0 items-center justify-center gap-1.5 rounded-full bg-brand text-white transition-opacity hover:opacity-90 sm:h-8 sm:w-auto sm:px-3.5"
+            className="type-label inline-flex size-10 shrink-0 items-center justify-center gap-1.5 rounded-full bg-brand text-white transition-opacity hover:opacity-90 sm:h-10 sm:w-auto sm:px-4"
           >
             <Plus className="size-4" aria-hidden="true" />
             <span className="hidden sm:inline">Publicar</span>
           </Link>
         </div>
       </nav>
-      <main>{children}</main>
+      {/* Altura mínima: com poucos vídeos o rodapé subia para o meio da tela */}
+      <main className="min-h-[70dvh]">{children}</main>
     </AppShell>
   );
 }

@@ -54,7 +54,7 @@ function Resultados() {
           {hasMore && (
             <div className="mt-8 flex justify-center">
               <Button onClick={loadMore} disabled={loadingMore} variant="outline">
-                {loadingMore ? <Loader2 className="size-4 animate-spin" /> : <ArrowRight className="size-4" />}
+                {loadingMore ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : <ArrowRight className="size-4" aria-hidden="true" />}
                 {loadingMore ? "Carregando..." : "Ver mais"}
               </Button>
             </div>

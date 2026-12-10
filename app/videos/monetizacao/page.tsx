@@ -103,10 +103,10 @@ function Painel({ dados, recarregar }: { dados: MonetizacaoStatus; recarregar: (
   )
 }
 
-function ContaStripe() {
+function ContaRecebimentos() {
   return (
     <p className="type-body-small mt-1 text-muted-foreground">
-      Os ganhos são pagos pelo Stripe, na mesma conta de recebimentos das suas vendas.{" "}
+      Os ganhos caem na mesma conta de recebimentos das suas vendas.{" "}
       <Link href="/carteira" className="font-semibold text-primary underline underline-offset-2">
         Conectar conta na Carteira
       </Link>
@@ -136,9 +136,9 @@ function Ativar({ stripeReady, onAtivado }: { stripeReady: boolean; onAtivado: (
         Ative a monetização
       </h2>
       {stripeReady ? (
-        <p className="type-body-small mt-1 text-muted-foreground">Os saques vão para a sua conta de recebimentos (Stripe).</p>
+        <p className="type-body-small mt-1 text-muted-foreground">Os saques vão para a sua conta de recebimentos.</p>
       ) : (
-        <ContaStripe />
+        <ContaRecebimentos />
       )}
       <Button className="mt-4" onClick={ativar} loading={salvando} disabled={!stripeReady}>
         Ativar
@@ -163,7 +163,7 @@ function Ganhos({ dados, onSaque }: { dados: MonetizacaoStatus; onSaque: () => P
     setSacando(true)
     try {
       await monetizacaoService.sacar(Math.round(quantia * 100) / 100)
-      toast.success("Saque enviado para a sua conta Stripe. O depósito no banco segue o prazo do Stripe.")
+      toast.success("Saque enviado. O depósito no banco segue o prazo da conta de recebimentos.")
       setValor("")
       await onSaque()
     } catch (cause) {
@@ -208,9 +208,9 @@ function Ganhos({ dados, onSaque }: { dados: MonetizacaoStatus; onSaque: () => P
           ? "Você já tem um saque em andamento. Aguarde alguns instantes."
           : disponivel < SAQUE_MINIMO
             ? `O saque libera a partir de ${formatarPreco(SAQUE_MINIMO)} disponíveis.`
-            : "O valor vai para a sua conta Stripe e de lá para o seu banco."}
+            : "O valor vai para a sua conta de recebimentos e de lá para o seu banco."}
       </p>
-      {!dados.stripeReady && <ContaStripe />}
+      {!dados.stripeReady && <ContaRecebimentos />}
     </section>
   )
 }
@@ -226,11 +226,11 @@ function Numero({ rotulo, valor, destaque }: { rotulo: string; valor: number; de
 
 function ComoFunciona() {
   const passos = [
-    "Quando o canal for liberado, conecte sua conta de recebimentos (Stripe) na Carteira e ative a monetização.",
+    "Quando o canal for liberado, conecte sua conta de recebimentos na Carteira e ative a monetização.",
     "Antes dos seus vídeos passa um vídeo curto de uma marca, revisado e aprovado pela equipe. Só há ganho quando há anunciante com campanha no ar.",
     "Cada anúncio que fica 5 segundos na tela conta como uma exibição. Repetições da mesma pessoa no mesmo dia não contam.",
     "Você recebe 55% do valor de cada exibição. O valor fica \"A liberar\" por 30 dias (prazo para conferir as exibições e o pagamento do anunciante) e depois passa para o disponível.",
-    "Com R$ 50,00 ou mais disponíveis, peça o saque: o valor vai pelo Stripe para a sua conta bancária.",
+    "Com R$ 50,00 ou mais disponíveis, peça o saque: o valor vai para a sua conta bancária.",
   ]
   return (
     <section aria-labelledby="como-title">

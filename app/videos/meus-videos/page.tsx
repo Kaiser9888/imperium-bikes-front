@@ -463,7 +463,7 @@ function ItemDoCanal({
   onDownload: (permitido: boolean) => void;
 }) {
   const href = video.isLive ? `/videos/live?id=${video.id}` : `/videos/watch/${video.id}`;
-  const acao = "grid size-9 cursor-pointer place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-surface-muted hover:text-foreground disabled:opacity-50";
+  const acao = "grid size-10 cursor-pointer place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-surface-muted hover:text-foreground disabled:opacity-50";
   return (
     <li className="group flex flex-col gap-4 rounded-2xl border border-border bg-surface p-3 transition-colors hover:border-primary/30 sm:flex-row sm:items-center sm:p-4">
       <Link href={href} className="relative aspect-video w-full shrink-0 overflow-hidden rounded-xl bg-secondary sm:w-48">
@@ -525,7 +525,7 @@ function ItemDoCanal({
         <button
           type="button"
           onClick={onExcluir}
-          className="ml-auto grid size-9 cursor-pointer place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive sm:ml-0"
+          className="ml-auto grid size-10 cursor-pointer place-items-center rounded-lg text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive sm:ml-0"
           aria-label={`Excluir ${video.title || "vídeo"}`}
           title="Excluir"
         >

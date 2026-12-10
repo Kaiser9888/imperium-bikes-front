@@ -390,7 +390,7 @@ function ListaDeComentarios({ videoId, initialCount, onCountChange, creatorId, l
                                                     type="button"
                                                     onClick={() => void abrirRespostas(comment.id)}
                                                     aria-expanded={aberta}
-                                                    className="type-caption cursor-pointer font-semibold text-primary hover:underline"
+                                                    className="type-caption inline-flex min-h-10 cursor-pointer items-center font-semibold text-primary hover:underline"
                                                 >
                                                     {aberta ? "Ocultar respostas" : total === 1 ? "Ver 1 resposta" : `Ver ${total} respostas`}
                                                 </button>
@@ -546,7 +546,7 @@ interface CommentItemProps {
 }
 
 const acao =
-    "type-caption inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-full px-2 font-medium text-muted-foreground transition-colors hover:bg-surface-muted hover:text-foreground disabled:opacity-40";
+    "type-caption inline-flex h-10 cursor-pointer items-center gap-1.5 rounded-full px-2.5 font-medium text-muted-foreground transition-colors hover:bg-surface-muted hover:text-foreground disabled:opacity-40";
 
 function CommentItem({ comment, compact, isCreator, isOwner, isDeleting, liked, likesCount, onLike, onReply, onDelete }: CommentItemProps) {
     return (
@@ -571,7 +571,7 @@ function CommentItem({ comment, compact, isCreator, isOwner, isDeleting, liked, 
                         type="button"
                         onClick={onLike}
                         aria-pressed={liked}
-                        aria-label={liked ? `Descurtir, ${likesCount} curtidas` : `Curtir, ${likesCount} curtidas`}
+                        aria-label={`${liked ? "Descurtir" : "Curtir"}, ${likesCount} ${likesCount === 1 ? "curtida" : "curtidas"}`}
                         className={cn(acao, liked && "text-brand hover:text-brand")}
                     >
                         <Heart className={cn("size-4 transition-transform", liked && "scale-110 fill-current")} aria-hidden="true" />
