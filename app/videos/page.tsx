@@ -10,6 +10,7 @@ import { timeAgo, visualizacoes } from "@/lib/videos/format";
 import { AO_VIVO, CategoryFilter, PADRAO } from "@/components/videos/CategoryFilter";
 import { aoMudarGosto, interesses, ordenarPorGosto } from "@/lib/videos/gosto";
 import { VideoCard } from "@/components/videos/VideoCard";
+import { AoChegarNoFim } from "@/components/videos/AoChegarNoFim";
 import { VideoAvatar } from "@/components/videos/VideoAvatar";
 import { VideoGridSkeleton } from "@/components/videos/VideoGridSkeleton";
 import { SaveButton } from "@/components/videos/SaveButton";
@@ -134,6 +135,8 @@ export default function VideosPage() {
             ))}
           </ul>
 
+          {/* Chegou perto do fim: carrega sozinho (o botão fica para teclado e leitor de tela) */}
+          <AoChegarNoFim onChegar={() => void loadMore()} ativo={hasMore && !loadingMore} />
           {hasMore && (
             <div className="mt-10 flex justify-center">
               <Button onClick={loadMore} disabled={loadingMore} variant="outline">

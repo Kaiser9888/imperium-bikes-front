@@ -399,3 +399,9 @@ export async function setVideoCapa(token: string, videoId: string, capaUrl: stri
 export async function fetchMyStats(token: string, dias: number): Promise<CanalStats> {
     return getJson(`/api/videos/my-stats?dias=${dias}`, token);
 }
+
+/** O dono corrige título e descrição de um vídeo já publicado. */
+export async function editarVideo(token: string, videoId: string, title: string, description: string): Promise<VideoItem> {
+    const res = await send(`/api/videos/${encodeURIComponent(videoId)}`, token, "PUT", { title, description });
+    return normalizeVideo((await res.json()) as VideoItem);
+}

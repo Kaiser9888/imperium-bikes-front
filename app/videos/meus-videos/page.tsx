@@ -20,6 +20,7 @@ import {
   ImagePlus,
   Loader2,
   MessageSquare,
+  Pencil,
   Plus,
   Radio,
   Smartphone,
@@ -43,6 +44,7 @@ import { ErrorState } from "@/components/videos/FeedStates";
 import { PainelCriador } from "@/components/videos/PainelCriador";
 import { CopyLinkButton } from "@/components/videos/CopyLinkButton";
 import { AlternarDownload } from "@/components/videos/BaixarVideo";
+import { EditarVideo } from "@/components/videos/EditarVideo";
 import { VideoCard } from "@/components/videos/VideoCard";
 import { VideoGridSkeleton } from "@/components/videos/VideoGridSkeleton";
 import { monetizacaoService, type MonetizacaoStatus } from "@/lib/ads";
@@ -130,6 +132,7 @@ function Central() {
   const [monetizacao, setMonetizacao] = useState<MonetizacaoStatus | null>(null);
   const [meuId, setMeuId] = useState<string | null>(null);
   const [capaDe, setCapaDe] = useState<string | null>(null);
+  const [editando, setEditando] = useState<VideoItem | null>(null);
   const capaInput = useRef<HTMLInputElement>(null);
   const capaAlvo = useRef<string | null>(null);
 
@@ -369,6 +372,7 @@ function Central() {
                           onCapa={() => escolherCapa(video.id)}
                           onRemoverCapa={() => aplicarCapa(video.id, null)}
                           onExcluir={() => setExcluindo(video)}
+                          onEditar={() => setEditando(video)}
                           onDownload={(permitido) =>
                             setVideos((prev) => prev?.map((v) => (v.id === video.id ? { ...v, downloadPermitido: permitido } : v)) ?? prev)
                           }
@@ -420,6 +424,14 @@ function Central() {
         )}
       </div>
 
+      <EditarVideo
+        video={editando}
+        onFechar={() => setEditando(null)}
+        onSalvo={(novo) =>
+          setVideos((prev) => prev?.map((v) => (v.id === novo.id ? { ...v, title: novo.title, description: novo.description, hashtags: novo.hashtags } : v)) ?? prev)
+        }
+      />
+
       <AlertDialog open={excluindo !== null} onOpenChange={(aberto) => !aberto && !apagando && setExcluindo(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
@@ -453,6 +465,7 @@ function ItemDoCanal({
   onCapa,
   onRemoverCapa,
   onExcluir,
+  onEditar,
   onDownload,
 }: {
   video: VideoItem;
@@ -460,6 +473,7 @@ function ItemDoCanal({
   onCapa: () => void;
   onRemoverCapa: () => void;
   onExcluir: () => void;
+  onEditar: () => void;
   onDownload: (permitido: boolean) => void;
 }) {
   const href = video.isLive ? `/videos/live?id=${video.id}` : `/videos/watch/${video.id}`;
@@ -509,6 +523,9 @@ function ItemDoCanal({
       </div>
 
       <div className="flex shrink-0 items-center gap-1 border-t border-border pt-2 sm:border-0 sm:pt-0">
+        <button type="button" onClick={onEditar} className={acao} aria-label={`Editar ${video.title || "vídeo"}`} title="Editar">
+          <Pencil className="size-4" aria-hidden="true" />
+        </button>
         <button type="button" onClick={onCapa} disabled={trocandoCapa} className={acao} aria-label={`${video.hasCapa ? "Trocar" : "Colocar"} capa de ${video.title || "vídeo"}`} title={video.hasCapa ? "Trocar capa" : "Colocar capa"}>
           <ImagePlus className="size-4" aria-hidden="true" />
         </button>
