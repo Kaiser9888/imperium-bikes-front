@@ -36,13 +36,18 @@ export function SubscribeButton({ userId, variant = "default", showCount = false
   const [inscrito, setInscrito] = useState(false);
   const [total, setTotal] = useState<number | null>(null);
   const [ocupado, setOcupado] = useState(false);
+  // Até saber se já segue, o botão não responde: antes dava para "seguir" de novo e somar +1 só na tela
+  const [conhecido, setConhecido] = useState(false);
 
   useEffect(() => {
     if (!userId) return;
     let ativo = true;
     api.get(`/api/users/${userId}/followers/count`).then((r) => ativo && setTotal(r.data.count)).catch(() => {});
     if (isSignedIn) {
-      api.get(`/api/users/${userId}/is-following`).then((r) => ativo && setInscrito(Boolean(r.data.isFollowing))).catch(() => {});
+      api.get(`/api/users/${userId}/is-following`)
+        .then((r) => ativo && setInscrito(Boolean(r.data.isFollowing)))
+        .catch(() => {})
+        .finally(() => ativo && setConhecido(true));
     }
     return () => {
       ativo = false;
@@ -80,7 +85,7 @@ export function SubscribeButton({ userId, variant = "default", showCount = false
       <button
         type="button"
         onClick={alternar}
-        disabled={ocupado}
+        disabled={ocupado || (Boolean(isSignedIn) && !conhecido)}
         aria-pressed={inscrito}
         aria-label={inscrito ? "Deixar de seguir" : "Seguir"}
         className={cn(
@@ -104,7 +109,7 @@ export function SubscribeButton({ userId, variant = "default", showCount = false
       <button
         type="button"
         onClick={alternar}
-        disabled={ocupado}
+        disabled={ocupado || (Boolean(isSignedIn) && !conhecido)}
         aria-pressed={inscrito}
         className={cn(
           // Simples e sem cor: contorno, cantos retos (não a pílula branca de outras plataformas)

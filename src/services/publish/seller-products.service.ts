@@ -59,7 +59,8 @@ function listar(data: unknown): ProdutoItem[] {
 export const sellerProductService = {
   // Produtos do usuário logado (exige token)
   async listMine(): Promise<ProdutoItem[]> {
-    const r = await api.get("/api/products/me")
+    // Sem size o Spring devolvia só 20: quem tinha mais via 20 e a aba dizia "Anúncios 20"
+    const r = await api.get("/api/products/me", { params: { size: 200 } })
     return listar(r.data)
   },
 

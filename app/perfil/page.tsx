@@ -23,7 +23,6 @@ type Extras = {
     reputacao?: number
     totalAvaliacoes?: number
     contaProtegida?: boolean
-    congelada?: boolean
     capaUrl?: string | null
     sponsors: Sponsor[]
     vendedorVerificado?: boolean
@@ -73,7 +72,6 @@ export default function PerfilPage() {
                     reputacao: data.reputationScore,
                     totalAvaliacoes: data.totalReviews,
                     contaProtegida: Boolean(data.doisFatores),
-                    congelada: Boolean(data.congelada),
                     capaUrl: data.capaUrl ?? null,
                     sponsors: data.sponsors ?? [],
                     vendedorVerificado: Boolean(data.vendedorVerificado),

@@ -1,7 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useState } from "react"
-import { useParams } from "next/navigation"
+import { useParams, useRouter } from "next/navigation"
 import { UserRound } from "lucide-react"
 
 import { AppShell } from "@/components/layout/app-shell"
@@ -9,7 +9,10 @@ import { PerfilView, PerfilViewSkeleton, type PerfilResumo } from "@/components/
 import { EmptyState } from "@/components/ui/empty-state"
 import { ErrorState } from "@/components/ui/error-state"
 import api from "@/lib/api"
+import { useUserSync } from "@/lib/UserSyncContext"
 import { sellerProductService, type ProdutoItem } from "@/services/publish/seller-products.service"
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 type Estado =
     | { status: "loading" }
@@ -21,6 +24,8 @@ export default function PerfilPublicoPage() {
     const params = useParams<{ id: string }>()
     const id = params?.id
     const [estado, setEstado] = useState<Estado>({ status: "loading" })
+    const router = useRouter()
+    const { backendUserId } = useUserSync()
 
     const carregar = useCallback(async (userId: string) => {
         setEstado({ status: "loading" })
@@ -46,7 +51,6 @@ export default function PerfilPublicoPage() {
                     reputacao: data.reputationScore,
                     totalAvaliacoes: data.totalReviews,
                     contaProtegida: Boolean(data.doisFatores),
-                    congelada: Boolean(data.congelada),
                     capaUrl: data.capaUrl ?? null,
                     sponsors: data.sponsors ?? [],
                     vendedorVerificado: Boolean(data.vendedorVerificado),
@@ -63,17 +67,25 @@ export default function PerfilPublicoPage() {
         }
     }, [])
 
+    // Id que nem é UUID ("/perfil/abc"): não adianta perguntar ao servidor
+    const idInvalido = Boolean(id) && !UUID.test(id!)
+
     useEffect(() => {
         // eslint-disable-next-line react-hooks/set-state-in-effect -- carga ao abrir o perfil
-        if (id) void carregar(id)
-    }, [id, carregar])
+        if (id && !idInvalido) void carregar(id)
+    }, [id, idInvalido, carregar])
+
+    // O próprio perfil aberto pelo link público mostrava "Denunciar" e "Seguir" para si mesmo
+    useEffect(() => {
+        if (id && backendUserId === id) router.replace("/perfil")
+    }, [id, backendUserId, router])
 
     return (
         <AppShell busca={false}>
             <main className="mx-auto w-full max-w-4xl px-4 pb-16 pt-6 sm:px-6 lg:pt-10">
-                {estado.status === "loading" && <PerfilViewSkeleton />}
+                {estado.status === "loading" && !idInvalido && <PerfilViewSkeleton />}
 
-                {estado.status === "nao-encontrado" && (
+                {(estado.status === "nao-encontrado" || idInvalido) && (
                     <EmptyState icon={UserRound} title="Usuário não encontrado" description="O perfil pode ter sido removido." />
                 )}
 

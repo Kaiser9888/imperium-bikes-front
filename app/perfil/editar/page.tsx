@@ -159,6 +159,8 @@ export default function EditarPerfilPage() {
         setEnviandoFoto(true)
         try {
             await user.setProfileImage({ file })
+            // A foto do perfil público vem do banco, que só copia a do Clerk no /sync
+            await api.post("/api/users/sync").catch(() => {})
             toast.success("Foto trocada")
         } catch {
             toast.error("Não foi possível trocar a foto. Use uma imagem JPG ou PNG de até 10 MB.")
@@ -320,7 +322,7 @@ export default function EditarPerfilPage() {
                             <div className="grid grid-cols-[minmax(0,1fr)_6rem] gap-3">
                                 <div className="flex flex-col gap-2">
                                     <Label htmlFor="cidade">Cidade</Label>
-                                    <Input id="cidade" autoComplete="address-level2" value={ok.form.cidade} onChange={(e) => mudar("cidade", e.target.value)} />
+                                    <Input id="cidade" autoComplete="address-level2" maxLength={100} value={ok.form.cidade} onChange={(e) => mudar("cidade", e.target.value)} />
                                 </div>
                                 <div className="flex flex-col gap-2">
                                     <Label htmlFor="uf">Estado</Label>
@@ -341,7 +343,7 @@ export default function EditarPerfilPage() {
                             </div>
                             <div className="flex flex-col gap-2">
                                 <Label htmlFor="pais">País</Label>
-                                <Input id="pais" autoComplete="country-name" value={ok.form.pais} onChange={(e) => mudar("pais", e.target.value)} />
+                                <Input id="pais" autoComplete="country-name" maxLength={100} value={ok.form.pais} onChange={(e) => mudar("pais", e.target.value)} />
                             </div>
                         </Bloco>
 
