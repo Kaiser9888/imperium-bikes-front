@@ -7,7 +7,7 @@ import { useParams } from "next/navigation";
 import { useAuth } from "@clerk/nextjs";
 import { Radio, Trophy } from "lucide-react";
 import { toast } from "sonner";
-import { fetchRelated, fetchUserVideos, fetchVideo, playbackIdFrom, likeVideo, dislikeVideo } from "@/lib/videos/api";
+import { buscarVideo, fetchRelated, fetchUserVideos, fetchVideo, playbackIdFrom, likeVideo, dislikeVideo } from "@/lib/videos/api";
 import { timeAgo, visualizacoes } from "@/lib/videos/format";
 import { PESO, registrarInteresse } from "@/lib/videos/gosto";
 import type { VideoItem } from "@/lib/videos/types";
@@ -34,6 +34,8 @@ interface Reaction {
 interface Loaded {
     id: string;
     video: VideoItem | null;
+    /** Não deu para carregar (rede, servidor acordando): não é "não encontrado" */
+    falhou?: boolean;
 }
 
 function reactionOf(video: VideoItem | null): Reaction {
@@ -44,6 +46,8 @@ function reactionOf(video: VideoItem | null): Reaction {
         dislikesCount: video?.dislikesCount ?? 0,
     };
 }
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const dataCompleta = (iso: string) => new Date(iso).toLocaleDateString("pt-BR", { day: "numeric", month: "long", year: "numeric" });
 
@@ -56,17 +60,20 @@ export default function WatchPage() {
     const [reaction, setReaction] = useState<Reaction>(reactionOf(null));
     const [showMore, setShowMore] = useState(false);
     const [totalComentarios, setTotalComentarios] = useState<number | null>(null);
+    const [tentativa, setTentativa] = useState(0);
+    const idInvalido = !UUID.test(id ?? "");
 
     // Com token: liked/disliked de quem está vendo e acesso aos próprios vídeos privados
     useEffect(() => {
-        if (!isLoaded) return;
+        if (!isLoaded || idInvalido) return;
         let cancelled = false;
         const relacionados = fetchRelated(id);
         (async () => {
             const token = await getToken().catch(() => null);
-            const data = await fetchVideo(id, token);
+            const busca = await buscarVideo(id, token);
             if (cancelled) return;
-            setLoaded({ id, video: data });
+            const data = "video" in busca ? busca.video : null;
+            setLoaded({ id, video: data, falhou: "falhou" in busca });
             setReaction(reactionOf(data));
             // Aprende o gosto: assistir pesa nas hashtags deste vídeo
             if (data) registrarInteresse(data.hashtags ?? [], PESO.assistiu);
@@ -80,10 +87,10 @@ export default function WatchPage() {
         return () => {
             cancelled = true;
         };
-    }, [id, isLoaded, getToken]);
+    }, [id, isLoaded, getToken, idInvalido, tentativa]);
 
     const video = loaded?.id === id ? loaded.video : null;
-    const loading = loaded?.id !== id;
+    const loading = !idInvalido && loaded?.id !== id;
 
     // Vídeo processando ou live aguardando o encoder: consulta de novo a cada 5s
     const waiting = video?.status === "PROCESSING" || (video?.isLive && !video.isLiveNow && video.status === "READY");
@@ -143,6 +150,24 @@ export default function WatchPage() {
                   <div className="size-10 rounded-full bg-card" />
                   <div className="h-4 w-40 rounded bg-card" />
               </div>
+          </div>
+        );
+    }
+
+    if (!video && loaded?.falhou) {
+        return (
+          <div className="flex flex-col items-center gap-4 px-6 py-20 text-center">
+              <p className="text-muted-foreground">Não foi possível carregar o vídeo.</p>
+              <button
+                type="button"
+                onClick={() => {
+                    setLoaded(null);
+                    setTentativa((n) => n + 1);
+                }}
+                className="type-button inline-flex h-10 items-center rounded-lg border border-border px-5 transition-colors hover:bg-accent"
+              >
+                  Tentar de novo
+              </button>
           </div>
         );
     }

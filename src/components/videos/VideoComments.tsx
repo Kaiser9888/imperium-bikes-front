@@ -8,6 +8,7 @@ import { AlertCircle, Heart, Loader2, MessageCircle, SendHorizontal, Trash2 } fr
 import { API_BASE_URL } from "@/lib/api-config";
 import { timeAgo } from "@/lib/videos/format";
 import { cn } from "@/lib/utils";
+import { useUserSync } from "@/lib/UserSyncContext";
 
 const API_URL = API_BASE_URL;
 const MAX_CHARS = 500;
@@ -65,6 +66,7 @@ export function VideoComments(props: VideoCommentsProps) {
 
 function ListaDeComentarios({ videoId, initialCount, onCountChange, creatorId, layout = "page" }: VideoCommentsProps) {
     const { getToken, isSignedIn, userId } = useAuth();
+    const { backendUserId } = useUserSync();
     const { user } = useUser();
 
     const [comments, setComments] = useState<Comment[]>([]);
@@ -91,7 +93,12 @@ function ListaDeComentarios({ videoId, initialCount, onCountChange, creatorId, l
             setLoading(true);
             setLoadError(false);
             try {
-                const res = await fetch(`${API_URL}/api/videos/${videoId}/comments`, { signal: controller.signal });
+                // Com token: o dono vê os comentários do próprio vídeo privado
+                const token = isSignedIn ? await getToken().catch(() => null) : null;
+                const res = await fetch(`${API_URL}/api/videos/${videoId}/comments`, {
+                    signal: controller.signal,
+                    headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+                });
                 if (!res.ok) throw new Error(`Falha ao buscar comentários: ${res.status}`);
                 const data = await res.json();
                 const list: Comment[] = Array.isArray(data) ? data : Array.isArray(data?.content) ? data.content : [];
@@ -108,7 +115,7 @@ function ListaDeComentarios({ videoId, initialCount, onCountChange, creatorId, l
 
         void loadComments();
         return () => controller.abort();
-    }, [videoId]);
+    }, [videoId, isSignedIn, getToken]);
 
     // O que a pessoa já curtiu neste vídeo (para o coração vir preenchido)
     useEffect(() => {
@@ -179,7 +186,10 @@ function ListaDeComentarios({ videoId, initialCount, onCountChange, creatorId, l
             setAbertas((prev) => ({ ...prev, [rootId]: abrir }));
             if (!abrir || replies[rootId]) return;
             try {
-                const res = await fetch(`${API_URL}/api/videos/${videoId}/comments/${rootId}/replies`);
+                const token = isSignedIn ? await getToken().catch(() => null) : null;
+                const res = await fetch(`${API_URL}/api/videos/${videoId}/comments/${rootId}/replies`, {
+                    headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+                });
                 if (!res.ok) throw new Error(`Falha ao buscar respostas: ${res.status}`);
                 const lista: Comment[] = await res.json();
                 setReplies((prev) => ({ ...prev, [rootId]: lista }));
@@ -189,7 +199,7 @@ function ListaDeComentarios({ videoId, initialCount, onCountChange, creatorId, l
                 setError("Não foi possível carregar as respostas.");
             }
         },
-        [abertas, replies, videoId]
+        [abertas, replies, videoId, isSignedIn, getToken]
     );
 
     const curtir = useCallback(
@@ -270,7 +280,9 @@ function ListaDeComentarios({ videoId, initialCount, onCountChange, creatorId, l
     );
 
     const sheet = layout === "sheet";
-    const isOwner = (c: Comment) => !!userId && (c.clerkUserId === userId || c.userId === userId);
+    // Quem publicou o vídeo modera os comentários dele (o servidor confere)
+    const souCriador = !!backendUserId && !!creatorId && backendUserId === creatorId;
+    const isOwner = (c: Comment) => souCriador || (!!userId && (c.clerkUserId === userId || c.userId === userId));
 
     const item = (comment: Comment, rootId: string, resposta: boolean) => (
         <CommentItem

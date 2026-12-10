@@ -19,7 +19,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { fetchPopularHashtags } from "@/lib/videos/api";
 import { formatBytes, formatDuration } from "@/lib/videos/format";
-import { uploadVideo } from "@/lib/videos/upload";
+import { EnvioCancelado, uploadVideo } from "@/lib/videos/upload";
 import { cn } from "@/lib/utils";
 import { tournamentService } from "@/services/tournamentService";
 import { EventoPicker, type EventoEscolhido } from "./EventoPicker";
@@ -79,6 +79,22 @@ export function UploadForm({ mode, torneioId }: { mode: UploadMode; torneioId?: 
   const [progress, setProgress] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const envioRef = useRef<AbortController | null>(null);
+
+  // Sair no meio do envio perde o arquivo: o navegador pergunta antes de fechar ou recarregar
+  useEffect(() => {
+    if (status !== "uploading") return;
+    const avisar = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = "";
+    };
+    window.addEventListener("beforeunload", avisar);
+    return () => window.removeEventListener("beforeunload", avisar);
+  }, [status]);
+
+  // Saiu da tela: interrompe o envio (senão ele segue invisível) e solta a prévia da memória
+  useEffect(() => () => envioRef.current?.abort(), []);
+  useEffect(() => () => { if (previewUrl) URL.revokeObjectURL(previewUrl); }, [previewUrl]);
 
   const handleFileSelect = useCallback(
     (selected: File) => {
@@ -146,6 +162,8 @@ export function UploadForm({ mode, torneioId }: { mode: UploadMode; torneioId?: 
     setError("");
     setStatus("uploading");
     setProgress(0);
+    const envio = new AbortController();
+    envioRef.current = envio;
     try {
       const token = await getToken();
       if (!token) {
@@ -164,13 +182,16 @@ export function UploadForm({ mode, torneioId }: { mode: UploadMode; torneioId?: 
           tournamentId: evento?.id,
           token,
         },
-        { onProgress: setProgress, onProcessing: () => setStatus("processing") },
+        { onProgress: setProgress, onProcessing: () => setStatus("processing"), signal: envio.signal },
       );
       setStatus("done");
       router.push(`/videos/watch/${saved.id}`);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Erro no envio. Tente novamente.");
+      if (!(e instanceof EnvioCancelado)) setError(e instanceof Error ? e.message : "Erro no envio. Tente novamente.");
       setStatus("idle");
+      setProgress(0);
+    } finally {
+      envioRef.current = null;
     }
   };
 
@@ -429,7 +450,15 @@ export function UploadForm({ mode, torneioId }: { mode: UploadMode; torneioId?: 
                   />
                 </div>
                 {status === "uploading" && (
-                  <p className="type-caption mt-2 text-muted-foreground">Não feche esta página até o envio terminar.</p>
+                  <div className="mt-3 flex justify-end">
+                    <button
+                      type="button"
+                      onClick={() => envioRef.current?.abort()}
+                      className="type-label inline-flex h-10 items-center rounded-lg px-4 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                    >
+                      Cancelar envio
+                    </button>
+                  </div>
                 )}
               </div>
             )}

@@ -202,6 +202,27 @@ export async function fetchVideo(id: string, token?: string | null): Promise<Vid
     }
 }
 
+/**
+ * Para a página do vídeo: separa "não existe" de "não deu para carregar". O servidor gratuito leva
+ * até ~50 s para acordar; com o limite curto de sempre, um link aberto de manhã virava "não encontrado".
+ */
+export type BuscaVideo = { video: VideoItem } | { naoExiste: true } | { falhou: true };
+
+export async function buscarVideo(id: string, token?: string | null): Promise<BuscaVideo> {
+    try {
+        const res = await fetchRenovando(`${API_URL}/api/videos/${encodeURIComponent(id)}`, {
+            headers: { Accept: "application/json", ...authHeaders(token) },
+            signal: AbortSignal.timeout(60_000),
+            cache: "no-store",
+        });
+        if (res.status === 404 || res.status === 400 || res.status === 403) return { naoExiste: true };
+        if (!res.ok) return { falhou: true };
+        return { video: normalizeVideo((await res.json()) as VideoItem) };
+    } catch {
+        return { falhou: true };
+    }
+}
+
 /** Mesmo autor primeiro, depois os mais recentes do mesmo formato. */
 export async function fetchRelated(id: string): Promise<VideoItem[]> {
     try {
