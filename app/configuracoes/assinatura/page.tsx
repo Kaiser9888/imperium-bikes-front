@@ -78,8 +78,8 @@ export default function AssinaturaPage() {
 
     const carregar = useCallback(async () => {
         try {
-            const sync = await api.post("/api/users/sync")
-            const { data } = await api.get(`/api/users/${sync.data.id}`)
+            // assinaturaUrl só vem no /me (o perfil público nunca traz): antes a tela nunca via a cadastrada
+            const { data } = await api.get("/api/users/me")
             setAtual(data.assinaturaUrl ?? null)
         } catch {
             setAtual(null)

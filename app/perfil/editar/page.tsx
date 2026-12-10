@@ -78,13 +78,14 @@ export default function EditarPerfilPage() {
     const carregar = useCallback(async () => {
         setEstado({ status: "loading" })
         try {
-            const sync = await api.post("/api/users/sync")
-            const { data } = await api.get(`/api/users/${sync.data.id}`)
+            // /me, não o perfil público: só ele traz nome/sobrenome separados e a trava de 60 dias
+            const { data } = await api.get("/api/users/me")
             const completo: string = data.fullName ?? ""
             const [n, s] = separar(completo)
             setEstado({
                 status: "ok",
-                nomeOriginal: completo,
+                // Mesma limpeza do juntar(): espaço duplo no nome antigo não conta como troca
+                nomeOriginal: completo.trim().replace(/\s+/g, " "),
                 liberaEm: data.nomeLiberaEm ?? null,
                 capaUrl: data.capaUrl ?? null,
                 form: {
@@ -136,8 +137,8 @@ export default function EditarPerfilPage() {
         setErro(null)
         try {
             await api.put("/api/users/me", {
-                firstName: ok.form.nome.trim(),
-                lastName: ok.form.sobrenome.trim(),
+                // Nome só vai se mudou: salvar só a bio não pode ligar a trava de 60 dias
+                ...(nomeMudou ? { firstName: ok.form.nome.trim(), lastName: ok.form.sobrenome.trim() } : {}),
                 bio: ok.form.bio.trim(),
                 city: ok.form.cidade.trim(),
                 state: ok.form.uf,
