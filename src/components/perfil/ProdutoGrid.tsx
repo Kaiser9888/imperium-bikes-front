@@ -15,6 +15,9 @@ interface Props {
   dono?: boolean
 }
 
+/** Rótulo do anúncio fora do ar (antes aparecia "em_analise" cru). */
+const ROTULO_STATUS: Record<string, string> = { PAUSADO: "Pausado", VENDIDO: "Vendido", EM_ANALISE: "Em análise" }
+
 export function ProdutoGrid({ produtos, dono = false }: Props) {
   if (produtos.length === 0) {
     return (
@@ -48,10 +51,10 @@ export function ProdutoGrid({ produtos, dono = false }: Props) {
           >
             <div className="aspect-square bg-secondary">
               {capa ? (
-                <img src={capa} alt={p.title} className="h-full w-full object-cover" />
+                <img src={capa} alt={p.title} loading="lazy" className="h-full w-full object-cover" />
               ) : (
                 <div className="grid h-full place-items-center">
-                  <Package className="size-8 text-muted-foreground/40" />
+                  <Package className="size-8 text-muted-foreground/40" aria-hidden="true" />
                 </div>
               )}
             </div>
@@ -59,8 +62,8 @@ export function ProdutoGrid({ produtos, dono = false }: Props) {
               <p className="truncate text-sm font-medium text-foreground">{p.title}</p>
               <p className="mt-0.5 text-sm font-bold text-primary">{p.precoAPartirDe && <span className="mr-1 text-xs font-medium text-muted-foreground">a partir de</span>}{formatarPreco(p.price)}</p>
               {p.status && p.status !== "ATIVO" && (
-                <span className="mt-1 inline-block rounded-full bg-secondary px-2 py-0.5 text-[10px] uppercase text-muted-foreground">
-                  {p.status.toLowerCase()}
+                <span className="type-caption mt-1.5 inline-block rounded-full bg-secondary px-2 py-0.5 text-muted-foreground">
+                  {ROTULO_STATUS[p.status] ?? p.status}
                 </span>
               )}
             </div>

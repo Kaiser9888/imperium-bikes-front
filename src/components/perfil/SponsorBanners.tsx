@@ -27,48 +27,35 @@ export function SponsorBanners({ sponsors, gerenciarHref }: { sponsors: Sponsor[
             </Link>
         )
     }
-    // O primeiro é o patrocinador principal: banner largo; os outros viram logos numa faixa abaixo
-    const [principal, ...outros] = sponsors
+    // Uma faixa discreta de logos do mesmo tamanho: o banner largo repetia a capa e parecia anúncio
     return (
-        <section aria-labelledby="patrocinadores-title" className="mt-5">
+        <section aria-labelledby="patrocinadores-title" className="mt-6 border-t border-border pt-4">
             <div className="flex items-center gap-3">
-                <h2 id="patrocinadores-title" className="type-label text-foreground">
-                    Patrocinado por
+                <h2 id="patrocinadores-title" className="type-caption uppercase tracking-wider text-muted-foreground">
+                    Patrocínio
                 </h2>
                 {gerenciarHref && (
-                    <Link href={gerenciarHref} className="type-caption ml-auto text-primary hover:underline">
+                    <Link href={gerenciarHref} className="type-caption ml-auto inline-flex min-h-9 items-center text-primary hover:underline">
                         Gerenciar
                     </Link>
                 )}
             </div>
 
-            <SponsorLink sponsor={principal} className="mt-2 block max-w-xs">
-                {/* eslint-disable-next-line @next/next/no-img-element -- imagem enviada pelo usuário, domínio variável */}
-                <img
-                    src={sponsorImageUrl(principal.imageUrl)}
-                    alt={principal.name || "Patrocinador"}
-                    loading="lazy"
-                    className="h-20 w-full rounded-lg bg-background object-cover ring-1 ring-border transition-shadow hover:ring-primary/50"
-                />
-            </SponsorLink>
-
-            {outros.length > 0 && (
-                <ul className="-mx-1 mt-2 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none]">
-                    {outros.map((sponsor, index) => (
-                        <li key={`${sponsor.imageUrl}-${index}`} className="shrink-0">
-                            <SponsorLink sponsor={sponsor} className="block">
-                                {/* eslint-disable-next-line @next/next/no-img-element -- imagem enviada pelo usuário, domínio variável */}
-                                <img
-                                    src={sponsorImageUrl(sponsor.imageUrl)}
-                                    alt={sponsor.name || "Patrocinador"}
-                                    loading="lazy"
-                                    className="h-14 w-32 rounded-lg bg-background object-contain p-1.5 ring-1 ring-border transition-shadow hover:ring-primary/50"
-                                />
-                            </SponsorLink>
-                        </li>
-                    ))}
-                </ul>
-            )}
+            <ul className="-mx-1 mt-2 flex gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:none]">
+                {sponsors.map((sponsor, index) => (
+                    <li key={`${sponsor.imageUrl}-${index}`} className="shrink-0">
+                        <SponsorLink sponsor={sponsor} className="block rounded-lg focus-visible:outline-2 focus-visible:outline-ring">
+                            {/* eslint-disable-next-line @next/next/no-img-element -- imagem enviada pelo usuário, domínio variável */}
+                            <img
+                                src={sponsorImageUrl(sponsor.imageUrl)}
+                                alt={sponsor.name || "Patrocinador"}
+                                loading="lazy"
+                                className="h-12 w-28 rounded-lg bg-background object-cover ring-1 ring-border transition-shadow hover:ring-primary/50"
+                            />
+                        </SponsorLink>
+                    </li>
+                ))}
+            </ul>
         </section>
     )
 }

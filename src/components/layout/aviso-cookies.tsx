@@ -85,7 +85,7 @@ export function AvisoCookies() {
                     role="dialog"
                     aria-labelledby="cookies-titulo"
                     aria-describedby="cookies-texto"
-                    className="fixed inset-x-3 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-50 mx-auto flex max-w-lg items-center gap-3 rounded-xl border border-border bg-surface px-3 py-2 shadow-lg md:bottom-6"
+                    className="fixed inset-x-3 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-50 mx-auto flex max-w-lg items-center gap-3 rounded-xl border border-border bg-surface px-3 py-2 shadow-lg lg:bottom-6"
                 >
                     <p id="cookies-titulo" className="sr-only">
                         Cookies e privacidade

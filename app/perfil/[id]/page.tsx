@@ -4,8 +4,10 @@ import { useCallback, useEffect, useState } from "react"
 import { useParams, useRouter } from "next/navigation"
 import { UserRound } from "lucide-react"
 
+import Link from "next/link"
 import { AppShell } from "@/components/layout/app-shell"
 import { PerfilView, PerfilViewSkeleton, type PerfilResumo } from "@/components/perfil/PerfilView"
+import { Button } from "@/components/ui/button"
 import { EmptyState } from "@/components/ui/empty-state"
 import { ErrorState } from "@/components/ui/error-state"
 import api from "@/lib/api"
@@ -50,6 +52,7 @@ export default function PerfilPublicoPage() {
                     membroDesde: data.createdAt,
                     reputacao: data.reputationScore,
                     totalAvaliacoes: data.totalReviews,
+                    vendas: data.totalSales ?? null,
                     contaProtegida: Boolean(data.doisFatores),
                     capaUrl: data.capaUrl ?? null,
                     sponsors: data.sponsors ?? [],
@@ -86,7 +89,16 @@ export default function PerfilPublicoPage() {
                 {estado.status === "loading" && !idInvalido && <PerfilViewSkeleton />}
 
                 {(estado.status === "nao-encontrado" || idInvalido) && (
-                    <EmptyState icon={UserRound} title="Usuário não encontrado" description="O perfil pode ter sido removido." />
+                    <EmptyState
+                        icon={UserRound}
+                        title="Usuário não encontrado"
+                        description="O perfil pode ter sido removido."
+                        action={
+                            <Button asChild variant="outline">
+                                <Link href="/">Voltar ao início</Link>
+                            </Button>
+                        }
+                    />
                 )}
 
                 {estado.status === "error" && id && (

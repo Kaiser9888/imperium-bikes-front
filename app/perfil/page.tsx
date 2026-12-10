@@ -22,6 +22,7 @@ type Extras = {
     membroDesde?: string
     reputacao?: number
     totalAvaliacoes?: number
+    vendas?: number | null
     contaProtegida?: boolean
     capaUrl?: string | null
     sponsors: Sponsor[]
@@ -71,6 +72,7 @@ export default function PerfilPage() {
                     membroDesde: data.createdAt,
                     reputacao: data.reputationScore,
                     totalAvaliacoes: data.totalReviews,
+                    vendas: data.totalSales ?? null,
                     contaProtegida: Boolean(data.doisFatores),
                     capaUrl: data.capaUrl ?? null,
                     sponsors: data.sponsors ?? [],

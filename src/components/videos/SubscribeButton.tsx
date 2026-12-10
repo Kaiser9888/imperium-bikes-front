@@ -15,6 +15,8 @@ type Props = {
   userId?: string;
   /** "dark": sobre vídeo (Memento); "compact": só o ícone de +. */
   variant?: "default" | "dark" | "compact";
+  /** Ação principal da página (perfil): botão cheio e da altura dos outros botões. */
+  destaque?: boolean;
   /** Mostra "N seguidores" ao lado. */
   showCount?: boolean;
   className?: string;
@@ -29,7 +31,7 @@ export function formatInscritos(n: number): string {
 }
 
 /** Seguir o criador. Some no próprio canal. */
-export function SubscribeButton({ userId, variant = "default", showCount = false, className, onMudou }: Props) {
+export function SubscribeButton({ userId, variant = "default", destaque = false, showCount = false, className, onMudou }: Props) {
   const { isSignedIn } = useAuth();
   const router = useRouter();
   const { backendUserId } = useUserSync();
@@ -113,8 +115,13 @@ export function SubscribeButton({ userId, variant = "default", showCount = false
         aria-pressed={inscrito}
         className={cn(
           // Simples e sem cor: contorno, cantos retos (não a pílula branca de outras plataformas)
-          "type-label inline-flex h-9 cursor-pointer items-center gap-1.5 rounded-lg px-3.5 transition-colors disabled:opacity-60",
-          inscrito
+          // Destaque usa a mesma fonte dos outros botões da linha (Mensagem)
+          destaque ? "type-button" : "type-label",
+          "inline-flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-3.5 transition-colors disabled:opacity-60",
+          destaque && "h-10 w-full px-5",
+          destaque && !inscrito
+            ? "bg-foreground text-background hover:bg-foreground/85"
+            : inscrito
             ? variant === "dark"
               ? "bg-white/15 text-white hover:bg-white/25"
               : "bg-surface-muted text-foreground hover:bg-border"

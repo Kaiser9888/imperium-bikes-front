@@ -88,14 +88,14 @@ export function Seguidores({ userId, dono, ajuste = 0 }: { userId: string; dono:
 
     const numero = (lado: Lado, valor: number | null, um: string, varios: string) =>
         valor == null ? null : (
-            <button type="button" onClick={() => abrir(lado)} className="cursor-pointer rounded hover:text-foreground">
+            <button type="button" onClick={() => abrir(lado)} className="inline-flex min-h-9 cursor-pointer items-center gap-1 rounded hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring">
                 <b className="font-semibold tabular-nums text-foreground">{formatInscritos(valor)}</b> {valor === 1 ? um : varios}
             </button>
         )
 
     return (
         <>
-            <p className="type-body-small mt-3 flex flex-wrap items-center gap-x-3 text-muted-foreground">
+            <p className="type-body-small mt-1 flex flex-wrap items-center gap-x-3 text-muted-foreground">
                 {numero("seguidores", seguidores, "seguidor", "seguidores")}
                 {seguidores != null && totais.seguindo != null && <span aria-hidden="true">·</span>}
                 {numero("seguindo", totais.seguindo, "seguindo", "seguindo")}
