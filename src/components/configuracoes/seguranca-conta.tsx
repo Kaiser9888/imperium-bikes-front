@@ -34,14 +34,16 @@ export function SegurancaConta() {
         setCongelando(true)
         try {
             await api.post("/api/seguranca/congelar")
-            await desconectarStream().catch(() => {})
-            toast.success("Conta congelada. Para liberar, fale com o suporte pelo e-mail imperiumbikes@gmail.com.")
-            await signOut({ redirectUrl: "/" })
         } catch (cause) {
             toast.error(mensagemDaApi(cause, "Não foi possível congelar a conta."))
             setCongelando(false)
             setConfirmando(false)
+            return
         }
+        // Congelou: se a sessão já caiu, sair pode falhar, e isso não é erro de congelar
+        await desconectarStream().catch(() => {})
+        toast.success("Conta congelada. Para liberar, fale com o suporte pelo e-mail imperiumbikes@gmail.com.")
+        await signOut({ redirectUrl: "/" }).catch(() => window.location.assign("/"))
     }
 
     return (
@@ -62,10 +64,10 @@ export function SegurancaConta() {
                 </p>
                 <p className="type-body-small mt-1 text-muted-foreground">
                     {protegida
-                        ? "Além da senha, entrar pede um código do seu aplicativo autenticador ou SMS. Seu perfil mostra o selo Conta protegida."
-                        : "Ligue para pedir um código além da senha ao entrar. Quem tem ganha o selo Conta protegida no perfil, e compradores confiam mais."}
+                        ? "Entrar pede um código além da senha."
+                        : "Ligue para pedir um código além da senha ao entrar."}
                 </p>
-                <Button variant="outline" size="sm" className="mt-3" onClick={() => openUserProfile()}>
+                <Button variant="outline" className="mt-3" onClick={() => openUserProfile()}>
                     {protegida ? "Gerenciar segurança" : "Ligar verificação em duas etapas"}
                 </Button>
             </div>
@@ -77,10 +79,9 @@ export function SegurancaConta() {
                     Não fui eu
                 </p>
                 <p className="type-body-small mt-1 text-muted-foreground">
-                    Viu algo que você não fez (mensagem, anúncio, troca de e-mail)? Congele a conta: todos os aparelhos saem na hora e ninguém
-                    entra até o suporte confirmar que você é o dono. Seu dinheiro continua indo só para a sua conta de recebimentos.
+                    Todos os aparelhos saem na hora e ninguém entra até o suporte confirmar que a conta é sua.
                 </p>
-                <Button variant="outline" size="sm" className="mt-3 border-destructive/50 text-destructive" onClick={() => setConfirmando(true)}>
+                <Button variant="outline" className="mt-3 border-destructive/50 text-destructive" onClick={() => setConfirmando(true)}>
                     Congelar minha conta
                 </Button>
             </div>

@@ -25,19 +25,21 @@ export function ExcluirConta() {
         setExcluindo(true)
         try {
             await api.delete("/api/users/me", { data: { confirmacao } })
-            await desconectarStream().catch(() => {})
-            try {
-                localStorage.clear()
-                sessionStorage.clear()
-            } catch {
-                // armazenamento bloqueado: nada a limpar
-            }
-            toast.success("Sua conta foi excluída.")
-            await signOut({ redirectUrl: "/" })
         } catch (cause) {
             toast.error(mensagemDaApi(cause, "Não foi possível excluir a conta."))
             setExcluindo(false)
+            return
         }
+        // Já excluída: a sessão pode ter caído junto, então sair falhar não é erro
+        await desconectarStream().catch(() => {})
+        try {
+            localStorage.clear()
+            sessionStorage.clear()
+        } catch {
+            // armazenamento bloqueado: nada a limpar
+        }
+        toast.success("Sua conta foi excluída.")
+        await signOut({ redirectUrl: "/" }).catch(() => window.location.assign("/"))
     }
 
     return (

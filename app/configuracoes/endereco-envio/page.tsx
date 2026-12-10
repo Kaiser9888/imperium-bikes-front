@@ -11,6 +11,7 @@ import { ErrorState } from "@/components/ui/error-state"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Loader } from "@/components/ui/loader"
+import { EntrarPara } from "@/components/configuracoes/entrar-para"
 import api from "@/lib/api"
 import { mensagemDaApi } from "@/services/tournamentService"
 
@@ -126,7 +127,7 @@ export default function EnderecoEnvioPage() {
                 />
 
                 {(!isLoaded || (isSignedIn && !form && !falhou)) && <Loader className="py-16" />}
-                {isLoaded && !isSignedIn && <p className="type-body mt-8 text-muted-foreground">Entre para cadastrar seu endereço de envio.</p>}
+                {isLoaded && !isSignedIn && <EntrarPara texto="Entre para cadastrar seu endereço de envio." volta="/configuracoes/endereco-envio" />}
                 {falhou && <ErrorState onRetry={carregar} />}
 
                 {form && (

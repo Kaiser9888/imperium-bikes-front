@@ -12,6 +12,7 @@ import { ErrorState } from "@/components/ui/error-state"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Loader } from "@/components/ui/loader"
+import { EntrarPara } from "@/components/configuracoes/entrar-para"
 import api from "@/lib/api"
 
 const MAX_BANNERS = 6
@@ -105,11 +106,11 @@ export default function PatrocinadoresPage() {
                 <PageHeading
                     title="Patrocinadores"
                     description={`Até ${MAX_BANNERS} banners no seu perfil. PNG, JPG ou WEBP de até 2 MB.`}
-                    back={{ href: "/perfil", label: "Perfil" }}
+                    back={{ href: "/configuracoes", label: "Configurações" }}
                 />
 
                 {(!isLoaded || (isSignedIn && !sponsors && !falhou)) && <Loader className="py-16" />}
-                {isLoaded && !isSignedIn && <p className="type-body mt-8 text-muted-foreground">Entre para gerenciar seus patrocinadores.</p>}
+                {isLoaded && !isSignedIn && <EntrarPara texto="Entre para gerenciar seus patrocinadores." volta="/configuracoes/patrocinadores" />}
                 {falhou && <ErrorState onRetry={carregar} />}
 
                 {sponsors && (

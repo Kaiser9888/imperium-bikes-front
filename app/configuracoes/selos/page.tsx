@@ -14,6 +14,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Loader } from "@/components/ui/loader"
 import { StatusBadge } from "@/components/ui/status-badge"
+import { EntrarPara } from "@/components/configuracoes/entrar-para"
 import api from "@/lib/api"
 import { cn } from "@/lib/utils"
 
@@ -73,7 +74,7 @@ export default function SelosPage() {
                 </p>
 
                 {(!isLoaded || (isSignedIn && !dados && !falhou)) && <Loader className="py-16" />}
-                {isLoaded && !isSignedIn && <p className="type-body mt-8 text-muted-foreground">Entre para ver seus selos.</p>}
+                {isLoaded && !isSignedIn && <EntrarPara texto="Entre para ver seus selos." volta="/configuracoes/selos" />}
                 {falhou && <ErrorState onRetry={carregar} />}
 
                 {dados && (
@@ -84,7 +85,7 @@ export default function SelosPage() {
                             titulo="Criador verificado"
                             explica="Para atletas e criadores de conteúdo com público em outra rede."
                             requisitos={[
-                                `Pelo menos ${dados.seguidoresMeta.toLocaleString("pt-BR")} seguidores no Instagram, TikTok, YouTube ou outra rede`,
+                                `Pelo menos ${dados.seguidoresMeta.toLocaleString("pt-BR")} seguidores numa rede social`,
                                 "Perfil que mostre que é você (a equipe confere)",
                             ]}
                             ativo={dados.criadorVerificado}
@@ -96,7 +97,7 @@ export default function SelosPage() {
                             tipo="loja"
                             titulo="Loja verificada"
                             explica="Para bicicletarias, lojas e marcas. Aparece com o selo azul e o nome da empresa."
-                            requisitos={["CNPJ ativo na Receita Federal", "Instagram ou site oficial da empresa"]}
+                            requisitos={["CNPJ ativo na Receita Federal", "Rede social ou site oficial da empresa"]}
                             ativo={dados.lojaVerificada}
                             nomeAtivo={dados.lojaNome}
                             pedido={dados.loja}
@@ -153,7 +154,7 @@ function Vendedor({ dados }: { dados: Minhas }) {
         {
             estado: v.identidade ? "ok" : "falta",
             titulo: "Identidade confirmada",
-            detalhe: v.identidade ? "Conferida pela Stripe." : "Ative os recebimentos na Carteira: a Stripe confere seu documento.",
+            detalhe: v.identidade ? "Conferida pela processadora de pagamentos." : "Ative os recebimentos na Carteira para conferir seu documento.",
         },
         {
             estado: v.vendas >= dados.vendasMeta ? "ok" : "falta",
@@ -235,7 +236,7 @@ function Vendedor({ dados }: { dados: Minhas }) {
             </ul>
 
             {!v.identidade && (
-                <Button asChild size="sm" variant="outline" className="mt-5">
+                <Button asChild variant="outline" className="mt-5">
                     <Link href="/carteira">Ativar recebimentos</Link>
                 </Button>
             )}
@@ -296,7 +297,7 @@ function PedidoSelo({
     const status = ativo ? ROTULO_STATUS.APROVADA : pedido ? ROTULO_STATUS[pedido.status] : null
     const pode = !ativo && !emAnalise
     const valido = link.trim().length > 4 && (tipo === "criador" ? Number(seguidores) > 0 : cnpj.replace(/\D/g, "").length === 14)
-    const onde = tipo === "criador" ? "na bio do seu perfil" : "na bio do Instagram da loja ou numa página do site"
+    const onde = tipo === "criador" ? "na bio do seu perfil" : "na bio da rede social da loja ou numa página do site"
 
     async function enviar(event: React.FormEvent) {
         event.preventDefault()
@@ -389,7 +390,7 @@ function PedidoSelo({
                                             </div>
                                         )}
                                         <div className="flex flex-col gap-2">
-                                            <Label htmlFor={`selo-link-${tipo}`}>{tipo === "criador" ? "Link do perfil" : "Instagram ou site da loja"}</Label>
+                                            <Label htmlFor={`selo-link-${tipo}`}>{tipo === "criador" ? "Link do perfil" : "Rede social ou site da loja"}</Label>
                                             <Input
                                                 id={`selo-link-${tipo}`}
                                                 inputMode="url"

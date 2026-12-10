@@ -8,8 +8,20 @@ import { toast } from "sonner"
 
 import { AppShell } from "@/components/layout/app-shell"
 import { PageHeading } from "@/components/layout/page-heading"
+import {
+    AlertDialog,
+    AlertDialogAction,
+    AlertDialogCancel,
+    AlertDialogContent,
+    AlertDialogDescription,
+    AlertDialogFooter,
+    AlertDialogHeader,
+    AlertDialogTitle,
+} from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
+import { ErrorState } from "@/components/ui/error-state"
 import { Loader } from "@/components/ui/loader"
+import { EntrarPara } from "@/components/configuracoes/entrar-para"
 import api from "@/lib/api"
 import { cartasApi, urlDaImagem } from "@/lib/cartas"
 import { mensagemDaApi } from "@/services/tournamentService"
@@ -71,18 +83,22 @@ export default function AssinaturaPage() {
     const [sensibilidade, setSensibilidade] = useState(0.28)
     const [desenhou, setDesenhou] = useState(false)
     const [salvando, setSalvando] = useState(false)
+    const [falhou, setFalhou] = useState(false)
+    const [confirmando, setConfirmando] = useState(false)
     const telaPapel = useRef<HTMLCanvasElement>(null)
     const telaDedo = useRef<HTMLCanvasElement>(null)
     const ultimo = useRef<{ x: number; y: number } | null>(null)
     const arquivo = useRef<HTMLInputElement>(null)
 
     const carregar = useCallback(async () => {
+        setFalhou(false)
         try {
             // assinaturaUrl só vem no /me (o perfil público nunca traz): antes a tela nunca via a cadastrada
             const { data } = await api.get("/api/users/me")
             setAtual(data.assinaturaUrl ?? null)
         } catch {
-            setAtual(null)
+            // Mostrar o formulário aqui fazia a pessoa assinar e ouvir "já cadastrada" ao salvar
+            setFalhou(true)
         }
     }, [])
     useEffect(() => {
@@ -97,7 +113,10 @@ export default function AssinaturaPage() {
     function escolherFoto(f: File | undefined) {
         if (!f) return
         const img = new Image()
-        img.onload = () => setFoto(img)
+        img.onload = () => {
+            URL.revokeObjectURL(img.src) // a foto já está na memória; o link solto prendia o arquivo
+            setFoto(img)
+        }
         img.src = URL.createObjectURL(f)
     }
 
@@ -132,6 +151,7 @@ export default function AssinaturaPage() {
     }
 
     async function salvar() {
+        setConfirmando(false)
         const tela = modo === "papel" ? telaPapel.current : telaDedo.current
         if (!tela) return
         setSalvando(true)
@@ -159,8 +179,10 @@ export default function AssinaturaPage() {
                     back={{ href: "/configuracoes", label: "Configurações" }}
                 />
 
-                {(!isLoaded || (isSignedIn && atual === undefined)) && <Loader className="py-16" />}
-                {isLoaded && !isSignedIn && <p className="type-body mt-8 text-muted-foreground">Entre para cadastrar sua assinatura.</p>}
+                {(!isLoaded || (isSignedIn && atual === undefined && !falhou)) && <Loader className="py-16" />}
+                {isLoaded && !isSignedIn && <EntrarPara texto="Entre para cadastrar sua assinatura." volta="/configuracoes/assinatura" />}
+
+                {falhou && <ErrorState onRetry={carregar} />}
 
                 {atual && (
                     <div className="mt-8 rounded-2xl border border-border bg-[#f4f3f0] p-6 text-center">
@@ -179,7 +201,7 @@ export default function AssinaturaPage() {
                 {atual === null && isSignedIn && (
                     <div className="mt-8 flex flex-col gap-6">
                         <div className="grid grid-cols-2 gap-2" role="tablist" aria-label="Como assinar">
-                            {([["papel", "No papel (recomendado)", Camera], ["dedo", "Com o dedo", PenLine]] as const).map(([id, rotulo, Icone]) => (
+                            {([["papel", "No papel", Camera], ["dedo", "Com o dedo", PenLine]] as const).map(([id, rotulo, Icone]) => (
                                 <button
                                     key={id}
                                     type="button"
@@ -230,19 +252,29 @@ export default function AssinaturaPage() {
                                     className="aspect-[5/2] w-full touch-none rounded-2xl border border-border bg-[#f4f3f0]"
                                     aria-label="Quadro para assinar"
                                 />
-                                <Button variant="ghost" size="sm" onClick={limpar} className="self-start">
+                                <Button variant="ghost" onClick={limpar} className="self-start">
                                     <Eraser aria-hidden="true" />
                                     Apagar e assinar de novo
                                 </Button>
                             </div>
                         )}
 
-                        <p className="type-caption rounded-xl bg-surface-muted px-3.5 py-3 text-muted-foreground">
-                            A assinatura é cadastrada uma vez só. Depois, trocar só pelo suporte, para ninguém mexer na assinatura das suas cartas.
-                        </p>
-                        <Button size="lg" onClick={salvar} loading={salvando} disabled={!pronto}>
+                        <Button size="lg" onClick={() => setConfirmando(true)} loading={salvando} disabled={!pronto}>
                             Cadastrar assinatura
                         </Button>
+
+                        <AlertDialog open={confirmando} onOpenChange={setConfirmando}>
+                            <AlertDialogContent>
+                                <AlertDialogHeader>
+                                    <AlertDialogTitle>Cadastrar esta assinatura?</AlertDialogTitle>
+                                    <AlertDialogDescription>Depois, trocar só pelo suporte.</AlertDialogDescription>
+                                </AlertDialogHeader>
+                                <AlertDialogFooter>
+                                    <AlertDialogCancel>Voltar</AlertDialogCancel>
+                                    <AlertDialogAction onClick={() => void salvar()}>Cadastrar</AlertDialogAction>
+                                </AlertDialogFooter>
+                            </AlertDialogContent>
+                        </AlertDialog>
                     </div>
                 )}
             </main>
