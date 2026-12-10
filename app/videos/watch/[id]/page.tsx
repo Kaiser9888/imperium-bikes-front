@@ -1,7 +1,7 @@
 // app/videos/watch/[id]/page.tsx
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { useAuth } from "@clerk/nextjs";
@@ -22,6 +22,7 @@ import { VideoDescription } from "@/components/videos/VideoDescription";
 import { SubscribeButton } from "@/components/videos/SubscribeButton";
 import { BotaoBaixar } from "@/components/videos/BaixarVideo";
 import { Loader } from "@/components/ui/loader";
+import { useUserSync } from "@/lib/UserSyncContext";
 
 interface Reaction {
     liked: boolean;
@@ -54,6 +55,8 @@ const dataCompleta = (iso: string) => new Date(iso).toLocaleDateString("pt-BR", 
 export default function WatchPage() {
     const { id } = useParams<{ id: string }>();
     const { getToken, isLoaded, isSignedIn } = useAuth();
+    const { backendUserId } = useUserSync();
+    const reagindo = useRef(false);
 
     const [loaded, setLoaded] = useState<Loaded | null>(null);
     const [related, setRelated] = useState<VideoItem[]>([]);
@@ -96,12 +99,21 @@ export default function WatchPage() {
     const waiting = video?.status === "PROCESSING" || (video?.isLive && !video.isLiveNow && video.status === "READY");
     useEffect(() => {
         if (!waiting) return;
-        const timer = setInterval(async () => {
+        // Uma consulta por vez (servidor lento não empilha chamadas) e nada grava depois de sair do vídeo
+        let ativo = true;
+        let timer: ReturnType<typeof setTimeout>;
+        const consultar = async () => {
             const token = await getToken().catch(() => null);
             const data = await fetchVideo(id, token);
+            if (!ativo) return;
             if (data) setLoaded({ id, video: data });
-        }, 5000);
-        return () => clearInterval(timer);
+            timer = setTimeout(consultar, 5000);
+        };
+        timer = setTimeout(consultar, 5000);
+        return () => {
+            ativo = false;
+            clearTimeout(timer);
+        };
     }, [id, waiting, getToken]);
 
     const aoContarComentarios = useCallback((total: number) => setTotalComentarios(total), []);
@@ -112,6 +124,9 @@ export default function WatchPage() {
             toast("Entre para reagir aos vídeos");
             return;
         }
+        // Dois toques rápidos mandavam dois pedidos e o total ficava errado
+        if (reagindo.current) return;
+        reagindo.current = true;
         const previous = reaction;
         const isLike = kind === "like";
         const wasOn = isLike ? previous.liked : previous.disliked;
@@ -126,8 +141,15 @@ export default function WatchPage() {
             dislikesCount: previous.dislikesCount + (isLike ? (otherOn ? -1 : 0) : wasOn ? -1 : 1),
         });
 
-        const token = await getToken();
-        const result = token ? await (isLike ? likeVideo : dislikeVideo)(video.id, token) : null;
+        let result: Awaited<ReturnType<typeof likeVideo>> = null;
+        try {
+            const token = await getToken();
+            result = token ? await (isLike ? likeVideo : dislikeVideo)(video.id, token) : null;
+        } catch {
+            result = null;
+        } finally {
+            reagindo.current = false;
+        }
         if (!result) {
             setReaction(previous);
             toast.error("Não foi possível registrar sua reação.");
@@ -177,6 +199,7 @@ export default function WatchPage() {
     }
 
     const liveWaiting = video.isLive && !video.isLiveNow;
+    const souDono = !!backendUserId && backendUserId === video.userId;
     const temDescricao = Boolean(video.description?.trim()) || (video.hashtags?.length ?? 0) > 0;
 
     const actions = (
@@ -207,7 +230,9 @@ export default function WatchPage() {
                                       ? "Processando o vídeo. Ele aparece aqui assim que ficar pronto."
                                       : liveWaiting
                                         ? "A transmissão ainda não começou. Esta página atualiza sozinha quando entrar no ar."
-                                        : "Não foi possível processar este vídeo. Envie o arquivo novamente."}
+                                        : souDono
+                                          ? "Não foi possível processar este vídeo. Envie o arquivo novamente."
+                                          : "Este vídeo não está disponível."}
                               </p>
                           </div>
                       ) : video.platform === "YOUTUBE" && video.videoUrl ? (
@@ -270,7 +295,7 @@ export default function WatchPage() {
                           {actions}
                       </div>
 
-                      {liveWaiting && (
+                      {liveWaiting && souDono && (
                         <p className="type-body-small mt-4 rounded-xl border border-border bg-surface px-4 py-3 text-muted-foreground">
                             É sua live? Os dados para o OBS estão em{" "}
                             <Link href={`/videos/live?id=${video.id}`} className="font-medium text-primary hover:underline">

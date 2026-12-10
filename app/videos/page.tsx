@@ -4,7 +4,7 @@ import { Button } from "@/components/ui/button"
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useVideoFeed } from "@/hooks/useVideoFeed";
-import { fetchLiveVideos, fetchVideoPage } from "@/lib/videos/api";
+import { fetchLiveVideos, fetchVideoPage, PAGE_SIZE } from "@/lib/videos/api";
 import type { FeedOrder, VideoItem } from "@/lib/videos/types";
 import { timeAgo, visualizacoes } from "@/lib/videos/format";
 import { AO_VIVO, CategoryFilter, PADRAO } from "@/components/videos/CategoryFilter";
@@ -73,7 +73,11 @@ export default function VideosPage() {
   const comDestaque = vitrine && featured !== null && !loading && videos.length >= MIN_PARA_DESTAQUE;
   const visible = useMemo(() => {
     const lista = comDestaque ? videos.filter((v) => v.id !== featured!.id) : videos;
-    return vitrine ? ordenarPorGosto(lista, gosto) : lista;
+    if (!vitrine) return lista;
+    // Ordena cada página por si: "Ver mais" só acrescenta embaixo, sem os cards de cima pularem de lugar
+    const ordenada: VideoItem[] = [];
+    for (let i = 0; i < lista.length; i += PAGE_SIZE) ordenada.push(...ordenarPorGosto(lista.slice(i, i + PAGE_SIZE), gosto));
+    return ordenada;
   }, [videos, comDestaque, featured, vitrine, gosto]);
 
   return (

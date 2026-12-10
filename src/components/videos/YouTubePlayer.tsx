@@ -1,11 +1,14 @@
 /** Player do YouTube embutido (lives e vídeos do YouTube). `embedUrl` vem pronto do backend. */
 export function YouTubePlayer({ embedUrl, title, autoplay = false }: { embedUrl: string; title: string; autoplay?: boolean }) {
   // Autoplay só funciona mudo no celular; a pessoa liga o som no player
-  const params = new URLSearchParams({ rel: "0", playsinline: "1", ...(autoplay ? { autoplay: "1", mute: "1" } : {}) });
+  // Junta com o que o link já tiver ("?si=..."): concatenar outro "?" quebrava o endereço
+  const url = new URL(embedUrl);
+  const extras: Record<string, string> = { rel: "0", playsinline: "1", ...(autoplay ? { autoplay: "1", mute: "1" } : {}) };
+  for (const [k, v] of Object.entries(extras)) url.searchParams.set(k, v);
   return (
     <div className="aspect-video w-full bg-black">
       <iframe
-        src={`${embedUrl}?${params}`}
+        src={url.toString()}
         title={title}
         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
         allowFullScreen

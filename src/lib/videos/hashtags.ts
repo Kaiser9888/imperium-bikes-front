@@ -10,5 +10,12 @@ export function extractHashtags(text?: string): string[] {
 
 /** Normaliza uma hashtag vinda da URL (decode + remove "#" + minúsculo). */
 export function normalizeHashtag(raw: string): string {
-  return decodeURIComponent(raw).replace(/^#/, "").toLowerCase();
+  // "/videos/hashtag/100%" derrubava a página (decode inválido) e o "%" ia para a API, que recusava
+  let texto = raw;
+  try {
+    texto = decodeURIComponent(raw);
+  } catch {
+    // fica o texto cru
+  }
+  return texto.replace(/[^\p{L}0-9_]/gu, "").toLowerCase();
 }

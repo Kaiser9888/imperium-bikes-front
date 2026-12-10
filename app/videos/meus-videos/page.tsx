@@ -181,7 +181,8 @@ function Central() {
     setLoadingMore(true);
     try {
       const data = await load(page + 1);
-      setVideos((prev) => [...(prev ?? []), ...data.content]);
+      // Vídeo novo no meio empurra a página: o que já está na tela não repete
+      setVideos((prev) => [...(prev ?? []), ...data.content.filter((v) => !(prev ?? []).some((x) => x.id === v.id))]);
       setPage((p) => p + 1);
       setHasMore(!data.last);
     } catch {

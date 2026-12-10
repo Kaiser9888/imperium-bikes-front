@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { useAuth, useUser } from "@clerk/nextjs";
 import { AlertCircle, Heart, Loader2, MessageCircle, SendHorizontal, Trash2 } from "lucide-react";
 
@@ -67,6 +68,8 @@ export function VideoComments(props: VideoCommentsProps) {
 function ListaDeComentarios({ videoId, initialCount, onCountChange, creatorId, layout = "page" }: VideoCommentsProps) {
     const { getToken, isSignedIn, userId } = useAuth();
     const { backendUserId } = useUserSync();
+    const pathname = usePathname();
+    const [tentativa, setTentativa] = useState(0);
     const { user } = useUser();
 
     const [comments, setComments] = useState<Comment[]>([]);
@@ -115,7 +118,7 @@ function ListaDeComentarios({ videoId, initialCount, onCountChange, creatorId, l
 
         void loadComments();
         return () => controller.abort();
-    }, [videoId, isSignedIn, getToken]);
+    }, [videoId, isSignedIn, getToken, tentativa]);
 
     // O que a pessoa já curtiu neste vídeo (para o coração vir preenchido)
     useEffect(() => {
@@ -319,11 +322,11 @@ function ListaDeComentarios({ videoId, initialCount, onCountChange, creatorId, l
                     />
                 ) : (
                     <Link
-                        href="/sign-in"
+                        href={`/sign-in?redirect_url=${encodeURIComponent(pathname || `/videos/watch/${videoId}`)}`}
                         className="type-body-small flex items-center gap-3 rounded-xl border border-dashed border-border px-4 py-3 text-muted-foreground transition-colors hover:border-primary/40 hover:text-foreground"
                     >
                         <MessageCircle className="size-5" aria-hidden="true" />
-                        Entre para comentar e conversar com o criador.
+                        Entre para comentar
                     </Link>
                 )}
                 {error && (
@@ -349,10 +352,19 @@ function ListaDeComentarios({ videoId, initialCount, onCountChange, creatorId, l
                         ))}
                     </div>
                 ) : loadError ? (
-                    <p className="type-body-small flex items-center gap-2 text-destructive">
-                        <AlertCircle className="size-4" aria-hidden="true" />
-                        Não foi possível carregar os comentários.
-                    </p>
+                    <div className="flex flex-wrap items-center gap-3">
+                        <p className="type-body-small flex items-center gap-2 text-destructive">
+                            <AlertCircle className="size-4" aria-hidden="true" />
+                            Não foi possível carregar os comentários.
+                        </p>
+                        <button
+                            type="button"
+                            onClick={() => setTentativa((n) => n + 1)}
+                            className="type-label inline-flex h-10 items-center rounded-lg border border-border px-4 transition-colors hover:bg-accent"
+                        >
+                            Tentar de novo
+                        </button>
+                    </div>
                 ) : comments.length === 0 ? (
                     <div className="flex flex-col items-center py-8 text-center">
                         <MessageCircle className="size-10 text-muted-foreground/30" aria-hidden="true" />

@@ -32,7 +32,9 @@ export default function HashtagPage() {
 
   useEffect(() => {
     let cancelled = false;
-    fetchVideosByHashtag(tag, 0)
+    // Hashtag só de símbolos ("#%"): não existe, nem pergunta ao servidor
+    const busca = tag ? fetchVideosByHashtag(tag, 0) : Promise.resolve({ content: [], last: true });
+    busca
       .then((data) => !cancelled && setState({ tag, videos: data.content, page: 0, hasMore: !data.last, error: false }))
       .catch(() => !cancelled && setState({ tag, videos: [], page: 0, hasMore: false, error: true }));
     return () => {
@@ -50,7 +52,13 @@ export default function HashtagPage() {
       const data = await fetchVideosByHashtag(tag, next);
       setState((s) =>
         s && s.tag === tag
-          ? { ...s, videos: [...s.videos, ...data.content], page: next, hasMore: !data.last }
+          ? {
+              ...s,
+              // Vídeo novo publicado no meio empurra a página: o que já está na tela não repete
+              videos: [...s.videos, ...data.content.filter((v) => !s.videos.some((x) => x.id === v.id))],
+              page: next,
+              hasMore: !data.last,
+            }
           : s
       );
     } catch {

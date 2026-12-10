@@ -27,6 +27,7 @@ export default function SeguindoPage() {
     const { isLoaded, isSignedIn } = useAuth();
     const [itens, setItens] = useState<VideoNovo[] | null>(null);
     const [falhou, setFalhou] = useState(false);
+    const [tentativa, setTentativa] = useState(0);
 
     useEffect(() => {
         if (!isSignedIn) return;
@@ -37,7 +38,7 @@ export default function SeguindoPage() {
                 void api.post("/api/notifications/videos/read-all").catch(() => {});
             })
             .catch(() => setFalhou(true));
-    }, [isSignedIn]);
+    }, [isSignedIn, tentativa]);
 
     if (!isLoaded) return <Loader />;
     if (!isSignedIn) {
@@ -51,7 +52,24 @@ export default function SeguindoPage() {
             />
         );
     }
-    if (falhou) return <p role="alert" className="type-body-small px-4 py-10 text-center text-destructive">Não foi possível carregar. Tente de novo.</p>;
+    if (falhou) {
+        return (
+            <div className="flex flex-col items-center gap-4 px-4 py-10 text-center">
+                <p role="alert" className="type-body-small text-destructive">Não foi possível carregar.</p>
+                <button
+                    type="button"
+                    onClick={() => {
+                        setFalhou(false);
+                        setItens(null);
+                        setTentativa((n) => n + 1);
+                    }}
+                    className="type-label inline-flex h-10 items-center rounded-lg border border-border px-5 transition-colors hover:bg-accent"
+                >
+                    Tentar de novo
+                </button>
+            </div>
+        );
+    }
     if (itens === null) return <Loader />;
     if (itens.length === 0) {
         return (
