@@ -51,11 +51,12 @@ api.interceptors.response.use(
               // sem token novo: segue com o erro original
           }
       }
-      console.error('❌ Erro na requisição:', {
-          url: error.config?.url,
-          status: error.response?.status,
-          message: error.message,
-      });
+      // 4xx é resposta esperada (perfil que não existe, validação) e cada tela já trata: só
+      // falha do servidor (5xx) ou sem resposta (rede, servidor acordando) vai para o console
+      const status = error.response?.status;
+      if (!status || status >= 500) {
+          console.error('Erro na requisição:', { url: error.config?.url, status, message: error.message });
+      }
       return Promise.reject(error);
   }
 );
