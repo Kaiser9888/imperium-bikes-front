@@ -35,6 +35,7 @@ import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet"
 import { ANUNCIOS_ABERTOS } from "@/lib/anuncios"
 import { isRouteActive } from "@/lib/navigation"
+import { useFavoritos } from "@/lib/use-favoritos"
 import { useIsAdmin } from "@/lib/use-is-admin"
 import { cn } from "@/lib/utils"
 
@@ -105,6 +106,7 @@ export function MenuDrawer({ open, onOpenChange }: MenuDrawerProps) {
     const close = () => onOpenChange(false)
     const contadores = useContadores()
     const naoLidas: Record<string, number> = { "/chat": contadores.mensagens, "/notificacoes": contadores.notificacoes }
+    const totalFavoritos = useFavoritos().length
 
     const secoes = (isAdmin ? [...menuSections, secaoAdmin] : menuSections)
         .map((section) => ({ ...section, items: section.items.filter((item) => isSignedIn || !item.conta) }))
@@ -161,6 +163,12 @@ export function MenuDrawer({ open, onOpenChange }: MenuDrawerProps) {
                                                     <span className="type-caption ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-accent px-1.5 font-bold text-accent-foreground">
                                                         {rotuloContador(n)}
                                                         <span className="sr-only"> não lidas</span>
+                                                    </span>
+                                                )}
+                                                {href === "/favoritos" && totalFavoritos > 0 && (
+                                                    <span className="type-caption ml-auto tabular-nums text-muted-foreground">
+                                                        {totalFavoritos}
+                                                        <span className="sr-only"> salvos</span>
                                                     </span>
                                                 )}
                                             </Link>

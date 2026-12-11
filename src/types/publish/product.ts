@@ -95,6 +95,8 @@ export interface ProductResponse {
     originalPrice?: number
     condition: ProductCondition
     status: ProductStatus
+    /** Quantas pessoas guardaram nos favoritos. */
+    favoriteCount?: number
     brand: string
     model: string
     year?: number

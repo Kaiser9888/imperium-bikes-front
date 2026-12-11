@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from "react"
 import Link from "next/link"
 import { productService } from "@/services/publish/product.service"
 import type { ProductResponse } from "@/types/publish/product"
+import { BotaoFavorito, favoritoDoCartao } from "@/components/marketplace/BotaoFavorito"
 import { ProductImage } from "@/components/marketplace/ProductImage"
 import { formatarPreco } from "@/lib/format"
 import { Loader } from "@/components/ui/loader"
@@ -81,10 +82,13 @@ export function ProductsCatalog({ category, sport, modality, condition, minPrice
   return <>
     <div className="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4">
       {filteredByOptions.map((product) => (
-        <Link key={product.id} href={`/produtos/${product.id}`} className="overflow-hidden rounded-xl border border-border bg-card transition hover:border-primary/40 hover:shadow-md">
+        <div key={product.id} className="relative">
+        <Link href={`/produtos/${product.id}`} className="block overflow-hidden rounded-xl border border-border bg-card transition hover:border-primary/40 hover:shadow-md">
           <div className="aspect-square bg-secondary"><ProductImage src={product.images?.find((image) => image.isMain)?.url ?? product.images?.[0]?.url} alt={product.title} className="size-full object-cover" /></div>
           <div className="p-3"><p className="line-clamp-2 min-h-10 text-sm font-semibold">{product.title}</p><p className="mt-2 font-heading text-base font-bold text-primary">{product.precoAPartirDe && <span className="mr-1 text-xs font-medium text-muted-foreground">a partir de</span>}{formatarPreco(product.price)}</p><p className="mt-1 truncate text-xs text-muted-foreground">{product.city}{product.state ? `, ${product.state}` : ""}</p></div>
         </Link>
+        <BotaoFavorito produto={favoritoDoCartao({ id: product.id, title: product.title, price: product.price, capa: product.images?.find((image) => image.isMain)?.url ?? product.images?.[0]?.url, city: product.city, state: product.state })} />
+        </div>
       ))}
     </div>
     {page + 1 < totalPages && <div className="mt-8 text-center"><Button disabled={loadingMore} onClick={() => void load(page + 1, true)} variant="outline">{loadingMore ? "Carregando..." : "Carregar mais"}</Button></div>}

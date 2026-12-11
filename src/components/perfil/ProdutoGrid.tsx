@@ -3,6 +3,7 @@
 
 import Link from "next/link"
 import { Package, Plus } from "lucide-react"
+import { BotaoFavorito, favoritoDoCartao } from "@/components/marketplace/BotaoFavorito"
 import {
   capaDoProduto,
   formatarPreco,
@@ -44,10 +45,10 @@ export function ProdutoGrid({ produtos, dono = false }: Props) {
       {produtos.map((p) => {
         const capa = capaDoProduto(p)
         return (
+          <div key={p.id} className="relative">
           <Link
-            key={p.id}
             href={`/produtos/${p.id}`}
-            className="group overflow-hidden rounded-xl border border-border bg-card transition-colors hover:border-primary/40"
+            className="group block overflow-hidden rounded-xl border border-border bg-card transition-colors hover:border-primary/40"
           >
             <div className="aspect-square bg-secondary">
               {capa ? (
@@ -68,6 +69,11 @@ export function ProdutoGrid({ produtos, dono = false }: Props) {
               )}
             </div>
           </Link>
+          {/* Coração só no perfil dos outros e em anúncio à venda */}
+          {!dono && (!p.status || p.status === "ATIVO") && (
+            <BotaoFavorito produto={favoritoDoCartao({ id: String(p.id), title: p.title, price: p.price ?? 0, capa })} />
+          )}
+          </div>
         )
       })}
     </div>

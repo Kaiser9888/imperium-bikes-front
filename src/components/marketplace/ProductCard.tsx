@@ -1,11 +1,9 @@
 "use client"
 
 import Link from "next/link"
-import { Heart } from "lucide-react"
-
+import { BotaoFavorito, favoritoDoCartao } from "@/components/marketplace/BotaoFavorito"
 import { ProductImage } from "@/components/marketplace/ProductImage"
 import { Price } from "@/components/ui/price"
-import { cn } from "@/lib/utils"
 import { PRODUCT_CONDITIONS } from "@/types/publish/product"
 
 export type ProductCardProps = {
@@ -22,12 +20,14 @@ export type ProductCardProps = {
     condicao?: string | null
     /** Cidade e UF: em bike usada, quem compra quer saber se dá para buscar. */
     local?: string | null
-    favorite?: boolean
-    onToggleFavorite?: () => void
+    /** Esconde o coração (ex.: anúncios do próprio vendedor). */
+    semFavorito?: boolean
 }
 
-export function ProductCard({ id, title, price, oldPrice, aPartirDe, category, image, condicao, local, favorite = false, onToggleFavorite }: ProductCardProps) {
+export function ProductCard({ id, title, price, oldPrice, aPartirDe, category, image, condicao, local, semFavorito = false }: ProductCardProps) {
     const detalhes = [PRODUCT_CONDITIONS.find((c) => c.value === condicao)?.label, local].filter(Boolean).join(" · ")
+    const [city, state] = (local ?? "").split(",").map((parte) => parte.trim())
+
     return (
         <article className="group relative flex flex-col gap-3">
             <Link href={`/produtos/${id}`} className="flex flex-col gap-3 rounded-xl">
@@ -48,17 +48,7 @@ export function ProductCard({ id, title, price, oldPrice, aPartirDe, category, i
                 </div>
             </Link>
 
-            {onToggleFavorite && (
-                <button
-                    type="button"
-                    onClick={onToggleFavorite}
-                    aria-label={favorite ? `Remover ${title} dos favoritos` : `Adicionar ${title} aos favoritos`}
-                    aria-pressed={favorite}
-                    className="absolute right-2 top-2 flex size-10 cursor-pointer items-center justify-center rounded-full bg-surface/90 text-foreground shadow-sm backdrop-blur transition-transform hover:scale-105 active:scale-95"
-                >
-                    <Heart className={cn("size-[18px]", favorite && "fill-accent text-accent")} aria-hidden="true" />
-                </button>
-            )}
+            {!semFavorito && <BotaoFavorito produto={favoritoDoCartao({ id, title, price, capa: image, city, state })} />}
         </article>
     )
 }

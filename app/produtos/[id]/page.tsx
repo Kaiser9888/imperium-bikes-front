@@ -35,7 +35,8 @@ import { Input } from "@/components/ui/input"
 import { StatusBadge } from "@/components/ui/status-badge"
 import { addToCart } from "@/lib/cart"
 import { esportes, modalidades } from "@/lib/esportes"
-import { isFavoriteProduct, toggleFavorite } from "@/lib/favorites"
+import { toggleFavorite } from "@/lib/favorites"
+import { useFavoritos } from "@/lib/use-favoritos"
 import { lerFicha } from "@/lib/publicar/perguntas"
 import { iniciarConversa } from "@/lib/stream"
 import { protecaoCentavos } from "@/lib/taxas"
@@ -96,7 +97,9 @@ function ProdutoPage() {
   const [erro, setErro] = useState<string | null>(null)
   const [activeImage, setActiveImage] = useState(0)
   const [telaCheia, setTelaCheia] = useState(false)
-  const [favorite, setFavorite] = useState(false)
+  // Coração segue o que está salvo de verdade (recusa da conta, outra aba, sincronização)
+  const favoritos = useFavoritos()
+  const favorite = Boolean(produto && favoritos.some((item) => item.id === produto.id))
 
   const [zip, setZip] = useState("")
   const [shipping, setShipping] = useState<ShippingQuote[]>([])
@@ -116,7 +119,6 @@ function ProdutoPage() {
         setErro(null)
         const data = await productService.getById(id)
         setProduto(data)
-        setFavorite(isFavoriteProduct(data.id))
       } catch (error) {
         console.error("Erro ao carregar produto:", error)
         setErro("Não foi possível carregar este anúncio.")
@@ -386,21 +388,30 @@ function ProdutoPage() {
                   )}
                   <h1 className="type-h1 mt-1.5 break-words text-foreground">{titulo}</h1>
                 </div>
-                <Button
-                  onClick={() => setFavorite(toggleFavorite(p))}
-                  variant="outline"
-                  size="icon"
-                  className="shrink-0 rounded-full"
-                  aria-pressed={favorite}
-                  aria-label={favorite ? "Remover dos favoritos" : "Adicionar aos favoritos"}
-                >
-                  <Heart className={cn("size-5", favorite ? "fill-brand text-brand" : "text-muted-foreground")} />
-                </Button>
+                {/* Sem coração no próprio anúncio; fora do ar só aparece para tirar dos favoritos */}
+                {!meuAnuncio && (p.status === "ACTIVE" || favorite) && (
+                  <Button
+                    onClick={() => toggleFavorite(p)}
+                    variant="outline"
+                    size="icon"
+                    className="shrink-0 rounded-full"
+                    aria-pressed={favorite}
+                    aria-label={favorite ? "Remover dos favoritos" : "Adicionar aos favoritos"}
+                  >
+                    <Heart className={cn("size-5", favorite ? "fill-brand text-brand" : "text-muted-foreground")} />
+                  </Button>
+                )}
               </div>
 
-              {(condicao || p.hasSecurePayment || freteGratis > 0 || p.numeroSerieFinal || !!p.vendidos) && (
+              {(condicao || p.hasSecurePayment || freteGratis > 0 || p.numeroSerieFinal || !!p.vendidos || !!p.favoriteCount) && (
                 <div className="mt-4 flex flex-wrap gap-2">
                   {condicao && <StatusBadge tone="neutral">{condicao}</StatusBadge>}
+                  {!!p.favoriteCount && (
+                    <span className="type-caption flex items-center gap-1 self-center tabular-nums text-muted-foreground">
+                      <Heart className="size-3.5" aria-hidden="true" />
+                      {p.favoriteCount} {p.favoriteCount === 1 ? "pessoa favoritou" : "pessoas favoritaram"}
+                    </span>
+                  )}
                   {/* Só vendas que chegaram ao comprador (reembolsada ou em andamento não conta) */}
                   {!!p.vendidos && (
                     <span className="type-caption self-center tabular-nums text-muted-foreground">

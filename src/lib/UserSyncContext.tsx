@@ -10,7 +10,7 @@ import {
 } from "react";
 import { useUser } from "@clerk/nextjs";
 import api from "@/lib/api";
-import { sincronizarFavoritos } from "@/lib/favorites";
+import { esquecerFavoritosDaConta, sincronizarFavoritos } from "@/lib/favorites";
 
 interface UserSyncContextValue {
   /**
@@ -56,7 +56,8 @@ export function UserSyncProvider({ children }: { children: ReactNode }) {
       setIsSyncing(false);
       setBackendUserId(null);
       setSyncError(false);
-      setBackendUserId(null);
+      // Favoritos da conta que saiu não ficam no aparelho para a próxima pessoa
+      esquecerFavoritosDaConta();
       return;
     }
 
@@ -81,6 +82,8 @@ export function UserSyncProvider({ children }: { children: ReactNode }) {
         // de uma falha isolada nesse endpoint específico.
         setSyncError(true);
         setIsSynced(true);
+        // O backend cria o usuário na 1ª chamada autenticada: os favoritos ainda podem sincronizar
+        void sincronizarFavoritos();
       })
       .finally(() => setIsSyncing(false));
   }, [isLoaded, isSignedIn]);

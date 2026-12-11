@@ -11,7 +11,6 @@ import { EmptyState } from "@/components/ui/empty-state"
 import { ErrorState } from "@/components/ui/error-state"
 import { Skeleton } from "@/components/ui/skeleton"
 import api from "@/lib/api"
-import { FAVORITES_UPDATED_EVENT, readFavorites, toggleFavorite, type FavoriteProduct } from "@/lib/favorites"
 
 interface Produto {
     id: string | number
@@ -39,19 +38,6 @@ const gridClasses = "grid grid-cols-2 gap-x-4 gap-y-8 sm:grid-cols-3 lg:grid-col
 
 export function ProdutosDestaque() {
     const [estado, setEstado] = useState<Estado>({ status: "loading" })
-    const [favoritos, setFavoritos] = useState<string[]>([])
-
-    useEffect(() => {
-        const atualizarFavoritos = () => setFavoritos(readFavorites().map((product) => product.id))
-        atualizarFavoritos()
-        window.addEventListener(FAVORITES_UPDATED_EVENT, atualizarFavoritos)
-        window.addEventListener("storage", atualizarFavoritos)
-        return () => {
-            window.removeEventListener(FAVORITES_UPDATED_EVENT, atualizarFavoritos)
-            window.removeEventListener("storage", atualizarFavoritos)
-        }
-    }, [])
-
     const [tentativa, setTentativa] = useState(0)
 
     useEffect(() => {
@@ -134,19 +120,6 @@ export function ProdutosDestaque() {
                             produto.imageUrl ||
                             null
 
-                        const produtoParaFavorito: FavoriteProduct = {
-                            id,
-                            title: nome,
-                            price: preco,
-                            images:
-                                produto.images?.map((image, index) => ({
-                                    id: String(image.id ?? index),
-                                    url: image.url,
-                                    isMain: Boolean(image.isMain),
-                                    displayOrder: image.displayOrder ?? index,
-                                })) ?? (img ? [{ id: "legacy-image", url: img, isMain: true, displayOrder: 0 }] : []),
-                        }
-
                         return (
                             <li key={id}>
                                 <ProductCard
@@ -159,8 +132,6 @@ export function ProdutosDestaque() {
                                     image={img}
                                     condicao={produto.condition}
                                     local={[produto.city, produto.state].filter(Boolean).join(", ")}
-                                    favorite={favoritos.includes(id)}
-                                    onToggleFavorite={() => toggleFavorite(produtoParaFavorito)}
                                 />
                             </li>
                         )
