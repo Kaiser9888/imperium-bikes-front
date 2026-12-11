@@ -376,16 +376,16 @@ const diaHora = (iso: string) =>
  * (na hora pelo aviso dela, ou na consulta a cada 30 min). Com código digitado pelo vendedor, só
  * sabemos até "enviado": o resto fica no link da transportadora.
  */
-export function EnvioDoComprador({ envio, pagoEm, recebido = false }: { envio: Envio; pagoEm: string; recebido?: boolean }) {
+export function EnvioDoComprador({ envio, pagoEm, recebido = false, vendedor = false }: { envio: Envio; pagoEm: string; recebido?: boolean; vendedor?: boolean }) {
     const automatica = envio.etiqueta && envio.etiqueta.status !== "MANUAL" && envio.etiqueta.status !== "CANCELADA"
     const entregueEm = envio.entregueEm
     const passos: { titulo: string; quando: string | null; detalhe?: string }[] = [
         { titulo: "Pagamento confirmado", quando: pagoEm },
-        ...(automatica ? [{ titulo: "Etiqueta pronta", quando: envio.etiquetaGeradaEm, detalhe: "O vendedor está embalando" }] : []),
+        ...(automatica ? [{ titulo: "Etiqueta pronta", quando: envio.etiquetaGeradaEm, detalhe: vendedor ? "Embale e poste com a etiqueta" : "O vendedor está embalando" }] : []),
         {
             titulo: "Com a transportadora",
             quando: envio.enviadoEm,
-            detalhe: envio.enviadoEm ? undefined : `O vendedor tem até ${dia(envio.prazoEnvio)} para postar`,
+            detalhe: envio.enviadoEm ? undefined : vendedor ? `Poste até ${dia(envio.prazoEnvio)}` : `O vendedor tem até ${dia(envio.prazoEnvio)} para postar`,
         },
         { titulo: "Entregue", quando: entregueEm ?? (recebido ? "" : null) },
     ]

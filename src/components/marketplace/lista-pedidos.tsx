@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useState } from "react"
+import { Fragment, useCallback, useEffect, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useAuth, useUser } from "@clerk/nextjs"
@@ -169,7 +169,7 @@ export function ListaPedidos({ lado }: { lado: "compras" | "vendas" }) {
             setAvaliando(null)
             await carregar()
         } catch (cause) {
-            setConfirmando(null)
+            // O diálogo continua aberto mostrando o erro (antes fechava e o erro aparecia lá em cima)
             setErro(mensagemDaApi(cause, "Não foi possível concluir. Tente novamente."))
         } finally {
             setEnviando(false)
@@ -177,6 +177,10 @@ export function ListaPedidos({ lado }: { lado: "compras" | "vendas" }) {
     }
 
     const lista = pedidos?.filter((p) => p.comprador === (lado === "compras"))
+    // Em andamento (esperando envio, código ou decisão) primeiro: antes ficavam no meio das concluídas
+    const abertas = lista?.filter((p) => p.status === "PAGO" || p.status === "EM_DISPUTA") ?? []
+    const ordenada = lista && [...abertas, ...lista.filter((p) => !abertas.includes(p))]
+    const comSecoes = abertas.length > 0 && abertas.length < (lista?.length ?? 0)
     // Em Compras: aviso de vendas paradas esperando o vendedor (código, envio)
     const vendasAbertas = lado === "compras" ? (pedidos?.filter((p) => !p.comprador && p.status === "PAGO").length ?? 0) : 0
 
@@ -209,19 +213,26 @@ export function ListaPedidos({ lado }: { lado: "compras" | "vendas" }) {
                 </Link>
             )}
 
-            {erro && !disputando && !avaliando && !retirando && (
+            {erro && !disputando && !avaliando && !retirando && !confirmando && (
                 <p role="alert" className="type-body-small mt-4 rounded-lg bg-destructive/10 px-3 py-2.5 text-destructive">
                     {erro}
                 </p>
             )}
 
             <div className="mt-6 flex flex-col gap-3">
-                {isLoaded && !isSignedIn && <EmptyState icon={Package} title="Entre para ver suas compras" />}
+                {isLoaded && !isSignedIn && <EmptyState icon={Package} title={lado === "compras" ? "Entre para ver suas compras" : "Entre para ver suas vendas"} />}
                 {falhou && <ErrorState onRetry={carregar} />}
                 {isSignedIn && !falhou && !pedidos && <Loader className="py-16" />}
                 {lista?.length === 0 && <EmptyState icon={Package} title={lado === "compras" ?"Você ainda não comprou nada" : "Você ainda não vendeu nada"} />}
-                {lista?.map((pedido) => (
-                    <article key={pedido.id} className="rounded-xl border border-border bg-surface p-4">
+                {ordenada?.map((pedido, i) => {
+                    const contestacao = Boolean(pedido.disputaMotivo?.startsWith("Contestação no cartão"))
+                    const naoRecebido = !pedido.comprador && (pedido.status === "REEMBOLSADO" || pedido.status === "CANCELADO")
+                    return (
+                    <Fragment key={pedido.id}>
+                    {comSecoes && (i === 0 || i === abertas.length) && (
+                        <h2 className={cn("type-label text-muted-foreground", i > 0 && "mt-4")}>{i === 0 ? "Em andamento" : "Anteriores"}</h2>
+                    )}
+                    <article className="rounded-xl border border-border bg-surface p-4">
                         <div className="flex items-start gap-3">
                             <Link href={`/produtos/${pedido.productId}`} className="size-14 shrink-0 overflow-hidden rounded-lg bg-surface-muted" tabIndex={-1} aria-hidden="true">
                                 <ProductImage src={pedido.productImage ?? undefined} alt="" className="size-full object-cover" />
@@ -234,8 +245,10 @@ export function ListaPedidos({ lado }: { lado: "compras" | "vendas" }) {
                                     <StatusBadge tone={STATUS[pedido.status].tone}>{STATUS[pedido.status].label}</StatusBadge>
                                 </div>
                                 <p className="type-caption mt-1 text-muted-foreground">
-                                    {pedido.comprador ? "Vendido por" : "Comprado por"} {pedido.outraParte} · {dia(pedido.createdAt)} · {formatarPreco(pedido.valor)}
-                                    {!pedido.comprador && " líquidos"}
+                                    {pedido.comprador ? "Vendido por" : "Comprado por"} {pedido.outraParte} · {dia(pedido.createdAt)} ·{" "}
+                                    {/* Reembolsada/cancelada: o vendedor não recebe (antes parecia dinheiro a receber) */}
+                                    <span className={cn(naoRecebido && "line-through")}>{formatarPreco(pedido.valor)}</span>
+                                    {!pedido.comprador && (naoRecebido ? " · não recebido" : " líquidos")}
                                 </p>
                             </div>
                         </div>
@@ -314,8 +327,19 @@ export function ListaPedidos({ lado }: { lado: "compras" | "vendas" }) {
                             )
                         )}
                         {/* Depois de entregue (ou em disputa) o comprador ainda vê por onde o pedido passou */}
-                        {pedido.comprador && pedido.envio && (pedido.status === "ENTREGUE" || pedido.status === "LIBERADO" || pedido.status === "EM_DISPUTA") && (
-                            <EnvioDoComprador envio={pedido.envio} pagoEm={pedido.createdAt} recebido={pedido.status !== "EM_DISPUTA"} />
+                        {/* Vendedor também: em disputa é quando mais precisa do rastreio (antes sumia depois do "Pago") */}
+                        {pedido.envio && (pedido.status === "ENTREGUE" || pedido.status === "LIBERADO" || pedido.status === "EM_DISPUTA") && (
+                            <EnvioDoComprador envio={pedido.envio} pagoEm={pedido.createdAt} recebido={pedido.status !== "EM_DISPUTA"} vendedor={!pedido.comprador} />
+                        )}
+                        {!pedido.comprador && (pedido.status === "ENTREGUE" || pedido.status === "LIBERADO") && (
+                            <p className="type-body-small mt-3 text-muted-foreground">
+                                {pedido.status === "ENTREGUE"
+                                    ? "Entrega confirmada. O valor é liberado na próxima rodada de repasses (de hora em hora)."
+                                    : "Valor repassado para a sua conta de recebimento."}{" "}
+                                <Link href="/carteira" className="font-medium text-primary underline-offset-2 hover:underline">
+                                    Ver carteira
+                                </Link>
+                            </p>
                         )}
                         {pedido.status === "PAGO" && !pedido.retiradaEmMaos && pedido.envio?.enviadoEm && (
                             <p className="type-body-small mt-3 text-muted-foreground">
@@ -343,7 +367,9 @@ export function ListaPedidos({ lado }: { lado: "compras" | "vendas" }) {
                             <p className="type-body-small mt-3 rounded-lg bg-surface-muted px-3 py-2.5 text-foreground">
                                 <span className="font-semibold">Problema relatado:</span> {pedido.disputaMotivo}
                                 <span className="mt-1 block text-muted-foreground">
-                                    O pagamento fica retido até vocês resolverem. Combinem pela conversa abaixo.
+                                    {contestacao
+                                        ? "O comprador contestou no banco. A equipe Imperium responde e avisa quando for decidido."
+                                        : "O pagamento fica retido até vocês resolverem. Combinem pela conversa abaixo."}
                                 </span>
                             </p>
                         )}
@@ -365,7 +391,7 @@ export function ListaPedidos({ lado }: { lado: "compras" | "vendas" }) {
                                 <>
                                     {/* Na retirada em mãos, quem confirma é o código; no envio, só depois de postado */}
                                     {!pedido.retiradaEmMaos && pedido.envio?.enviadoEm && (
-                                        <Button size="sm" onClick={() => setConfirmando({ pedido, acao: "recebido" })}>
+                                        <Button size="sm" onClick={() => { setErro(null); setConfirmando({ pedido, acao: "recebido" }) }}>
                                             Recebi o produto
                                         </Button>
                                     )}
@@ -381,8 +407,8 @@ export function ListaPedidos({ lado }: { lado: "compras" | "vendas" }) {
                                     </Button>
                                 </>
                             )}
-                            {pedido.comprador && pedido.status === "EM_DISPUTA" && (
-                                <Button size="sm" variant="outline" onClick={() => setConfirmando({ pedido, acao: "resolvido" })}>
+                            {pedido.comprador && pedido.status === "EM_DISPUTA" && !contestacao && (
+                                <Button size="sm" variant="outline" onClick={() => { setErro(null); setConfirmando({ pedido, acao: "resolvido" }) }}>
                                     Problema resolvido
                                 </Button>
                             )}
@@ -412,8 +438,8 @@ export function ListaPedidos({ lado }: { lado: "compras" | "vendas" }) {
                                     {pedido.comprador ? "Falar com o vendedor" : "Falar com o comprador"}
                                 </Button>
                             )}
-                            {!pedido.comprador && pedido.status === "EM_DISPUTA" && (
-                                <Button size="sm" variant="outline" onClick={() => setConfirmando({ pedido, acao: "reembolsar" })}>
+                            {!pedido.comprador && pedido.status === "EM_DISPUTA" && !contestacao && (
+                                <Button size="sm" variant="outline" onClick={() => { setErro(null); setConfirmando({ pedido, acao: "reembolsar" }) }}>
                                     Reembolsar comprador
                                 </Button>
                             )}
@@ -421,20 +447,41 @@ export function ListaPedidos({ lado }: { lado: "compras" | "vendas" }) {
                             <AnuncioDaCompra orderId={pedido.id} />
                         </div>
                     </article>
-                ))}
+                    </Fragment>
+                    )
+                })}
             </div>
 
-            <AlertDialog open={confirmando !== null} onOpenChange={(open) => !open && !enviando && setConfirmando(null)}>
+            <AlertDialog
+                open={confirmando !== null}
+                onOpenChange={(open) => {
+                    if (open || enviando) return
+                    setConfirmando(null)
+                    setErro(null)
+                }}
+            >
                 {confirmando && (
                     <AlertDialogContent>
                         <AlertDialogHeader>
                             <AlertDialogTitle>{CONFIRMACAO[confirmando.acao].titulo}</AlertDialogTitle>
                             <AlertDialogDescription>{CONFIRMACAO[confirmando.acao].texto}</AlertDialogDescription>
                         </AlertDialogHeader>
+                        {erro && (
+                            <p role="alert" className="type-body-small rounded-lg bg-destructive/10 px-3 py-2.5 text-destructive">
+                                {erro}
+                            </p>
+                        )}
                         <AlertDialogFooter>
-                            <AlertDialogCancel>Voltar</AlertDialogCancel>
-                            <AlertDialogAction onClick={() => executar(() => CONFIRMACAO[confirmando.acao].chamar(confirmando.pedido.id))}>
-                                {CONFIRMACAO[confirmando.acao].botao}
+                            <AlertDialogCancel disabled={enviando}>Voltar</AlertDialogCancel>
+                            <AlertDialogAction
+                                disabled={enviando}
+                                onClick={(event) => {
+                                    // Fica aberto até o servidor responder (reembolso no Stripe leva alguns segundos)
+                                    event.preventDefault()
+                                    void executar(() => CONFIRMACAO[confirmando.acao].chamar(confirmando.pedido.id))
+                                }}
+                            >
+                                {enviando ? "Aguarde..." : CONFIRMACAO[confirmando.acao].botao}
                             </AlertDialogAction>
                         </AlertDialogFooter>
                     </AlertDialogContent>
@@ -478,9 +525,12 @@ export function ListaPedidos({ lado }: { lado: "compras" | "vendas" }) {
             <Dialog open={retirando !== null} onOpenChange={(open) => !open && !enviando && setRetirando(null)}>
                 <DialogContent>
                     <DialogHeader>
-                        <DialogTitle>Código de retirada</DialogTitle>
+                        <DialogTitle>{retirando?.envioCombinado ? "Código do comprador" : "Código de retirada"}</DialogTitle>
                         <DialogDescription>
-                            O comprador te passa depois de conferir o produto.
+                            {retirando?.envioCombinado
+                                ? "O comprador te passa quando a bike chegar e ele conferir."
+                                : "O comprador te passa depois de conferir o produto."}{" "}
+                            São 5 tentativas; se acabarem, a equipe Imperium confere com o comprador.
                         </DialogDescription>
                     </DialogHeader>
                     <form
