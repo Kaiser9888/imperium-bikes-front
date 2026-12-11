@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { Check, Loader2, X } from 'lucide-react'
 import { useParams, useRouter } from 'next/navigation'
@@ -17,6 +17,7 @@ import {
   type PublishDraft,
 } from '@/lib/publicar/storage'
 import { apiFetch, API_URL } from '@/lib/apiClient'
+import { lerFotos } from '@/lib/publicar/fotos-rascunho'
 import { useUserSync } from '@/lib/UserSyncContext'
 
 import { BackButton } from "@/components/ui/back-button"
@@ -72,8 +73,7 @@ type Resumo = {
   aPartirDe: boolean
 }
 
-function montarResumo(categoria: string, draft: PublishDraft): Resumo {
-  const fotos = draft.photos ?? []
+function montarResumo(categoria: string, draft: PublishDraft, fotos: string[]): Resumo {
   const local = [draft.frete?.localizacao?.cidade, draft.frete?.localizacao?.estado].filter(Boolean).join('/')
   const servico = categoria === 'servicos'
 
@@ -140,6 +140,15 @@ export default function DestacarPage() {
   const [etapaPublicacao, setEtapaPublicacao] =
     useState('')
 
+  // Erro na própria tela (antes era um alerta do navegador)
+  const [erroPublicacao, setErroPublicacao] = useState<string | null>(null)
+
+  // Fotos já enviadas nesta tela: tentar de novo não sobe tudo outra vez (nem deixa arquivos soltos)
+  const fotosEnviadas = useRef(new Map<string, string>())
+
+  // Com frete coberto, o vendedor recebe menos no pior caso
+  const [freteCoberto, setFreteCoberto] = useState(0)
+
   useEffect(() => {
     if (!categoria) {
       return
@@ -164,7 +173,10 @@ return
 setPrecoCentavos(
   draft.preco.valor_centavos,
 )
-setResumo(montarResumo(categoria, draft))
+setFreteCoberto(draft.frete?.pagador === 'vendedor' ? draft.frete.limite_frete_centavos ?? 0 : 0)
+void lerFotos(categoria, draft.photos).then((fotos) => {
+  setResumo(montarResumo(categoria, draft, fotos))
+})
 
 if (draft.destacar?.tier_id) {
   setTierSelecionado(
@@ -202,6 +214,9 @@ async function uploadFoto(
   dataUrl: string,
   indice: number,
 ): Promise<string> {
+  const jaEnviada = fotosEnviadas.current.get(dataUrl)
+  if (jaEnviada) return jaEnviada
+
   const token = await getToken()
 
   const arquivo =
@@ -253,8 +268,11 @@ async function uploadFoto(
     )
   }
 
-  if (/^https?:\/\//i.test(publicUrl)) return publicUrl
-  return `${API_URL}${publicUrl.startsWith('/') ? '' : '/'}${publicUrl}`
+  const url = /^https?:\/\//i.test(publicUrl)
+    ? publicUrl
+    : `${API_URL}${publicUrl.startsWith('/') ? '' : '/'}${publicUrl}`
+  fotosEnviadas.current.set(dataUrl, url)
+  return url
 }
 
 async function handlePublicar() {
@@ -267,8 +285,9 @@ async function handlePublicar() {
   }
 
   setPublicando(true)
+  setErroPublicacao(null)
   setEtapaPublicacao(
-    'Salvando destaque...',
+    'Conferindo o anúncio...',
   )
 
   try {
@@ -303,6 +322,34 @@ async function handlePublicar() {
       )
     }
 
+    // Tudo conferido antes de enviar as fotos: antes a condição só era vista depois do envio
+    if (String(draftFinal.titulo ?? '').trim().length < 10 || !String(draftFinal.descricao ?? '').trim()) {
+      throw new Error('Falta o título ou a descrição. Volte à etapa de informações.')
+    }
+
+    const condicaoBackend =
+      draftFinal.condicao ===
+      'novo'
+        ? 'NEW'
+        : draftFinal.condicao ===
+        'usado'
+          ? 'USED'
+          : null
+
+    if (!condicaoBackend) {
+      throw new Error(
+        'Condição do produto não informada. Volte à etapa de informações.',
+      )
+    }
+
+    const fotos = await lerFotos(categoria, draftFinal.photos)
+
+    if (fotos.length === 0) {
+      throw new Error(
+        'Adicione pelo menos uma foto antes de publicar.',
+      )
+    }
+
     const tier =
       TIERS.find(
         (item) =>
@@ -318,15 +365,6 @@ async function handlePublicar() {
         `/api/categories/slug/${categoria}`,
         getToken,
       )
-
-    const fotos =
-      draftFinal.photos ?? []
-
-    if (fotos.length === 0) {
-      throw new Error(
-        'Adicione pelo menos uma foto antes de publicar.',
-      )
-    }
 
     setEtapaPublicacao(
       `Enviando ${fotos.length} foto${
@@ -365,21 +403,6 @@ async function handlePublicar() {
     setEtapaPublicacao(
       'Publicando anúncio...',
     )
-
-    const condicaoBackend =
-      draftFinal.condicao ===
-      'novo'
-        ? 'NEW'
-        : draftFinal.condicao ===
-        'usado'
-          ? 'USED'
-          : null
-
-    if (!condicaoBackend) {
-      throw new Error(
-        'Condição do produto não informada. Volte à etapa de informações.',
-      )
-    }
 
     await apiFetch(
       '/api/products',
@@ -497,10 +520,14 @@ async function handlePublicar() {
 
     const mensagem =
       erro instanceof Error
-        ? erro.message
+        ? erro.message.replace(/^Erro \d+: /, '')
         : 'Não foi possível publicar o anúncio.'
 
-    window.alert(mensagem)
+    setErroPublicacao(
+      erro instanceof TypeError
+        ? 'Sem conexão com o servidor. Confira a internet e toque em Publicar de novo: o anúncio não sai repetido.'
+        : mensagem,
+    )
   } finally {
     setPublicando(false)
     setEtapaPublicacao('')
@@ -605,6 +632,12 @@ return (
           <Link href={`/publicar/${categoria}/preco`} className="revisao-editar">Editar</Link>
         </div>
 
+        {freteCoberto > 0 && !resumo?.aPartirDe && (
+          <small>
+            Você ajuda com até {formatarMoeda(freteCoberto)} de frete: no pior caso recebe {formatarMoeda(Math.max(0, precoCentavos - freteCoberto))}.
+          </small>
+        )}
+
         <small>
           {resumo?.aPartirDe
             ? 'Sem taxa: o valor final e o pagamento são combinados direto com o cliente pelo chat.'
@@ -631,6 +664,22 @@ return (
         )}
       </section>
     </div>
+
+    {(erroPublicacao || (isLoaded && !isSignedIn)) && (
+      <div className="publish-shell">
+        {erroPublicacao && (
+          <p role="alert" className="mb-4 text-sm font-semibold text-destructive">{erroPublicacao}</p>
+        )}
+        {isLoaded && !isSignedIn && (
+          <p role="alert" className="mb-4 text-sm font-semibold">
+            Entre na sua conta para publicar. O anúncio fica guardado neste navegador.{' '}
+            <Link href={`/sign-in?redirect_url=${encodeURIComponent(`/publicar/${categoria}/destacar`)}`} className="underline">
+              Entrar
+            </Link>
+          </p>
+        )}
+      </div>
+    )}
 
     <footer className="publish-footer">
       <button

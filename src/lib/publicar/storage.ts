@@ -1,5 +1,7 @@
 // src/lib/publicar/storage.ts
 
+import { apagarFotos } from "@/lib/publicar/fotos-rascunho"
+
 export interface CustoItem {
   label: string
   valor_centavos: number
@@ -71,7 +73,9 @@ export interface PublishDraft {
   description?: string
   condition?: string
 
-  // Etapa: fotos
+  // Etapa: fotos. As fotos ficam no IndexedDB (fotos-rascunho.ts); aqui só a quantidade.
+  totalFotos?: number
+  /** Rascunho antigo: as fotos vinham aqui dentro, em base64. */
   photos?: string[]
 
   // Etapa: frete
@@ -129,10 +133,15 @@ export function saveDraft(
   }
 
   if (typeof window !== "undefined") {
-    sessionStorage.setItem(
-      storageKey(categoria),
-      JSON.stringify(updated)
-    )
+    try {
+      sessionStorage.setItem(
+        storageKey(categoria),
+        JSON.stringify(updated)
+      )
+    } catch {
+      // Sem espaço: sem isto o botão "Continuar" parava sem aviso nenhum
+      throw new Error("O navegador não conseguiu guardar o rascunho. Feche outras abas do Imperium e tente de novo.")
+    }
   }
 
   return updated
@@ -176,5 +185,6 @@ export function clearDraft(categoria: string) {
   }
 
   sessionStorage.removeItem(storageKey(categoria))
+  void apagarFotos(categoria)
 }
 

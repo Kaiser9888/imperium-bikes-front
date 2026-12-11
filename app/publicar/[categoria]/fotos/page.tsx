@@ -14,6 +14,7 @@ import {
   saveDraft,
 } from '@/lib/publicar/storage'
 import { nomeDaCategoria } from '@/lib/publicar/categorias'
+import { gravarFotos, lerFotos } from '@/lib/publicar/fotos-rascunho'
 
 import { BackButton } from "@/components/ui/back-button"
 
@@ -28,21 +29,21 @@ export default function FotosPage() {
 
   const [fotos, setFotos] = useState<string[]>([])
   const [erro, setErro] = useState<string | null>(null)
+  const [salvando, setSalvando] = useState(false)
 
   useEffect(() => {
     if (!categoria) {
       return
     }
 
-    const draft = getDraft(categoria)
-
-    // The draft is browser storage and must hydrate after mounting.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setFotos(
-      Array.isArray(draft.photos)
-        ? draft.photos
-        : [],
-    )
+    let ativo = true
+    // Fotos ficam no IndexedDB (rascunho antigo ainda pode tê-las dentro do sessionStorage)
+    void lerFotos(categoria, getDraft(categoria).photos).then((salvas) => {
+      if (ativo) setFotos(salvas)
+    })
+    return () => {
+      ativo = false
+    }
   }, [categoria])
 
   async function compactarImagem(file: File): Promise<string> {
@@ -123,18 +124,26 @@ export default function FotosPage() {
     router.push('/publicar')
   }
 
-  function continuar() {
-    if (!fotos.length) {
+  function moverParaCapa(index: number) {
+    setFotos((atual) => [atual[index], ...atual.filter((_, i) => i !== index)])
+  }
+
+  async function continuar() {
+    if (!fotos.length || salvando) {
       return
     }
 
-    saveDraft(categoria, {
-      photos: fotos,
-    })
-
-    router.push(
-      `/publicar/${categoria}/frete`,
-    )
+    setSalvando(true)
+    setErro(null)
+    try {
+      await gravarFotos(categoria, fotos)
+      // Só a quantidade no rascunho; "photos: undefined" tira as fotos de rascunho antigo da sessão
+      saveDraft(categoria, { totalFotos: fotos.length, photos: undefined })
+      router.push(`/publicar/${categoria}/frete`)
+    } catch (error) {
+      setErro(error instanceof Error ? error.message : 'Não foi possível guardar as fotos.')
+      setSalvando(false)
+    }
   }
 
   const nomeCategoria = nomeDaCategoria(categoria)
@@ -227,6 +236,19 @@ export default function FotosPage() {
                   }`}
                 />
 
+                {index === 0 ? (
+                  <span className="photo-capa">Capa</span>
+                ) : (
+                  <button
+                    type="button"
+                    className="photo-tornar-capa"
+                    onClick={() => moverParaCapa(index)}
+                    aria-label={`Usar a foto ${index + 1} como capa`}
+                  >
+                    Usar como capa
+                  </button>
+                )}
+
                 <button
                   type="button"
                   onClick={() =>
@@ -258,10 +280,10 @@ export default function FotosPage() {
       <footer className="publish-footer">
         <button
           type="button"
-          disabled={!fotos.length}
+          disabled={!fotos.length || salvando}
           onClick={continuar}
         >
-          Continuar
+          {salvando ? 'Guardando fotos...' : 'Continuar'}
           <ArrowRight />
         </button>
       </footer>

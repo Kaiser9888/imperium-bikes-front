@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useParams, useRouter } from 'next/navigation'
 import { AlertTriangle, ArrowRight, Check, Loader2, Lock, Package, Truck, X } from 'lucide-react'
@@ -14,6 +14,7 @@ import { nomeDaCategoria } from '@/lib/publicar/categorias'
 import { BackButton } from "@/components/ui/back-button"
 import api from '@/lib/api'
 import { formatarPreco } from '@/lib/format'
+import { lerReais } from '@/lib/publicar/dinheiro'
 import { ETIQUETA_AUTOMATICA } from '@/lib/etiqueta'
 import { BUSLOG, MEDIDA_BUSLOG, cabeNaBuslog, cabeNosCorreios } from '@/lib/frete-limites'
 
@@ -113,6 +114,8 @@ export default function FretePage() {
       .catch(() => setRemetente(null))
   }, [])
 
+  // CEP que veio do rascunho: ao voltar para a etapa, o que a pessoa digitou (bairro, endereço) vale
+  const cepDoRascunho = useRef('')
   const [consultandoCep, setConsultandoCep] = useState(false)
   const [erroCep, setErroCep] = useState('')
 
@@ -128,6 +131,7 @@ export default function FretePage() {
       return
     }
 
+    cepDoRascunho.current = (frete.localizacao?.cep ?? '').replace(/\D/g, '')
     setCep(frete.localizacao?.cep ?? '')
     setCidade(frete.localizacao?.cidade ?? '')
     setEstado(frete.localizacao?.estado ?? '')
@@ -171,6 +175,8 @@ export default function FretePage() {
     const cepNumerico = cep.replace(/\D/g, '')
 
     if (cepNumerico.length !== 8) {
+      // Primeira passada, antes de o CEP do rascunho chegar ao campo: não apaga o endereço salvo
+      if (!cepNumerico && cepDoRascunho.current) return
       setCidade('')
       setEstado('')
       setEndereco('')
@@ -210,12 +216,18 @@ if (data.erro) {
   return
 }
 
-setEndereco(data.logradouro ?? '')
-setBairro(data.bairro ?? '')
+const mesmoDoRascunho = cepNumerico === cepDoRascunho.current
+setEndereco((atual) => (mesmoDoRascunho && atual ? atual : data.logradouro ?? ''))
+setBairro((atual) => (mesmoDoRascunho && atual ? atual : data.bairro ?? ''))
 setCidade(data.localidade ?? '')
 setEstado(data.uf ?? '')
 } catch {
-  if (!cancelado) {
+  // ViaCEP fora do ar com o CEP do rascunho: cidade e UF já salvas continuam valendo
+  if (!cancelado && cepNumerico === cepDoRascunho.current && getDraft(categoria).frete?.localizacao?.cidade) {
+    const salvo = getDraft(categoria).frete?.localizacao
+    setCidade(salvo?.cidade ?? '')
+    setEstado(salvo?.estado ?? '')
+  } else if (!cancelado) {
     setCidade('')
     setEstado('')
     setEndereco('')
@@ -235,7 +247,7 @@ consultarCep()
 return () => {
   cancelado = true
 }
-}, [cep])
+}, [cep, categoria])
 
 const cepNumerico =
   cep.replace(/\D/g, '')
@@ -256,25 +268,27 @@ const comprimentoNumerico = Number(
   comprimento.replace(',', '.'),
 )
 
+// Arredondadas como o servidor guarda: "10,55" cm virava erro só no fim, depois de enviar as fotos
+const umaCasa = (n: number) => Math.round(n * 10) / 10
 const pesoValido =
-  pesoNumerico > 0 &&
+  Math.round(pesoNumerico * 1000) >= 1 &&
   pesoNumerico <= LIMITE_PESO_KG
 
 const alturaValida =
-  alturaNumerica > 0 &&
+  umaCasa(alturaNumerica) >= 0.1 &&
   alturaNumerica <= LIMITE_MEDIDA_CM
 
 const larguraValida =
-  larguraNumerica > 0 &&
+  umaCasa(larguraNumerica) >= 0.1 &&
   larguraNumerica <= LIMITE_MEDIDA_CM
 
 const comprimentoValido =
-  comprimentoNumerico > 0 &&
+  umaCasa(comprimentoNumerico) >= 0.1 &&
   comprimentoNumerico <= LIMITE_MEDIDA_CM
 
-const limiteCentavos = Math.round(
-  Number(limite.replace(/\./g, '').replace(',', '.')) * 100,
-) || 0
+const limiteLido = lerReais(limite)
+const limiteInvalido = limiteLido === null
+const limiteCentavos = limiteLido ?? 0
 
 // Serviço não é enviado: esta etapa vira só o local de atendimento
 const servico = categoria === 'servicos'
@@ -432,9 +446,9 @@ async function continuar() {
       // Retirada no local não vai pelo correio: medidas digitadas antes de trocar a opção não seguem
       ...(pagador === 'retirada_local' ? {} : {
         peso_g: pesoEmGramas,
-        altura_cm: alturaNumerica,
-        largura_cm: larguraNumerica,
-        comprimento_cm: comprimentoNumerico,
+        altura_cm: umaCasa(alturaNumerica),
+        largura_cm: umaCasa(larguraNumerica),
+        comprimento_cm: umaCasa(comprimentoNumerico),
       }),
       limite_frete_centavos: pagador === 'vendedor' ? limiteCentavos : undefined,
       pagador:
@@ -965,6 +979,7 @@ return (
               <small>
                 Sai do que você recebe só quando houver venda. Passou disso, o comprador paga a diferença.
               </small>
+              {limiteInvalido && <small role="alert">Valor inválido. Escreva só o número, como 40 ou 40,00.</small>}
             </label>
             )}
           </div>

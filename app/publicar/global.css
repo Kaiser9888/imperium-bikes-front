@@ -840,6 +840,29 @@
     height: 15px;
 }
 
+/* Capa: a primeira foto; nas outras, um toque a coloca na frente */
+.photo-item .photo-capa,
+.photo-item button.photo-tornar-capa {
+    position: absolute;
+    top: auto;
+    right: auto;
+    bottom: 7px;
+    left: 7px;
+    width: auto;
+    height: auto;
+    padding: 4px 8px;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1.2;
+    background: color-mix(in oklch, var(--imperium-paper) 92%, transparent);
+    color: var(--imperium-ink, inherit);
+}
+
+.photo-item .photo-capa {
+    background: var(--imperium-red);
+    color: white;
+}
+
 .upload-more {
     display: flex;
     aspect-ratio: 1;

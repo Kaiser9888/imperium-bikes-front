@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { formatarPreco } from '@/lib/format'
 import { PRECO_MINIMO_CENTAVOS } from '@/lib/taxas'
+import { lerReais, PRECO_MAXIMO_CENTAVOS } from '@/lib/publicar/dinheiro'
 import {
   ArrowRight,
   X,
@@ -16,44 +17,6 @@ import {
 import { nomeDaCategoria } from '@/lib/publicar/categorias'
 
 import { BackButton } from "@/components/ui/back-button"
-
-function parseMoney(value: string): number {
-  const cleaned = value
-    .replace(/\s/g, '')
-    .replace(/R\$/gi, '')
-
-  if (!cleaned) {
-    return 0
-  }
-
-  let normalized = cleaned
-
-  if (
-    normalized.includes(',') &&
-    normalized.includes('.')
-  ) {
-    normalized = normalized
-      .replace(/\./g, '')
-      .replace(',', '.')
-  } else if (
-    normalized.includes(',')
-  ) {
-    normalized = normalized.replace(
-      ',',
-      '.',
-    )
-  }
-
-  const number = Number(
-    normalized.replace(/[^0-9.]/g, ''),
-  )
-
-  if (!Number.isFinite(number)) {
-    return 0
-  }
-
-  return Math.round(number * 100)
-}
 
 function money(valueInCents: number): string {
   return formatarPreco(valueInCents / 100)
@@ -105,14 +68,19 @@ export default function PrecoPage() {
     }
   }, [categoria])
 
-  const valor = parseMoney(preco)
+  // "15.000" é quinze mil (antes virava R$ 15,00); texto que não dá para entender não passa
+  const lido = lerReais(preco)
+  const invalido = lido === null
+  const valor = lido ?? 0
   const abaixoDoMinimo = valor > 0 && valor < PRECO_MINIMO_CENTAVOS
+  // O servidor recusa acima disso: antes o erro só aparecia no fim, depois de enviar as fotos
+  const acimaDoMaximo = valor > PRECO_MAXIMO_CENTAVOS
   // Vender não tem taxa: a Proteção Imperium é paga pelo comprador
   const recebe = valor
   // O frete coberto não pode passar do preço, senão a venda dá prejuízo
   const freteMaiorQuePreco = limiteFrete > 0 && valor > 0 && limiteFrete > recebe
   const combinadoDireto = servico && aPartirDe === true
-  const bloqueado = valor <= 0 || abaixoDoMinimo || freteMaiorQuePreco || (servico && aPartirDe === null)
+  const bloqueado = invalido || valor <= 0 || abaixoDoMinimo || acimaDoMaximo || freteMaiorQuePreco || (servico && aPartirDe === null)
 
   function voltar() {
     router.push(
@@ -236,19 +204,31 @@ export default function PrecoPage() {
             </div>
           </label>
 
+          {invalido && (
+            <small role="alert">
+              Valor inválido. Escreva só o número, como 2.500 ou 2.500,00.
+            </small>
+          )}
+
           {abaixoDoMinimo && (
             <small role="alert">
               O preço mínimo é {money(PRECO_MINIMO_CENTAVOS)}.
             </small>
           )}
 
-          {valor > 0 && !abaixoDoMinimo && combinadoDireto && (
+          {acimaDoMaximo && (
+            <small role="alert">
+              O preço máximo é {money(PRECO_MAXIMO_CENTAVOS)}.
+            </small>
+          )}
+
+          {valor > 0 && !abaixoDoMinimo && !acimaDoMaximo && combinadoDireto && (
             <small>
               Sem taxa: o cliente fala com você pelo chat e vocês combinam o valor final e o pagamento.
             </small>
           )}
 
-          {valor > 0 && !abaixoDoMinimo && !combinadoDireto && (
+          {valor > 0 && !abaixoDoMinimo && !acimaDoMaximo && !combinadoDireto && (
             <>
               {/* Um número só em destaque; o cálculo fica a um toque para quem quiser conferir */}
               <div className="price-summary">
@@ -269,7 +249,7 @@ export default function PrecoPage() {
             </>
           )}
 
-          {valor > 0 && !abaixoDoMinimo && limiteFrete > 0 && (
+          {valor > 0 && !abaixoDoMinimo && !acimaDoMaximo && limiteFrete > 0 && (
             <small role={freteMaiorQuePreco ? 'alert' : undefined}>
               {freteMaiorQuePreco
                 ? `Você cobre até ${money(limiteFrete)} de frete, mais do que recebe pela venda. Aumente o preço ou volte e diminua o limite do frete.`

@@ -1,9 +1,12 @@
 "use client"
 
 import { useState } from "react"
+import Link from "next/link"
 import { usePathname } from "next/navigation"
+import { useAuth } from "@clerk/nextjs"
 
 import { TopoFocado } from "@/components/layout/topo-focado"
+import { Button } from "@/components/ui/button"
 import { Loader } from "@/components/ui/loader"
 import { useRecebimentos } from "@/hooks/useRecebimentos"
 import { AtivarRecebimentos } from "./AtivarRecebimentos"
@@ -17,6 +20,25 @@ export function GateRecebimentos({ children }: { children: React.ReactNode }) {
     const [estado, conferir] = useRecebimentos()
     const pathname = usePathname()
     const [soVitrine, setSoVitrine] = useState(false)
+    const { isLoaded, isSignedIn } = useAuth()
+
+    // Sem conta: antes dava para preencher as 6 etapas e o botão "Publicar" ficava cinza, sem explicação
+    if (isLoaded && !isSignedIn) {
+        return (
+            <>
+            <TopoFocado titulo="Novo anúncio" voltarPara="/vendedor" largura="max-w-xl" />
+            <main className="mx-auto w-full max-w-xl px-4 pb-16 pt-6">
+                <h2 className="type-h1">Entre para anunciar</h2>
+                <p className="type-body mt-3 text-muted-foreground">
+                    Anunciar é grátis. Entre ou crie sua conta e volte direto para esta etapa.
+                </p>
+                <Button asChild className="mt-6">
+                    <Link href={`/sign-in?redirect_url=${encodeURIComponent(pathname)}`}>Entrar ou criar conta</Link>
+                </Button>
+            </main>
+            </>
+        )
+    }
 
     if (estado === "pronto" || estado === "desconhecido" || soVitrine) return children
     if (estado === "carregando") return <Loader className="py-24" />

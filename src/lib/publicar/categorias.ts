@@ -4,6 +4,7 @@
 // categoria ficam em perguntas.ts; o nome, em lib/categorias-loja.ts.
 
 import { nomeDaCategoria as nomeNaLoja } from "@/lib/categorias-loja"
+import { apagarFotos } from "@/lib/publicar/fotos-rascunho"
 
 /** Nome no topo de todas as etapas: o mesmo da Central e da loja (ex.: "Nutrição e hidratação"). */
 export function nomeDaCategoria(categoria: string): string {
@@ -72,6 +73,7 @@ export function startDraft(categoria: string, respostas: Partial<PublishDraft>):
 export function clearDraft(categoria: string): void {
   if (typeof window === "undefined") return
   sessionStorage.removeItem(draftKey(categoria))
+  void apagarFotos(categoria)
   const legacy = readDraft(categoria)
   if (legacy.categoryId === categoria) sessionStorage.removeItem("imperium_bikes_publish")
 }

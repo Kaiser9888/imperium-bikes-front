@@ -83,9 +83,9 @@ function interpretarRascunhos(brutos: string): Rascunho[] {
   return (JSON.parse(brutos) as [string, string][]).flatMap(([slug, raw]) => {
     if (!tiposDeAnuncio.some((t) => t.slug === slug)) return []
     try {
-      const d = JSON.parse(raw) as { titulo?: string; photos?: unknown[]; frete?: unknown; preco?: unknown }
+      const d = JSON.parse(raw) as { titulo?: string; totalFotos?: number; photos?: unknown[]; frete?: unknown; preco?: unknown }
       // Próxima etapa = primeira que ainda não salvou nada
-      const etapa = !d.titulo ? 0 : !d.photos?.length ? 1 : !d.frete ? 2 : !d.preco ? 3 : 4
+      const etapa = !d.titulo ? 0 : !(d.totalFotos || d.photos?.length) ? 1 : !d.frete ? 2 : !d.preco ? 3 : 4
       return [{ slug, titulo: d.titulo ?? "", etapa }]
     } catch {
       return []
