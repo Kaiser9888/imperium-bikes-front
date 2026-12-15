@@ -53,14 +53,18 @@ export function CartasDoEvento({
             <h3 className="type-label text-foreground">Cartas do pódio</h3>
             <ul className="mt-4 grid grid-cols-3 items-end gap-2 sm:gap-4">
                 {ordem.map((lugar) => {
-                    const c = daCategoria.find((x) => x.lugar === lugar)
+                    // Empate: mais de uma carta no mesmo lugar; mostra a primeira e um link para cada
+                    const doLugar = daCategoria.filter((x) => x.lugar === lugar)
+                    const c = doLugar[0]
                     return (
                         <li key={lugar} className={lugar === 1 ? "-translate-y-4 sm:-translate-y-6" : undefined}>
                             <CartaPodio carta={c ?? vaga(lugar)} vazia={!c} recorte={!c} />
                             {c ? (
-                                <Link href={`/carta/${c.codigo}`} className="type-caption mt-1.5 block truncate text-center text-muted-foreground hover:underline">
-                                    {c.status === "RESERVADA" ? "Guardada" : c.nome.split(" ")[0]} · ver
-                                </Link>
+                                doLugar.map((x) => (
+                                    <Link key={x.codigo} href={`/carta/${x.codigo}`} className="type-caption mt-1.5 block truncate text-center text-muted-foreground hover:underline">
+                                        {x.status === "RESERVADA" ? "Guardada" : x.nome.split(" ")[0]} · ver
+                                    </Link>
+                                ))
                             ) : (
                                 <span className="type-caption mt-1.5 block text-center text-muted-foreground">{lugar}º lugar</span>
                             )}

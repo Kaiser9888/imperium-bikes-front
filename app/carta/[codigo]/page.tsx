@@ -1,5 +1,6 @@
 "use client"
 
+import axios from "axios"
 import Link from "next/link"
 import { useParams } from "next/navigation"
 import { useCallback, useEffect, useRef, useState } from "react"
@@ -28,7 +29,8 @@ export default function CartaPage() {
     const { codigo } = useParams<{ codigo: string }>()
     const { isSignedIn, isLoaded } = useAuth()
     const [carta, setCarta] = useState<Carta | null>(null)
-    const [falhou, setFalhou] = useState(false)
+    // "nao-existe" = o código não é de carta nenhuma; "erro" = servidor fora/lento (não dizer que a carta é falsa)
+    const [falhou, setFalhou] = useState<false | "nao-existe" | "erro">(false)
     const [ocupado, setOcupado] = useState(false)
     const [novoNome, setNovoNome] = useState("")
     const fotoInput = useRef<HTMLInputElement>(null)
@@ -37,8 +39,8 @@ export default function CartaPage() {
         setFalhou(false)
         try {
             setCarta(await cartasApi.ver(codigo))
-        } catch {
-            setFalhou(true)
+        } catch (cause) {
+            setFalhou(axios.isAxiosError(cause) && cause.response?.status === 404 ? "nao-existe" : "erro")
         }
     }, [codigo])
 
@@ -72,7 +74,18 @@ export default function CartaPage() {
     if (falhou) {
         return (
             <AppShell busca={false}>
-                <ErrorState title="Carta não encontrada" description="Confira o código. Cartas verdadeiras do Imperium têm o formato IMP26-0014." />
+                {falhou === "nao-existe" ? (
+                    <ErrorState title="Carta não encontrada" description="Confira o código. Cartas verdadeiras do Imperium têm o formato IMP26-0014." />
+                ) : (
+                    <ErrorState
+                        title="Não deu para conferir agora"
+                        description="Nosso servidor está ocupado ou demorou para responder. Isso não quer dizer que a carta é falsa."
+                        onRetry={() => {
+                            setFalhou(false)
+                            void carregar()
+                        }}
+                    />
+                )}
             </AppShell>
         )
     }
@@ -156,6 +169,8 @@ export default function CartaPage() {
                                 </div>
                             ) : carta.pedidoMeu ? (
                                 <p className="type-body-small mt-3 text-foreground">Pedido enviado. Avisamos pelo sino quando o organizador confirmar.</p>
+                            ) : carta.souOrganizador ? (
+                                <p className="type-body-small mt-3 text-muted-foreground">Ninguém pediu esta carta ainda.</p>
                             ) : isSignedIn ? (
                                 <Button size="sm" className="mt-3" loading={ocupado} onClick={() => acao(() => cartasApi.pedir(carta.codigo), "Pedido enviado ao organizador")}>
                                     Esta carta é minha
