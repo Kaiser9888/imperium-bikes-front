@@ -162,7 +162,7 @@ export function AvisosNoCelular({ convite = false, onFechar }: { convite?: boole
         <section
             className={
                 convite
-                    ? "fixed inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-50 flex flex-col gap-3 rounded-xl border border-border bg-surface p-4 shadow-lg sm:left-auto sm:right-4 sm:w-96 lg:bottom-4"
+                    ? "fixed inset-x-3 bottom-[calc(4.75rem+env(safe-area-inset-bottom))] z-40 flex flex-col gap-3 rounded-xl border border-border bg-surface p-4 shadow-lg sm:left-auto sm:right-4 sm:w-96 lg:bottom-4"
                     : "mb-4 flex flex-col gap-3 rounded-xl border border-border bg-surface p-4 sm:flex-row sm:items-center"
             }
             aria-label="Avisos no celular"
