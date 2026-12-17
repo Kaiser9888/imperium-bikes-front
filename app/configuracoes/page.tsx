@@ -53,7 +53,7 @@ type Linha = { label: string; icon: LucideIcon; href?: string; onClick?: () => v
 
 const VENDAS: Linha[] = [
     { href: "/carteira", label: "Carteira e recebimentos", icon: Wallet },
-    { href: "/vendedor", label: "Central do vendedor", icon: Store },
+    { href: "/vendedor", label: "Meus anúncios", icon: Store },
     ...(ETIQUETA_AUTOMATICA ? [{ href: "/configuracoes/endereco-envio", label: "Endereço de envio", icon: Truck }] : []),
     { href: "/pedidos", label: "Minhas compras e vendas", icon: Package },
 ]

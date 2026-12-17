@@ -509,8 +509,8 @@ function ProdutoPage() {
               </div>
               ) : meuAnuncio ? (
                 <p className="type-body-small mt-6 rounded-xl bg-surface-muted px-4 py-3 text-muted-foreground">
-                  Este anúncio é seu. Para mudar preço, fotos ou pausar, abra a{" "}
-                  <Link href="/vendedor" className="font-semibold text-foreground underline underline-offset-2">Central do vendedor</Link>.
+                  Este anúncio é seu. Para mudar preço, fotos ou pausar, abra{" "}
+                  <Link href="/vendedor" className="font-semibold text-foreground underline underline-offset-2">Meus anúncios</Link>.
                 </p>
               ) : (
               <>
@@ -707,8 +707,8 @@ function ProdutoPage() {
         {p.seller && <ProdutoAvaliacoes vendedorId={p.seller.id} />}
       </div>
 
-      {/* Celular: preço e Comprar sempre à mão enquanto a pessoa rola as fotos e a descrição */}
-      {!esgotado && (
+      {/* Celular: preço e Comprar sempre à mão enquanto a pessoa rola as fotos e a descrição (não no próprio anúncio) */}
+      {!esgotado && !meuAnuncio && (
         <div className="fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 px-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))] pt-3 backdrop-blur lg:hidden">
           <div className="mx-auto flex max-w-xl items-center gap-4">
             <p className="type-h3 min-w-0 flex-1 truncate tabular-nums text-foreground">

@@ -517,7 +517,7 @@ function CheckoutContent() {
                   </div>
                   <div className="col-span-4">
                     <Label htmlFor="entrega-complemento">Complemento <span className="font-normal text-muted-foreground">(opcional)</span></Label>
-                    <Input {...campo("complemento")} autoComplete="address-line2" maxLength={100} placeholder="Apto, bloco" className="mt-1.5" />
+                    <Input {...campo("complemento")} autoComplete="address-line2" maxLength={100} placeholder="Apto, bloco, casa dos fundos" className="mt-1.5" />
                   </div>
                   <div className="col-span-6 sm:col-span-3">
                     <Label htmlFor="entrega-bairro">Bairro</Label>
