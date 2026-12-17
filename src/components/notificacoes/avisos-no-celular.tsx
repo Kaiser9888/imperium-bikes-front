@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation"
 import { BellRing, X } from "lucide-react"
 import { useUser } from "@clerk/nextjs"
 
+import { useCookiesSemResposta } from "@/components/layout/aviso-cookies"
 import { Button } from "@/components/ui/button"
 import api from "@/lib/api"
 import { mensagemDaApi } from "@/services/tournamentService"
@@ -45,11 +46,13 @@ function adiado() {
 export function ConviteAvisosNoCelular() {
     const pathname = usePathname()
     const [pronto, setPronto] = useState(false)
+    // Um aviso flutuante por vez: empilhados, cobriam o fim da página (ex.: o ⋮ do último anúncio)
+    const esperandoCookies = useCookiesSemResposta()
     useEffect(() => {
         const t = setTimeout(() => setPronto(!adiado()), 4000)
         return () => clearTimeout(t)
     }, [])
-    if (!pronto || pathname === "/notificacoes" || pathname === "/pedidos" || pathname.startsWith("/admin")) return null
+    if (!pronto || esperandoCookies || pathname === "/notificacoes" || pathname === "/pedidos" || pathname.startsWith("/admin")) return null
     return <AvisosNoCelular convite onFechar={() => setPronto(false)} />
 }
 

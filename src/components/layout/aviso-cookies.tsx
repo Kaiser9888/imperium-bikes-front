@@ -51,6 +51,12 @@ const assinar = (avisar: () => void) => {
 // "pendente" no servidor: nada aparece nem carrega antes de ler a escolha no navegador
 const estado = () => `${memoria ?? ler() ?? "nenhuma"}|${reaberto}`
 
+/** Verdadeiro enquanto a pessoa não respondeu aos cookies (ou reabriu a escolha): outros avisos flutuantes esperam. */
+export function useCookiesSemResposta() {
+    const [escolha, aberto] = useSyncExternalStore(assinar, estado, () => "pendente|false").split("|")
+    return (escolha !== "aceito" && escolha !== "recusado") || aberto === "true"
+}
+
 /** Link "Preferências de cookies" do rodapé. */
 export function abrirPreferenciasCookies() {
     window.dispatchEvent(new Event(REABRIR))
