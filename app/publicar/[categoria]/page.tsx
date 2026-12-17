@@ -34,7 +34,20 @@ export default function ClassificarPage() {
     }
     return salvas
   })
-  const [aberta, setAberta] = useState(0)
+  // Cópia de outro anúncio (Duplicar, na Central): começa na cor, que é o que costuma mudar
+  const [copiaDe] = useState(() => {
+    if (!config || typeof window === "undefined" || new URLSearchParams(window.location.search).has("novo")) return ""
+    const origem = readDraft(categoria).copiaDe
+    return typeof origem === "string" ? origem : ""
+  })
+  const [aberta, setAberta] = useState(() => {
+    if (!copiaDe || !config) return 0
+    // Mesmo filtro da tela: seção sem pergunta visível (ex.: tamanho de um GPS) não conta
+    const iCor = config.secoes
+      .filter((s) => s.perguntas.some((p) => visivel(p, respostas)))
+      .findIndex((s) => s.perguntas.some((p) => p.chave === "cor"))
+    return Math.max(iCor, 0)
+  })
 
   if (!config) notFound()
 
@@ -97,6 +110,12 @@ export default function ClassificarPage() {
           <h1 id="page-title">{config.titulo}</h1>
 
           <p>Escolha as características principais. Elas aparecem na ficha do anúncio e ajudam quem procura.</p>
+
+          {copiaDe ? (
+            <p className="field-note" role="status">
+              Cópia de “{copiaDe}”. Troque o que for diferente (cor, tamanho) e, mais adiante, as fotos.
+            </p>
+          ) : null}
 
           <div className="publish-progress" aria-label="Etapa 1 de 6">
             <span style={{ width: "17%" }} />
@@ -226,7 +245,17 @@ function CampoPergunta({
       aria-pressed={respostas[pergunta.chave] === o.id}
       onClick={() => onEscolher(o.id)}
     >
-      <span className="choice-card-label">{o.label}</span>
+      <span className="choice-card-label">
+        {o.cor ? (
+          <span
+            aria-hidden="true"
+            className="mr-2 inline-block size-3.5 rounded-full align-[-2px]"
+            // Contorno cinza: a bolinha preta aparece no tema escuro e a branca no claro
+            style={{ background: o.cor, boxShadow: "0 0 0 1px rgba(128, 128, 128, 0.6)" }}
+          />
+        ) : null}
+        {o.label}
+      </span>
       {o.descricao ? <span className="choice-card-description">{o.descricao}</span> : null}
     </button>
   )
@@ -249,13 +278,14 @@ function CampoPergunta({
     )
   }
 
-  // Opções curtas (aro, tamanho) cabem lado a lado
+  // Opções curtas (aro, tamanho) cabem lado a lado; as 15 cores, em cartões menores
   const curtas = opcoes.every((o) => o.label.length <= 6)
+  const cores = opcoes.some((o) => o.cor)
 
   return (
     <>
       <p className={classeRotulo}>{rotulo}</p>
-      <div className={`choice-grid ${curtas ? "choice-grid-sizes" : "choice-grid-types"}`}>{opcoes.map(cartao)}</div>
+      <div className={`choice-grid ${cores ? "choice-grid-compact" : curtas ? "choice-grid-sizes" : "choice-grid-types"}`}>{opcoes.map(cartao)}</div>
     </>
   )
 }

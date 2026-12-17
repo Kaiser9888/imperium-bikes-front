@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button"
 
 import { useEffect, useMemo, useRef, useState, useCallback, useSyncExternalStore } from "react"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 import { TopoFocado } from "@/components/layout/topo-focado"
 import { categoriasLoja } from "@/lib/categorias-loja"
 import { useUser } from "@clerk/nextjs"
@@ -13,6 +14,7 @@ import {
   Check,
   ChevronRight,
   CirclePause,
+  Copy,
   Eye,
   MapPin,
   MoreVertical,
@@ -37,6 +39,8 @@ import {
   type ProdutoItem,
 } from "@/services/publish/seller-products.service"
 import { clearDraft } from "@/lib/publicar/categorias"
+import { limparPublicado, saveDraft } from "@/lib/publicar/storage"
+import { podeDuplicar, rascunhoDaCopia, type AnuncioParaCopiar } from "@/lib/publicar/duplicar"
 import { ETIQUETA_AUTOMATICA } from "@/lib/etiqueta"
 import api from "@/lib/api"
 import { useRecebimentos } from "@/hooks/useRecebimentos"
@@ -105,6 +109,7 @@ const statusDe = (p: ProdutoItem): Status => (p.status as Status) ?? "ATIVO"
 
 export default function CentralVendedorPage() {
   const { isSignedIn, isLoaded } = useUser()
+  const router = useRouter()
 
   const [produtos, setProdutos] = useState<ProdutoItem[]>([])
   const [loading, setLoading] = useState(true)
@@ -228,6 +233,27 @@ export default function CentralVendedorPage() {
       setVendendo(null)
     }
     setOcupado(null)
+  }
+
+  /* Duplicar: o publicar abre já preenchido; o vendedor troca cor, tamanho e fotos */
+  function duplicar(p: ProdutoItem) {
+    setAcoes(null)
+    const copia = rascunhoDaCopia(p as AnuncioParaCopiar)
+    if (!copia) {
+      setErro("Este tipo de anúncio não pode ser duplicado.")
+      return
+    }
+    const pelaMetade = rascunhos.find((r) => r.slug === copia.categoria && r.titulo)
+    if (pelaMetade && !window.confirm(`Você tem um anúncio pela metade (“${pelaMetade.titulo}”). A cópia toma o lugar dele. Continuar?`)) return
+    try {
+      clearDraft(copia.categoria)
+      limparPublicado()
+      saveDraft(copia.categoria, copia.rascunho)
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : "Não foi possível duplicar o anúncio.")
+      return
+    }
+    router.push(`/publicar/${copia.categoria}`)
   }
 
   /* Voltar vai para a página principal */
@@ -678,6 +704,9 @@ export default function CentralVendedorPage() {
                 setAcoes(null)
               }}
             />
+            {podeDuplicar((acoes as AnuncioParaCopiar).categorySlug) && (
+              <LinhaAcao icon={Copy} texto="Duplicar (outra cor ou tamanho)" onClick={() => duplicar(acoes)} />
+            )}
             {statusDe(acoes) !== "VENDIDO" && (
               <LinhaAcao
                 icon={BadgeCheck}

@@ -174,6 +174,8 @@ setPrecoCentavos(
   draft.preco.valor_centavos,
 )
 setFreteCoberto(draft.frete?.pagador === 'vendedor' ? draft.frete.limite_frete_centavos ?? 0 : 0)
+// Cópia de um anúncio que aceitava receber direto: já vem marcado (dá para desmarcar)
+if (draft.aceitaPagamentoDireto === true) setAceitaPagamentoDireto(true)
 void lerFotos(categoria, draft.photos).then((fotos) => {
   setResumo(montarResumo(categoria, draft, fotos))
 })

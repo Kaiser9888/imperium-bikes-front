@@ -18,6 +18,8 @@ export type Opcao = {
   descricao?: string
   /** Cabeçalho do grupo (lista longa vira grupos de cartões menores). */
   grupo?: string
+  /** Bolinha de cor no cartão (pergunta "Cor"). */
+  cor?: string
 }
 
 export type Pergunta = {
@@ -53,6 +55,46 @@ export type CategoriaPublicar = {
 }
 
 const lista = (itens: readonly string[]): Opcao[] => itens.map((item) => ({ id: item, label: item }))
+
+// ------------------------------------------------------------------
+// COR (bikes e equipamentos). Lista fixa: é o que desenha as bolinhas
+// do "Também disponível em" na página do anúncio. O id nunca muda.
+// ------------------------------------------------------------------
+
+export const CORES: Opcao[] = [
+  { id: "preto", label: "Preto", cor: "#1c1c1c" },
+  { id: "branco", label: "Branco", cor: "#f4f4f2" },
+  { id: "cinza", label: "Cinza", cor: "#85868a" },
+  { id: "prata", label: "Prata", cor: "linear-gradient(135deg, #e9e9ea, #a9abae)" },
+  { id: "vermelho", label: "Vermelho", cor: "#c62828" },
+  { id: "laranja", label: "Laranja", cor: "#ef6c00" },
+  { id: "amarelo", label: "Amarelo", cor: "#f6c40f" },
+  { id: "verde", label: "Verde", cor: "#2e7d32" },
+  { id: "azul", label: "Azul", cor: "#1d5fbf" },
+  { id: "roxo", label: "Roxo", cor: "#6a2c9a" },
+  { id: "rosa", label: "Rosa", cor: "#e0457b" },
+  { id: "marrom", label: "Marrom", cor: "#6d4c3d" },
+  { id: "bege", label: "Bege", cor: "#d9c4a3" },
+  { id: "dourado", label: "Dourado", cor: "linear-gradient(135deg, #f1d27a, #b8892b)" },
+  {
+    id: "colorida",
+    label: "Colorida",
+    cor: "conic-gradient(#c62828, #f6c40f, #2e7d32, #1d5fbf, #6a2c9a, #c62828)",
+  },
+]
+
+/** Cor guardada na ficha → { nome, fundo da bolinha }. Cor fora da lista: sem bolinha. */
+export function corDaFicha(id: string | undefined | null) {
+  return CORES.find((c) => c.id === id) ?? null
+}
+
+const perguntaCor = (opcional: boolean): Pergunta => ({
+  chave: "cor",
+  titulo: "Cor principal",
+  ficha: "Cor",
+  opcional,
+  opcoes: CORES,
+})
 
 /** Segundo nível: as opções dependem do que foi escolhido em `chavePai`. */
 const porPai =
@@ -213,6 +255,11 @@ const bikes: CategoriaPublicar = {
           mostrarSe: (r) => descidaPesada(r) && r.shockStatus === "acompanha-shock",
         },
       ],
+    },
+    {
+      titulo: "Cor",
+      dica: "Cor principal do quadro",
+      perguntas: [perguntaCor(false)],
     },
   ],
 }
@@ -396,6 +443,12 @@ const produtos: CategoriaPublicar = {
           opcoes: lista(["PP", "P", "M", "G", "GG", "Único"]),
         },
       ],
+    },
+    {
+      titulo: "Cor",
+      dica: "Cor principal do produto",
+      // Opcional: numa bomba de ar ou num GPS a cor pouco importa
+      perguntas: [perguntaCor(true)],
     },
   ],
 }

@@ -42,6 +42,7 @@ import { iniciarConversa } from "@/lib/stream"
 import { protecaoCentavos } from "@/lib/taxas"
 import { useMeuId } from "@/lib/use-is-admin"
 import { cn } from "@/lib/utils"
+import { OutrasOpcoes } from "@/components/marketplace/outras-opcoes"
 import { productService } from "@/services/publish/product.service"
 import { PRODUCT_CONDITIONS, type ProductResponse, type ShippingQuote } from "@/types/publish/product"
 
@@ -481,6 +482,9 @@ function ProdutoPage() {
                   <span className="font-medium text-foreground">{servico ? localDoServico : localizacao}</span>
                 </p>
               )}
+
+              {/* Mesmo produto em outra cor ou tamanho (outros anúncios do mesmo vendedor) */}
+              {!servico && <OutrasOpcoes key={p.id} produtoId={String(p.id)} ficha={p.ficha} />}
 
               {esgotado && (
                 <p role="status" className="type-label mt-5 rounded-xl bg-surface-muted px-4 py-3 text-center text-muted-foreground">

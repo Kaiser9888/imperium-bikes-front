@@ -86,6 +86,11 @@ export interface PublishDraft {
 
   // Etapa: destaque
   destacar?: DestacarDraft
+  /** Retirada: aceita receber direto (sem a Proteção). */
+  aceitaPagamentoDireto?: boolean
+
+  /** Rascunho feito pelo "Duplicar anúncio": título do anúncio de origem (só para o aviso). */
+  copiaDe?: string
 }
 
 function storageKey(categoria: string) {
