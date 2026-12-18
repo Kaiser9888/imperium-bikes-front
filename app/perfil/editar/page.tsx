@@ -19,6 +19,7 @@ import { Label } from "@/components/ui/label"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Textarea } from "@/components/ui/textarea"
 import api from "@/lib/api"
+import { diminuirArquivo } from "@/lib/imagem"
 
 const UFS = ["AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA", "MT", "MS", "MG", "PA", "PB", "PR", "PE", "PI", "RJ", "RN", "RS", "RO", "RR", "SC", "SP", "SE", "TO"]
 const BIO_MAX = 300
@@ -153,12 +154,12 @@ export default function EditarPerfilPage() {
     }
 
     async function trocarFoto(event: React.ChangeEvent<HTMLInputElement>) {
-        const file = event.target.files?.[0]
+        const escolhido = event.target.files?.[0]
         event.target.value = ""
-        if (!file || !user) return
+        if (!escolhido || !user) return
         setEnviandoFoto(true)
         try {
-            await user.setProfileImage({ file })
+            await user.setProfileImage({ file: await diminuirArquivo(escolhido, 800) })
             // A foto do perfil público vem do banco, que só copia a do Clerk no /sync
             await api.post("/api/users/sync").catch(() => {})
             toast.success("Foto trocada")
@@ -170,15 +171,16 @@ export default function EditarPerfilPage() {
     }
 
     async function trocarCapa(event: React.ChangeEvent<HTMLInputElement>) {
-        const file = event.target.files?.[0]
+        const escolhido = event.target.files?.[0]
         event.target.value = ""
-        if (!file) return
-        if (file.size > 5 * 1024 * 1024) {
-            toast.error("A capa deve ter no máximo 5 MB.")
-            return
-        }
+        if (!escolhido) return
         setEnviandoCapa(true)
         try {
+            const file = await diminuirArquivo(escolhido, 2000)
+            if (file.size > 5 * 1024 * 1024) {
+                toast.error("A capa deve ter no máximo 5 MB.")
+                return
+            }
             const form = new FormData()
             form.append("file", file)
             // Content-Type indefinido: o navegador define o multipart com o boundary correto

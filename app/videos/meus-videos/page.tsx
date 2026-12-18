@@ -51,6 +51,7 @@ import { monetizacaoService, type MonetizacaoStatus } from "@/lib/ads";
 import { ANUNCIOS_ABERTOS } from "@/lib/anuncios";
 import api from "@/lib/api";
 import { formatarPreco } from "@/lib/format";
+import { diminuirArquivo } from "@/lib/imagem";
 import { cn } from "@/lib/utils";
 import { deleteVideo, fetchLikedVideos, fetchMyVideos, fetchSavedVideos, setVideoCapa } from "@/lib/videos/api";
 import { timeAgo, visualizacoes } from "@/lib/videos/format";
@@ -75,7 +76,8 @@ const FILTROS: { value: Filtro; label: string; aceita: (v: VideoItem) => boolean
 const MAX_IMAGEM = 5 * 1024 * 1024;
 
 /** Sobe a imagem pelo nosso upload (R2) e devolve o caminho /api/files/... */
-async function enviarImagem(file: File): Promise<string> {
+async function enviarImagem(escolhido: File): Promise<string> {
+  const file = await diminuirArquivo(escolhido, 1920);
   if (file.size > MAX_IMAGEM) throw new Error("A imagem deve ter no máximo 5 MB.");
   const form = new FormData();
   form.append("file", file);

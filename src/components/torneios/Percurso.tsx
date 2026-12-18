@@ -6,41 +6,61 @@ import { Download, MapPin, Mountain, Route } from "lucide-react"
 import { distanciasAcumuladas, formatarDistancia, gerarGpx } from "@/lib/gpx"
 import type { Rota } from "@/services/tournamentService"
 
-/** Leaflet vem do CDN só quando alguém abre o percurso: não pesa no resto do site. */
-const LEAFLET_VERSAO = "1.9.4"
-const LEAFLET_JS = `https://cdnjs.cloudflare.com/ajax/libs/leaflet/${LEAFLET_VERSAO}/leaflet.min.js`
-const LEAFLET_CSS = `https://cdnjs.cloudflare.com/ajax/libs/leaflet/${LEAFLET_VERSAO}/leaflet.min.css`
+/**
+ * MapLibre vem do CDN só quando alguém abre o percurso: não pesa no resto do site.
+ * Mapa do OpenFreeMap: grátis, sem chave e sem limite de acessos (o servidor do OpenStreetMap proíbe uso pesado comercial).
+ */
+const MAPLIBRE_VERSAO = "5.24.2"
+const MAPLIBRE_JS = `https://unpkg.com/maplibre-gl@${MAPLIBRE_VERSAO}/dist/maplibre-gl.js`
+const MAPLIBRE_CSS = `https://unpkg.com/maplibre-gl@${MAPLIBRE_VERSAO}/dist/maplibre-gl.css`
+const ESTILO_MAPA = "https://tiles.openfreemap.org/styles/liberty"
 
-type LatLng = [number, number]
-type Camada = { addTo(mapa: Mapa): Camada; setLatLng(p: LatLng): Camada; setStyle(o: object): Camada; getBounds(): unknown; bindTooltip(t: string): Camada }
-type Mapa = { remove(): void; fitBounds(b: unknown, o?: object): void; removeLayer(c: Camada): void }
-type Leaflet = {
-    map(el: HTMLElement, o?: object): Mapa
-    tileLayer(url: string, o: object): Camada
-    polyline(p: LatLng[], o: object): Camada
-    circleMarker(p: LatLng, o: object): Camada
+type LngLat = [number, number]
+type Marcador = { setLngLat(p: LngLat): Marcador; addTo(mapa: Mapa): Marcador; getElement(): HTMLElement }
+type Mapa = {
+    remove(): void
+    on(evento: "load", fn: () => void): void
+    addControl(c: object, posicao?: string): void
+    addSource(id: string, o: object): void
+    addLayer(o: object): void
+}
+type MapLibre = {
+    Map: new (o: object) => Mapa
+    Marker: new (o: { element: HTMLElement }) => Marcador
+    NavigationControl: new (o: object) => object
 }
 
-let carregando: Promise<Leaflet> | null = null
-function carregarLeaflet(): Promise<Leaflet> {
-    const global = window as unknown as { L?: Leaflet }
-    if (global.L) return Promise.resolve(global.L)
-    carregando ??= new Promise<Leaflet>((resolve, reject) => {
+let carregando: Promise<MapLibre> | null = null
+function carregarMapLibre(): Promise<MapLibre> {
+    const global = window as unknown as { maplibregl?: MapLibre }
+    if (global.maplibregl) return Promise.resolve(global.maplibregl)
+    carregando ??= new Promise<MapLibre>((resolve, reject) => {
         const css = document.createElement("link")
         css.rel = "stylesheet"
-        css.href = LEAFLET_CSS
+        css.href = MAPLIBRE_CSS
         document.head.appendChild(css)
         const script = document.createElement("script")
-        script.src = LEAFLET_JS
+        script.src = MAPLIBRE_JS
         script.async = true
-        script.onload = () => (global.L ? resolve(global.L) : reject(new Error("Leaflet não carregou")))
+        script.onload = () => (global.maplibregl ? resolve(global.maplibregl) : reject(new Error("MapLibre não carregou")))
         script.onerror = () => {
             carregando = null
-            reject(new Error("Leaflet não carregou"))
+            reject(new Error("MapLibre não carregou"))
         }
         document.head.appendChild(script)
     })
     return carregando
+}
+
+/** Bolinha com borda branca (largada, chegada e o ponto que segue o gráfico). */
+function bolinha(cor: string, tamanho: number, titulo?: string): HTMLElement {
+    const el = document.createElement("div")
+    el.style.cssText = `width:${tamanho}px;height:${tamanho}px;border-radius:50%;background:${cor};border:2px solid #fff;box-shadow:0 1px 3px rgb(0 0 0 / .4)`
+    if (titulo) {
+        el.title = titulo
+        el.setAttribute("aria-label", titulo)
+    }
+    return el
 }
 
 const ALTURA_GRAFICO = 140
@@ -49,7 +69,7 @@ const LARGURA_GRAFICO = 600
 /** Mapa do percurso, altimetria e GPX para baixar. */
 export function Percurso({ rota, nome }: { rota: Rota; nome: string }) {
     const mapaEl = useRef<HTMLDivElement>(null)
-    const marcador = useRef<Camada | null>(null)
+    const marcador = useRef<Marcador | null>(null)
     const [semMapa, setSemMapa] = useState(false)
     const [foco, setFoco] = useState<number | null>(null)
 
@@ -62,21 +82,36 @@ export function Percurso({ rota, nome }: { rota: Rota; nome: string }) {
     useEffect(() => {
         let mapa: Mapa | null = null
         let ativo = true
-        carregarLeaflet()
-            .then((L) => {
+        carregarMapLibre()
+            .then((ml) => {
                 if (!ativo || !mapaEl.current) return
-                mapa = L.map(mapaEl.current, { scrollWheelZoom: false })
-                L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+                // MapLibre usa [longitude, latitude]; a rota guarda [lat, lng, alt]
+                const linha = rota.pontos.map((p) => [p[1], p[0]] as LngLat)
+                const lngs = linha.map((p) => p[0])
+                const lats = linha.map((p) => p[1])
+                const m = new ml.Map({
+                    container: mapaEl.current,
+                    style: ESTILO_MAPA,
+                    bounds: [[Math.min(...lngs), Math.min(...lats)], [Math.max(...lngs), Math.max(...lats)]],
+                    // Percurso curtinho (ou pontos repetidos) não abre colado no chão
+                    fitBoundsOptions: { padding: 20, maxZoom: 15 },
                     maxZoom: 18,
-                    attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-                }).addTo(mapa)
-                const linha = L.polyline(rota.pontos.map((p) => [p[0], p[1]] as LatLng), { color: "#e5484d", weight: 4 }).addTo(mapa)
-                const inicio = rota.pontos[0]
-                const fim = rota.pontos[rota.pontos.length - 1]
-                L.circleMarker([inicio[0], inicio[1]], { radius: 7, color: "#fff", weight: 2, fillColor: "#30a46c", fillOpacity: 1 }).addTo(mapa).bindTooltip("Largada")
-                L.circleMarker([fim[0], fim[1]], { radius: 7, color: "#fff", weight: 2, fillColor: "#111", fillOpacity: 1 }).addTo(mapa).bindTooltip("Chegada")
-                marcador.current = L.circleMarker([inicio[0], inicio[1]], { radius: 6, color: "#fff", weight: 2, fillColor: "#e5484d", fillOpacity: 0, opacity: 0 }).addTo(mapa)
-                mapa.fitBounds(linha.getBounds(), { padding: [20, 20] })
+                    scrollZoom: false,
+                    attributionControl: { compact: true },
+                })
+                mapa = m
+                m.addControl(new ml.NavigationControl({ showCompass: false }), "top-left")
+                m.on("load", () => {
+                    // O crédito do mapa abre expandido e cobre o percurso no celular: fica só o "i"
+                    mapaEl.current?.querySelector(".maplibregl-compact-show")?.classList.remove("maplibregl-compact-show")
+                    m.addSource("percurso", { type: "geojson", data: { type: "Feature", properties: {}, geometry: { type: "LineString", coordinates: linha } } })
+                    m.addLayer({ id: "percurso", type: "line", source: "percurso", layout: { "line-join": "round", "line-cap": "round" }, paint: { "line-color": "#e5484d", "line-width": 4 } })
+                })
+                new ml.Marker({ element: bolinha("#30a46c", 14, "Largada") }).setLngLat(linha[0]).addTo(m)
+                new ml.Marker({ element: bolinha("#111", 14, "Chegada") }).setLngLat(linha[linha.length - 1]).addTo(m)
+                const seguidor = new ml.Marker({ element: bolinha("#e5484d", 12) }).setLngLat(linha[0]).addTo(m)
+                seguidor.getElement().style.visibility = "hidden"
+                marcador.current = seguidor
             })
             .catch(() => ativo && setSemMapa(true))
         return () => {
@@ -89,12 +124,10 @@ export function Percurso({ rota, nome }: { rota: Rota; nome: string }) {
     // Passar o dedo no gráfico mostra o ponto no mapa
     useEffect(() => {
         if (!marcador.current) return
-        if (foco === null) {
-            marcador.current.setStyle({ opacity: 0, fillOpacity: 0 })
-            return
-        }
-        const p = rota.pontos[foco]
-        marcador.current.setLatLng([p[0], p[1]]).setStyle({ opacity: 1, fillOpacity: 1 })
+        const el = marcador.current.getElement()
+        // visibility, não display: o MapLibre posiciona o marcador por transform no próprio elemento
+        el.style.visibility = foco === null ? "hidden" : "visible"
+        if (foco !== null) marcador.current.setLngLat([rota.pontos[foco][1], rota.pontos[foco][0]])
     }, [foco, rota.pontos])
 
     const total = distancias[distancias.length - 1] || 1

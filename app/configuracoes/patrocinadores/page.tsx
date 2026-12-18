@@ -14,6 +14,7 @@ import { Label } from "@/components/ui/label"
 import { Loader } from "@/components/ui/loader"
 import { EntrarPara } from "@/components/configuracoes/entrar-para"
 import api from "@/lib/api"
+import { diminuirArquivo } from "@/lib/imagem"
 
 const MAX_BANNERS = 6
 const MAX_BYTES = 2 * 1024 * 1024
@@ -48,17 +49,18 @@ export default function PatrocinadoresPage() {
     }, [isSignedIn, carregar])
 
     async function adicionar(event: React.ChangeEvent<HTMLInputElement>) {
-        const file = event.target.files?.[0]
+        const escolhido = event.target.files?.[0]
         event.target.value = ""
-        if (!file || !sponsors) return
+        if (!escolhido || !sponsors) return
         setErro(null)
         setSalvo(false)
-        if (file.size > MAX_BYTES) {
-            setErro("A imagem deve ter no máximo 2 MB.")
-            return
-        }
         setOcupado(true)
         try {
+            const file = await diminuirArquivo(escolhido, 1200)
+            if (file.size > MAX_BYTES) {
+                setErro("A imagem deve ter no máximo 2 MB.")
+                return
+            }
             const form = new FormData()
             form.append("file", file)
             // Content-Type indefinido: o navegador define o multipart com o boundary correto
