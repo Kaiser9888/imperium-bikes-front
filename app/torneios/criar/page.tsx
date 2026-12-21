@@ -412,7 +412,7 @@ export default function CriarTorneioPage() {
                             <h2 className={rotulo}>Categorias <span className="font-normal text-muted-foreground">(opcional)</span></h2>
                             <p className={ajuda}>
                                 Cada categoria tem o seu nível, o seu valor, a sua premiação, o seu pódio e a sua carta. Só ganha carta a categoria com 8 ou mais
-                                inscritos pelo Imperium.
+                                inscritos pelo Imperium (em inscrição grátis, contam as contas criadas pelo menos 30 dias antes do evento).
                             </p>
                             <div className="mt-3">
                                 <EditorCategorias lista={categorias} onChange={setCategorias} />

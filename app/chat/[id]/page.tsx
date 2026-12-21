@@ -4,7 +4,8 @@
 import { Button } from "@/components/ui/button"
 
 import { useUser } from "@clerk/nextjs"
-import { Loader2, Send, ShieldAlert } from "lucide-react"
+import { Ban, Loader2, Send, ShieldAlert } from "lucide-react"
+import { toast } from "sonner"
 import Link from "next/link"
 import { Logo } from "@/components/layout/logo"
 import { useParams } from "next/navigation"
@@ -15,6 +16,7 @@ import { atualizarContadores } from "@/hooks/useContadores"
 import { AVISO_PAGAMENTO_FORA, pareceNegociacaoFora } from "@/lib/seguranca"
 
 import { BackButton } from "@/components/ui/back-button"
+import { DenunciarButton } from "@/components/ui/denunciar-button"
 
 function hora(d?: Date | string | null) {
     if (!d) return ""
@@ -48,6 +50,8 @@ export default function ConversaPage() {
     const [loading, setLoading] = useState(true)
     const [erroCanal, setErroCanal] = useState<string | null>(null)
     const fimRef = useRef<HTMLDivElement>(null)
+    const [bloqueado, setBloqueado] = useState(false)
+    const [bloqueando, setBloqueando] = useState(false)
 
     useEffect(() => {
         if (!client || !chatId) return
@@ -91,6 +95,37 @@ export default function ConversaPage() {
       ? Object.values(canal.state.members).find((m) => m.user_id !== meuId)?.user
       : null
     const produto = (canal?.data as any)?.produtoTitulo as string | undefined
+    const outroId = outro?.id
+
+    useEffect(() => {
+        if (!client || !outroId) return
+        client.getBlockedUsers()
+          .then((r) => setBloqueado(r.blocks.some((b) => b.blocked_user_id === outroId)))
+          .catch(() => {})
+    }, [client, outroId])
+
+    // Bloqueio do Stream: esconde de mim as conversas a dois com a pessoa e as mensagens dela; ela não é avisada
+    const alternarBloqueio = async () => {
+        if (!client || !outroId || bloqueando) return
+        if (!bloqueado && !window.confirm(`Bloquear ${outro?.name ?? "esta pessoa"}? Você deixa de ver as mensagens dela. Ela não é avisada.`)) return
+        setBloqueando(true)
+        try {
+            if (bloqueado) {
+                await client.unBlockUser(outroId)
+                await canal?.show().catch(() => {})
+                toast.success("Desbloqueado.")
+            } else {
+                await client.blockUser(outroId)
+                toast.success("Bloqueado. As mensagens dessa pessoa ficam escondidas para você.")
+            }
+            setBloqueado(!bloqueado)
+        } catch (e) {
+            console.error("[Chat] erro ao bloquear:", e)
+            toast.error("Não foi possível. Tente de novo.")
+        }
+        setBloqueando(false)
+    }
+
     // Serviço "a partir de": combinar valor e pagamento aqui é o esperado, sem alerta
     const combinadoDireto = Boolean((canal?.data as any)?.combinadoDireto)
 
@@ -154,6 +189,25 @@ export default function ConversaPage() {
                     ? "Serviço combinado direto: valor e pagamento são acertados entre vocês, sem garantia do Imperium."
                     : "Pague só pelo botão Comprar do anúncio. Na retirada em mãos, entregue o código só depois de conferir o produto."}
               </p>
+              {outroId && (
+                <div className="mb-2 flex items-center justify-end gap-4">
+                    <DenunciarButton tipo="USER" id={outroId} />
+                    <button
+                      type="button"
+                      onClick={alternarBloqueio}
+                      disabled={bloqueando}
+                      className="type-caption inline-flex min-h-9 items-center gap-1.5 text-muted-foreground transition-colors hover:text-destructive disabled:opacity-50"
+                    >
+                        <Ban className="size-3.5" aria-hidden="true" />
+                        {bloqueado ? "Desbloquear" : "Bloquear"}
+                    </button>
+                </div>
+              )}
+              {bloqueado && (
+                <p role="status" className="mb-2 rounded-lg bg-surface-muted px-3 py-2 text-xs text-muted-foreground">
+                    Você bloqueou {outro?.name ?? "esta pessoa"}. As mensagens novas dela não aparecem para você.
+                </p>
+              )}
               {visiveis.length === 0 && (
                 <p className="py-10 text-center text-sm text-muted-foreground">Nenhuma mensagem ainda. Envie a primeira!</p>
               )}
