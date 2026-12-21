@@ -65,6 +65,8 @@ export default function ClassificarPage() {
   // Uma seção só abre depois que as anteriores estão completas
   const liberada = (i: number) => secoes.slice(0, i).every((_, j) => secaoPronta(j))
   const tudoPronto = secoes.every((_, i) => secaoPronta(i))
+  // O botão fica apagado até o fim: o rodapé diz quanto falta
+  const faltam = secoes.filter((_, i) => !secaoPronta(i)).length
 
   const resumoDe = (p: Pergunta) => {
     const texto = textoDaResposta(p, respostas)
@@ -124,7 +126,7 @@ export default function ClassificarPage() {
 
           <h1 id="page-title">{config.titulo}</h1>
 
-          <p>Escolha as características principais. Elas aparecem na ficha do anúncio e ajudam quem procura.</p>
+          <p>Escolha o que melhor descreve o que você vai vender.</p>
 
           {copiaDe ? (
             <p className="field-note" role="status">
@@ -165,7 +167,6 @@ export default function ClassificarPage() {
                     <small>{escolhas || secao.dica}</small>
                   </span>
 
-                  {pronta && escolhas ? <span className="step-status">Concluído</span> : null}
                 </button>
 
                 {ativa ? (
@@ -201,7 +202,7 @@ export default function ClassificarPage() {
 
         <aside className="classification-summary" aria-live="polite">
           <div>
-            <p className="summary-label">Sua classificação</p>
+            <p className="summary-label">{faltam === 0 ? "Sua classificação" : faltam === 1 ? "Falta 1 parte" : `Faltam ${faltam} partes`}</p>
             <p className={`summary-value ${resumo ? "" : "summary-placeholder"}`}>
               {resumo || "As escolhas aparecerão aqui"}
             </p>
@@ -297,11 +298,13 @@ function CampoPergunta({
   // Opções curtas (aro, tamanho) cabem lado a lado; as 15 cores, em cartões menores
   const curtas = opcoes.every((o) => o.label.length <= 6)
   const cores = opcoes.some((o) => o.cor)
+  // Só o nome (Alumínio, Carbono...): no celular cabem duas por linha
+  const semDescricao = opcoes.every((o) => !o.descricao)
 
   return (
     <>
       <p className={classeRotulo}>{rotulo}</p>
-      <div className={`choice-grid ${cores ? "choice-grid-compact" : curtas ? "choice-grid-sizes" : "choice-grid-types"}`}>{opcoes.map(cartao)}</div>
+      <div className={`choice-grid ${cores ? "choice-grid-compact" : curtas ? "choice-grid-sizes" : "choice-grid-types"} ${semDescricao ? "choice-grid-pares" : ""}`}>{opcoes.map(cartao)}</div>
     </>
   )
 }

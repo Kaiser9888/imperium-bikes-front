@@ -98,10 +98,11 @@ export function AvisoCookies() {
                         Cookies e privacidade
                     </p>
                     <p id="cookies-texto" className="type-caption min-w-0 flex-1 text-muted-foreground">
-                        Cookies de estatísticas?{" "}
+                        {/* A pergunta é o próprio link: sem o "Saiba mais" cabe numa linha só no celular */}
                         <Link href="/privacidade#cookies" className="underline underline-offset-2 hover:text-foreground">
-                            Saiba mais
+                            Cookies de estatísticas
                         </Link>
+                        ?
                     </p>
                     <Button size="sm" variant="ghost" onClick={() => salvar("recusado")}>
                         Não

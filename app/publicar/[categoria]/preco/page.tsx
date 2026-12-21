@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 import { formatarPreco } from '@/lib/format'
 import { PRECO_MINIMO_CENTAVOS } from '@/lib/taxas'
@@ -29,44 +29,19 @@ export default function PrecoPage() {
 
   const router = useRouter()
 
-  const [preco, setPreco] = useState('')
+  // Rascunho lido na abertura (a tela só monta no navegador: o GateRecebimentos do layout carrega antes)
+  const [draft] = useState(() => (categoria ? getDraft(categoria) : {}))
+  const [preco, setPreco] = useState(() => {
+    const valorCentavos = draft.preco?.valor_centavos
+    return typeof valorCentavos === 'number' && valorCentavos > 0 ? (valorCentavos / 100).toFixed(2).replace('.', ',') : ''
+  })
   // Serviço: null até escolher; true = depende de avaliação ("a partir de", combinado direto)
-  const [aPartirDe, setAPartirDe] = useState<boolean | null>(null)
+  const [aPartirDe, setAPartirDe] = useState<boolean | null>(() =>
+    typeof draft.preco?.a_partir_de === 'boolean' ? draft.preco.a_partir_de : null,
+  )
   const servico = categoria === 'servicos'
   // "Eu arco com o frete" (etapa anterior): até quanto o vendedor cobre, em centavos
-  const [limiteFrete, setLimiteFrete] = useState(0)
-
-  useEffect(() => {
-    if (!categoria) {
-      return
-    }
-
-    const draft = getDraft(categoria)
-
-    if (draft.frete?.pagador === 'vendedor' && draft.frete.limite_frete_centavos) {
-      setLimiteFrete(draft.frete.limite_frete_centavos)
-    }
-
-    if (draft.preco) {
-      if (typeof draft.preco.a_partir_de === 'boolean') {
-        setAPartirDe(draft.preco.a_partir_de)
-      }
-
-      const valorCentavos =
-        draft.preco.valor_centavos
-
-      if (
-        typeof valorCentavos === 'number' &&
-        valorCentavos > 0
-      ) {
-        setPreco(
-          (valorCentavos / 100)
-            .toFixed(2)
-            .replace('.', ','),
-        )
-      }
-    }
-  }, [categoria])
+  const limiteFrete = (draft.frete?.pagador === 'vendedor' && draft.frete.limite_frete_centavos) || 0
 
   // "15.000" é quinze mil (antes virava R$ 15,00); texto que não dá para entender não passa
   const lido = lerReais(preco)
@@ -81,6 +56,12 @@ export default function PrecoPage() {
   const freteMaiorQuePreco = limiteFrete > 0 && valor > 0 && limiteFrete > recebe
   const combinadoDireto = servico && aPartirDe === true
   const bloqueado = invalido || valor <= 0 || abaixoDoMinimo || acimaDoMaximo || freteMaiorQuePreco || (servico && aPartirDe === null)
+  // O que falta, no rodapé (os detalhes de mínimo, máximo e frete já aparecem embaixo do campo)
+  const falta =
+    servico && aPartirDe === null ? 'Falta escolher como é o preço'
+    : invalido || valor <= 0 ? 'Falta o preço'
+    : bloqueado ? 'Confira o aviso embaixo do preço'
+    : ''
 
   function voltar() {
     router.push(
@@ -260,6 +241,7 @@ export default function PrecoPage() {
       </div>
 
       <footer className="publish-footer">
+        {falta ? <p className="publish-falta" role="status">{falta}</p> : null}
         <button
           type="button"
           disabled={bloqueado}

@@ -957,6 +957,15 @@
     cursor: not-allowed;
 }
 
+/* "Falta o título" etc.: diz por que o Continuar está apagado */
+.publish-falta {
+    width: min(660px, 100%);
+    margin: 0 auto 8px;
+    color: var(--imperium-muted);
+    font-size: 13px;
+    text-align: center;
+}
+
 .publish-footer svg {
     width: 16px;
     height: 16px;
@@ -996,6 +1005,15 @@
     .choice-grid-types,
     .choice-grid-format {
         grid-template-columns: 1fr;
+    }
+
+    /* Opções sem descrição (Alumínio, Carbono...): duas por linha e mais baixas */
+    .choice-grid-types.choice-grid-pares {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .choice-grid-pares .choice-card {
+        min-height: 52px;
     }
 
     .choice-grid-compact {

@@ -140,7 +140,6 @@ export default function PublicarEsportesPage() {
                     <small>{selected ? selected.label : step.subtitle}</small>
                   </span>
 
-                  {selected ? <span className="step-status">Concluído</span> : null}
                 </button>
 
                 {active && ready ? (

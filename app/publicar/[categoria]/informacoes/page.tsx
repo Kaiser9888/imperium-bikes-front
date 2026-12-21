@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { useParams, useRouter } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { ArrowRight, Check, X } from 'lucide-react'
 import {
   nextStep,
@@ -61,13 +61,18 @@ export default function InformacoesPage() {
   const servico = categoria === 'servicos'
   const semCondicao = servico || categoria === 'consumiveis'
 
-  const [titulo, setTitulo] = useState('')
-  const [descricao, setDescricao] = useState('')
-  const [condicao, setCondicao] = useState('')
-  const [quantidade, setQuantidade] = useState('1')
-  const [marca, setMarca] = useState('')
-  const [modelo, setModelo] = useState('')
-  const [numeroSerie, setNumeroSerie] = useState('')
+  // Rascunho lido na abertura (a tela só monta no navegador: o GateRecebimentos do layout carrega antes)
+  const [d] = useState(() => readDraft(categoria))
+  const [titulo, setTitulo] = useState(() => String(d.titulo || ''))
+  const [descricao, setDescricao] = useState(() => String(d.descricao || ''))
+  const [condicao, setCondicao] = useState(() => String(d.condicao || ''))
+  const [quantidade, setQuantidade] = useState(() => {
+    const salva = Number(d.quantidade)
+    return Number.isInteger(salva) && salva >= 1 ? String(salva) : '1'
+  })
+  const [marca, setMarca] = useState(() => String(d.marca || ''))
+  const [modelo, setModelo] = useState(() => String(d.modelo || ''))
+  const [numeroSerie, setNumeroSerie] = useState(() => String(d.numeroSerie || ''))
   // Bike completa e quadro (em peças) são o que se rouba e revende
   const pedeNumeroSerie = categoria === 'bikes' || categoria === 'pecas'
 
@@ -77,37 +82,12 @@ export default function InformacoesPage() {
   // Modalidade de bike só onde faz sentido (bikes e peças); nutrição, roupas e serviços não perguntam
   const pedeDestino = porEsporte || (PERGUNTAS[categoria]?.pedeModalidade ?? true)
   const [exemploMarca, exemploModelo] = EXEMPLO_MARCA_MODELO[categoria] ?? ['Ex.: Marca do produto', 'Ex.: Modelo']
-  const [destino, setDestino] = useState('')
+  const [destino, setDestino] = useState(() =>
+    porEsporte ? String(d.sport || '') : String(d.modality || '') || modalidadeSugerida(d),
+  )
   // Bikes: a etapa 1 já diz a modalidade; aqui ela só aparece, com opção de trocar
-  const [sugerida, setSugerida] = useState('')
+  const [sugerida] = useState(() => (categoria === 'bikes' ? modalidadeSugerida(d) : ''))
   const [trocandoDestino, setTrocandoDestino] = useState(false)
-
-  useEffect(() => {
-    const d = readDraft(categoria)
-
-    setSugerida(categoria === 'bikes' ? modalidadeSugerida(d) : '')
-
-    setMarca(String(d.marca || ''))
-    setModelo(String(d.modelo || ''))
-    setNumeroSerie(String(d.numeroSerie || ''))
-    setDestino(
-      categoria === CATEGORIA_ESPORTES
-        ? String(d.sport || '')
-        : String(d.modality || '') || modalidadeSugerida(d),
-    )
-
-    setTitulo(String(d.titulo || ''))
-    setDescricao(String(d.descricao || ''))
-    setCondicao(String(d.condicao || ''))
-
-    const quantidadeSalva = Number(d.quantidade)
-
-    if (Number.isInteger(quantidadeSalva) && quantidadeSalva >= 1) {
-      setQuantidade(String(quantidadeSalva))
-    } else {
-      setQuantidade('1')
-    }
-  }, [categoria])
 
   const quantidadeNumerica = servico ? ESTOQUE_SERVICO : Number(quantidade)
 
@@ -119,6 +99,15 @@ export default function InformacoesPage() {
     Number.isInteger(quantidadeNumerica) &&
     quantidadeNumerica >= 1 &&
     quantidadeNumerica <= 999999
+
+  // O botão fica apagado até tudo estar certo: o rodapé diz o primeiro item que falta
+  const falta =
+    titulo.trim().length < 10 ? 'Falta o título (pelo menos 10 letras)'
+    : descricao.trim().length < 10 ? 'Falta a descrição (pelo menos 10 letras)'
+    : pedeDestino && !opcoesDestino.some(item => item.value === destino) ? `Falta escolher ${porEsporte ? 'o esporte' : 'a modalidade'}`
+    : !semCondicao && !condicao ? 'Falta a condição do produto (novo ou usado)'
+    : !pronto ? 'Falta a quantidade (de 1 a 999.999)'
+    : ''
 
   function continuar() {
     if (!pronto) return
@@ -359,6 +348,7 @@ export default function InformacoesPage() {
       </div>
 
       <footer className="publish-footer">
+        {falta ? <p className="publish-falta" role="status">{falta}</p> : null}
         <button
           disabled={!pronto}
           onClick={continuar}

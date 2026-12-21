@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
-import {
+import {
   ArrowRight,
   ImagePlus,
   Trash2,
@@ -278,6 +278,7 @@ export default function FotosPage() {
       </div>
 
       <footer className="publish-footer">
+        {!fotos.length ? <p className="publish-falta" role="status">Falta pelo menos uma foto</p> : null}
         <button
           type="button"
           disabled={!fotos.length || salvando}

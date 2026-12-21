@@ -75,21 +75,25 @@ export default function FretePage() {
 
   const router = useRouter()
 
-  const [cep, setCep] = useState('')
-  const [cidade, setCidade] = useState('')
-  const [estado, setEstado] = useState('')
-  const [endereco, setEndereco] = useState('')
+  // Rascunho lido na abertura (a tela só monta no navegador: o GateRecebimentos do layout carrega antes)
+  const [salvo] = useState(() => (categoria ? getDraft(categoria).frete : undefined))
+  const [cep, setCep] = useState(salvo?.localizacao?.cep ?? '')
+  const [cidade, setCidade] = useState(salvo?.localizacao?.cidade ?? '')
+  const [estado, setEstado] = useState(salvo?.localizacao?.estado ?? '')
+  const [endereco, setEndereco] = useState(salvo?.localizacao?.endereco ?? '')
   // Serviço: o que aparece no anúncio para o cliente achar o local
-  const [bairro, setBairro] = useState('')
-  const [enderecoPublico, setEnderecoPublico] = useState('')
+  const [bairro, setBairro] = useState(salvo?.localizacao?.bairro ?? '')
+  const [enderecoPublico, setEnderecoPublico] = useState(salvo?.localizacao?.endereco_publico ?? '')
 
-  const [peso, setPeso] = useState('')
-  const [altura, setAltura] = useState('')
-  const [largura, setLargura] = useState('')
-  const [comprimento, setComprimento] = useState('')
+  const [peso, setPeso] = useState(salvo?.peso_g ? String(salvo.peso_g / 1000) : '')
+  const [altura, setAltura] = useState(salvo?.altura_cm ? String(salvo.altura_cm) : '')
+  const [largura, setLargura] = useState(salvo?.largura_cm ? String(salvo.largura_cm) : '')
+  const [comprimento, setComprimento] = useState(salvo?.comprimento_cm ? String(salvo.comprimento_cm) : '')
 
-  const [pagador, setPagador] = useState('comprador')
-  const [limite, setLimite] = useState('')
+  const [pagador, setPagador] = useState(salvo?.pagador ?? 'comprador')
+  const [limite, setLimite] = useState(
+    salvo?.limite_frete_centavos ? String(salvo.limite_frete_centavos / 100).replace('.', ',') : '',
+  )
   const [estimativas, setEstimativas] = useState<Estimativa[] | null>(null)
   const [estimando, setEstimando] = useState(false)
   const [erroEstimativa, setErroEstimativa] = useState('')
@@ -115,61 +119,9 @@ export default function FretePage() {
   }, [])
 
   // CEP que veio do rascunho: ao voltar para a etapa, o que a pessoa digitou (bairro, endereço) vale
-  const cepDoRascunho = useRef('')
+  const cepDoRascunho = useRef((salvo?.localizacao?.cep ?? '').replace(/\D/g, ''))
   const [consultandoCep, setConsultandoCep] = useState(false)
   const [erroCep, setErroCep] = useState('')
-
-  useEffect(() => {
-    if (!categoria) {
-      return
-    }
-
-    const draft = getDraft(categoria)
-    const frete = draft.frete
-
-    if (!frete) {
-      return
-    }
-
-    cepDoRascunho.current = (frete.localizacao?.cep ?? '').replace(/\D/g, '')
-    setCep(frete.localizacao?.cep ?? '')
-    setCidade(frete.localizacao?.cidade ?? '')
-    setEstado(frete.localizacao?.estado ?? '')
-    setEndereco(frete.localizacao?.endereco ?? '')
-    setBairro(frete.localizacao?.bairro ?? '')
-    setEnderecoPublico(frete.localizacao?.endereco_publico ?? '')
-
-    if (frete.peso_g) {
-      setPeso(
-        String(frete.peso_g / 1000),
-      )
-    } else {
-      setPeso('')
-    }
-
-    setAltura(
-      frete.altura_cm
-        ? String(frete.altura_cm)
-        : '',
-    )
-
-    setLargura(
-      frete.largura_cm
-        ? String(frete.largura_cm)
-        : '',
-    )
-
-    setComprimento(
-      frete.comprimento_cm
-        ? String(frete.comprimento_cm)
-        : '',
-    )
-
-    setPagador(frete.pagador ?? 'comprador')
-    if (frete.limite_frete_centavos) {
-      setLimite(String(frete.limite_frete_centavos / 100).replace('.', ','))
-    }
-  }, [categoria])
 
   useEffect(() => {
     const cepNumerico = cep.replace(/\D/g, '')
@@ -328,6 +280,16 @@ const pronto =
     // "Eu arco com o frete" precisa dizer até quanto
     (pagador !== 'vendedor' || limiteCentavos > 0)
   ))
+
+// O botão fica apagado até tudo estar certo: o rodapé diz o primeiro item que falta
+const falta =
+  !localPronto ? 'Falta o CEP de onde sai o envio'
+  : !remetentePronto ? 'Falta completar o endereço de envio'
+  : servico ? ''
+  : !pagador ? 'Falta escolher como o comprador recebe'
+  : pagador !== 'retirada_local' && !(pesoValido && alturaValida && larguraValida && comprimentoValido) ? 'Faltam o peso e as medidas da caixa'
+  : pagador === 'vendedor' && limiteCentavos <= 0 ? 'Falta dizer até quanto você paga do frete'
+  : ''
 
 const valoresEstimados = (estimativas ?? []).map((e) => e.menorValor).filter((v): v is number => v != null)
 const faixa = valoresEstimados.length > 0 ? { min: Math.min(...valoresEstimados), max: Math.max(...valoresEstimados) } : null
@@ -990,6 +952,7 @@ return (
     </div>
 
     <footer className="publish-footer">
+      {falta ? <p className="publish-falta" role="status">{falta}</p> : null}
       <button
         type="button"
         disabled={!pronto || salvandoRemetente}
