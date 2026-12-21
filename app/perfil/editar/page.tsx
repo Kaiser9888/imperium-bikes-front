@@ -319,7 +319,11 @@ export default function EditarPerfilPage() {
                                     placeholder="Ex.: Pedalo downhill há 5 anos em Petrópolis. Vendo peças que não uso mais."
                                     value={ok.form.bio}
                                     onChange={(e) => mudar("bio", e.target.value)}
+                                    aria-describedby="bio-regra"
                                 />
+                                <p id="bio-regra" className="type-caption text-muted-foreground">
+                                    Sem telefone, Pix, WhatsApp ou e-mail: negócios acontecem pelo site. Instagram e links podem.
+                                </p>
                             </div>
                             <div className="grid grid-cols-[minmax(0,1fr)_6rem] gap-3">
                                 <div className="flex flex-col gap-2">

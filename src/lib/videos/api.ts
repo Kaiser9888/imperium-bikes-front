@@ -13,7 +13,8 @@ export const API_URL = API_BASE_URL;
 
 export const PAGE_SIZE = 12;
 
-const TIMEOUT_MS = 8000;
+// O servidor grátis do Render leva de 30 a 85 s para acordar: com 8 s tudo falhava (e curtir/apagar podia dar certo mostrando erro)
+const TIMEOUT_MS = 30_000;
 
 /* ================================================================
  * HELPERS
@@ -36,11 +37,19 @@ async function errorFrom(res: Response): Promise<Error> {
 }
 
 async function getJson<T>(path: string, token?: string | null): Promise<T> {
-    const res = await fetchRenovando(`${API_URL}${path}`, {
+    const pedir = (ms: number) => fetchRenovando(`${API_URL}${path}`, {
         headers: { Accept: "application/json", ...authHeaders(token) },
-        signal: AbortSignal.timeout(TIMEOUT_MS),
+        signal: AbortSignal.timeout(ms),
         cache: "no-store",
     });
+    let res: Response;
+    try {
+        res = await pedir(TIMEOUT_MS);
+    } catch (erro) {
+        // Leitura sem efeito colateral: servidor acordando ou rede oscilando ganha mais uma chance, mais longa
+        if (erro instanceof Error && erro.name === "AbortError") throw erro; // cancelado de propósito
+        res = await pedir(60_000);
+    }
     if (!res.ok) throw await errorFrom(res);
     return (await res.json()) as T;
 }
