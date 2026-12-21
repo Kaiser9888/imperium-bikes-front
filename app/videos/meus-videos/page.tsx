@@ -260,8 +260,13 @@ function Central() {
       <div className="mx-auto max-w-6xl px-4 pb-12 pt-4 sm:px-6 lg:pt-8">
         {/* ===== Cabeçalho do painel (o perfil público fica em /perfil) ===== */}
         <section aria-labelledby="central-title" className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-          <div className="min-w-0">
-            <p className="type-caption font-semibold uppercase tracking-[0.2em] text-brand">Central do criador</p>
+          <div className="flex min-w-0 items-center gap-4">
+            {user?.imageUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={user.imageUrl} alt="" className="size-14 shrink-0 rounded-full object-cover ring-2 ring-border sm:size-16" />
+            ) : null}
+            <div className="min-w-0">
+            <p className="type-caption font-medium text-muted-foreground">Central do criador</p>
             <h1 id="central-title" className="type-h2 truncate text-foreground">{nome}</h1>
             <p className="type-caption text-muted-foreground">
               {videos ? `${published.length} publicados · ${visualizacoes(totalViews)} no total` : "Carregando canal..."}
@@ -272,6 +277,7 @@ function Central() {
                 </>
               )}
             </p>
+            </div>
           </div>
           <div className="flex flex-wrap gap-2">
             <Button asChild>

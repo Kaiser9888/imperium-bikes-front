@@ -1,8 +1,8 @@
 "use client"
 
-import { Fragment, useState } from "react"
+import { Fragment, useEffect, useRef, useState } from "react"
 import { notFound, useParams, useRouter } from "next/navigation"
-import { X } from "lucide-react"
+import { Check, X } from "lucide-react"
 
 import { BackButton } from "@/components/ui/back-button"
 import { nomeDaCategoria, readDraft, startDraft } from "@/lib/publicar/categorias"
@@ -49,6 +49,14 @@ export default function ClassificarPage() {
     return Math.max(iCor, 0)
   })
 
+  // Ao abrir a próxima seção (clique ou avanço sozinho), rola até ela; na primeira montagem, não
+  const montou = useRef(false)
+  useEffect(() => {
+    if (!montou.current) { montou.current = true; return }
+    const suave = !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    document.getElementById(`secao-${aberta}`)?.scrollIntoView({ block: "start", behavior: suave ? "smooth" : "auto" })
+  }, [aberta])
+
   if (!config) notFound()
 
   // Seção sem pergunta que valha (ex.: tamanho de um GPS) não aparece
@@ -69,12 +77,19 @@ export default function ClassificarPage() {
     .filter(Boolean)
     .join(" · ")
 
-  function responder(p: Pergunta, valor: string) {
-    setRespostas((atual) => {
-      const nova = { ...atual, [p.chave]: valor }
-      for (const chave of p.limpa ?? []) nova[chave] = ""
-      return nova
-    })
+  function responder(p: Pergunta, valor: string, secao: number) {
+    const nova = { ...respostas, [p.chave]: valor }
+    for (const chave of p.limpa ?? []) nova[chave] = ""
+    setRespostas(nova)
+    // Escolheu a última opção que faltava na seção: abre a próxima sozinha.
+    // Só com cartões: em campo de número cada tecla é uma resposta; opcional em branco espera o "Continuar".
+    // A resposta pode mostrar ou esconder seções: conta de novo com ela
+    const novas = config.secoes.filter((s) => s.perguntas.some((q) => visivel(q, nova)))
+    const aqui = novas.findIndex((s) => s.titulo === secoes[secao].titulo)
+    const daSecao = aqui < 0 ? [] : novas[aqui].perguntas.filter((q) => visivel(q, nova))
+    if (aqui >= 0 && aqui < novas.length - 1 && daSecao.every((q) => !q.numero && Boolean(nova[q.chave]))) {
+      setAberta(aqui + 1)
+    }
   }
 
   function continuar() {
@@ -133,7 +148,8 @@ export default function ClassificarPage() {
             return (
               <div
                 key={secao.titulo}
-                className={`step-block ${ativa ? "step-block-active" : ""} ${pode ? "" : "step-block-locked"}`}
+                id={`secao-${i}`}
+                className={`step-block ${ativa ? "step-block-active" : ""} ${pode ? "" : "step-block-locked"} ${pronta && escolhas ? "step-block-done" : ""}`}
               >
                 <button
                   type="button"
@@ -142,7 +158,7 @@ export default function ClassificarPage() {
                   disabled={!pode}
                   aria-expanded={ativa}
                 >
-                  <span className="step-number">{String(i + 1).padStart(2, "0")}</span>
+                  <span className="step-number">{pronta && escolhas ? <Check className="size-4" aria-label="Pronta" /> : i + 1}</span>
 
                   <span className="step-heading-copy">
                     <strong>{secao.titulo}</strong>
@@ -160,7 +176,7 @@ export default function ClassificarPage() {
                           pergunta={p}
                           respostas={respostas}
                           espaco={k > 0}
-                          onEscolher={(valor) => responder(p, valor)}
+                          onEscolher={(valor) => responder(p, valor, i)}
                         />
                         {p.aviso?.(respostas) ? <p className="field-note">{p.aviso(respostas)}</p> : null}
                       </Fragment>

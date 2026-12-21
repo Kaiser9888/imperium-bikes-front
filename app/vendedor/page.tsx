@@ -257,7 +257,7 @@ export default function CentralVendedorPage() {
   }
 
   /* Voltar vai para a página principal */
-  const Topo = <TopoFocado titulo="Meus anúncios" voltarPara="/" />
+  const Topo = <TopoFocado titulo="Central do vendedor" voltarPara="/" />
 
   if (!isLoaded) {
     return (
