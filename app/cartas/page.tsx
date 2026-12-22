@@ -88,7 +88,7 @@ export default function CartasPage() {
     }, [])
 
     // a temporada atual aparece mesmo antes da primeira carta
-    const anos = Array.from(new Set([anoAtual, ...(temporadas ?? []).map((t) => t.temporada)])).sort((a, b) => b - a)
+    const anos = Array.from(new Set([anoAtual, new Date().getFullYear(), ...(temporadas ?? []).map((t) => t.temporada)])).sort((a, b) => b - a)
     const t = temporadas?.find((x) => x.temporada === ano)
     const contagem = (id: ModeloId): Contagem => t?.modelos.find((m) => m.modelo === id) ?? { modelo: id, total: 0, primeiro: 0, segundo: 0, terceiro: 0 }
 
