@@ -14,16 +14,18 @@ const cinzel = Cinzel({ subsets: ["latin"], weight: ["600", "800"], variable: "-
 const josefin = Josefin_Sans({ subsets: ["latin"], weight: ["400", "600", "700"], variable: "--font-josefin" })
 const oswald = Oswald({ subsets: ["latin"], weight: ["500", "700"], variable: "--font-oswald" })
 const assinaturaFonte = Mrs_Saint_Delafield({ subsets: ["latin"], weight: "400", variable: "--font-assinatura" })
+/** As mesmas fontes servem às cartas de 2027 (CartaMar). */
+export const fontesCarta = [cinzel, josefin, oswald, assinaturaFonte]
 
 const ROMANO = ["", "I", "II", "III"]
 const LUGAR = ["", "1º LUGAR", "2º LUGAR", "3º LUGAR"]
 const NIVEL: Record<string, string> = { ELITE: "ELITE", AMADOR: "AMADOR", INICIANTE: "INICIANTE" }
 /** Filete IMPERIUM BIKES no metal do lugar. */
-const METAL: Record<number, [string, string, string]> = { 1: ["#8a6417", "#e2bf62", "#fff2c4"], 2: ["#6f7782", "#d9dee4", "#ffffff"], 3: ["#6e3a22", "#d08a5a", "#ffe0c8"] }
-const COR_MOLDURA: Record<number, string> = { 1: "#e2bf62", 2: "#d9dee4", 3: "#d08a5a" }
+export const METAL: Record<number, [string, string, string]> = { 1: ["#8a6417", "#e2bf62", "#fff2c4"], 2: ["#6f7782", "#d9dee4", "#ffffff"], 3: ["#6e3a22", "#d08a5a", "#ffe0c8"] }
+export const COR_MOLDURA: Record<number, string> = { 1: "#e2bf62", 2: "#d9dee4", 3: "#d08a5a" }
 
 /** Orca (o "naipe" do Imperium) desenhada em vetor, na cor do metal. */
-function Orca() {
+export function Orca() {
     return (
         <svg viewBox="0 0 64 34" aria-hidden="true">
             <path
@@ -35,7 +37,7 @@ function Orca() {
 }
 
 /** Moldura de carta de baralho: cantos recortados para os índices, na cor do metal do lugar. */
-function MolduraBaralho({ cor, padrao, id }: { cor: string; padrao: boolean; id: string }) {
+export function MolduraBaralho({ cor, padrao, id }: { cor: string; padrao: boolean; id: string }) {
     const n = 46
     const painel = (i: number) => `M${i + n} ${i} H${250 - i} V${350 - i - n} L${250 - i - n} ${350 - i} H${i} V${i + n} Z`
     return (

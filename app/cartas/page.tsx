@@ -52,6 +52,15 @@ const MODELOS: { id: ModeloId; nome: string; quem: string; historia: string; niv
     },
 ]
 
+/** A partir de 2027: mesmos níveis (e mesmos ids no servidor), outros nomes e histórias. */
+const MAR_2027: Record<ModeloId, { nome: string; historia: string }> = {
+    VELUDO: { nome: "Onda Dourada", historia: "Só nos eventos oficiais. Ondas japonesas desenhadas em fio de ouro sobre laca azul-noite, moldura dupla no metal do lugar e o carimbo vermelho do Imperium. A mais rara de 2027." },
+    IBONE: { nome: "Cromo", historia: "Para quem chegou ao topo, e já está no próximo nível. Cromo líquido, neon ciano e magenta e o 27 gigante no metal do lugar: a carta mais futurista da temporada." },
+    GRAFITE: { nome: "Ignição", historia: "Cara de pôster de corrida: fogo, faísca e velocidade, com o texto vermelho correndo na lateral. A carta de quem acelera todo fim de semana." },
+    FLUIDO: { nome: "Maré Cheia", historia: "A primeira conquista. Debaixo d’água, à noite: a luz da lua entrando pela superfície e uma orca passando lá no fundo. O começo de quem está aprendendo a nadar." },
+}
+const doAno = (m: (typeof MODELOS)[number], ano: number) => (ano >= 2027 ? { ...m, ...MAR_2027[m.id] } : m)
+
 /** Carta-modelo ilustrativa (semente fixa por ano: o fundo do mostruário não muda a cada visita). */
 function modeloDe(m: (typeof MODELOS)[number], temporada: number, lugar: 1 | 2 | 3): Carta {
     return cartaIlustrativa({ lugar, oficial: m.oficial, nivel: m.nivel, categoria: m.quem, temporada, eventoId: `mostruario-${temporada}-${m.id}` })
@@ -66,7 +75,8 @@ const numero = (n: number) => n.toLocaleString("pt-BR")
  */
 export default function CartasPage() {
     const router = useRouter()
-    const anoAtual = new Date().getFullYear()
+    // a Temporada 2027 já fica à mostra antes da virada do ano (pedido do dono); depois segue o relógio
+    const anoAtual = Math.max(new Date().getFullYear(), 2027)
     const [temporadas, setTemporadas] = useState<Temporada[] | null>(null)
     const [ano, setAno] = useState(anoAtual)
     const [codigo, setCodigo] = useState("")
@@ -143,7 +153,8 @@ export default function CartasPage() {
 
                 {/* um bloco por modelo */}
                 <div className="mt-12 flex flex-col gap-16">
-                    {MODELOS.map((m) => {
+                    {MODELOS.map((modelo) => {
+                        const m = doAno(modelo, ano)
                         const c = contagem(m.id)
                         return (
                             <section key={m.id} aria-labelledby={`m-${m.id}`} className="grid gap-8 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:items-center">

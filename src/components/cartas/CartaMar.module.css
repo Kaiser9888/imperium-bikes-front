@@ -1,0 +1,96 @@
+/* Cartas da Temporada 2027, "O Mar". Medidas em cqw (a carta tem 100cqw x 140cqw). */
+.carta { width: 100%; max-width: 320px; aspect-ratio: 5 / 7; perspective: 1300px; cursor: pointer; display: block; }
+.carta:focus-visible { outline: 2px solid currentColor; outline-offset: 6px; border-radius: 14px; }
+.miolo { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform .65s cubic-bezier(.2, .7, .2, 1); transform: rotateY(var(--giro, 0deg)) rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg)); }
+.virada .miolo { --giro: 180deg; }
+@media (prefers-reduced-motion: reduce) { .miolo { transition: none; } }
+.face { position: absolute; inset: 0; border-radius: 12px; overflow: hidden; backface-visibility: hidden; container-type: inline-size; isolation: isolate; box-shadow: 0 26px 50px -20px rgba(0, 0, 0, .8), 0 4px 10px rgba(0, 0, 0, .3); font-family: var(--font-josefin), "Century Gothic", sans-serif; }
+.verso { transform: rotateY(180deg); }
+.fundo { position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 0; object-fit: cover; }
+.escurecido { filter: brightness(.38) saturate(.9); }
+.filtros { position: absolute; width: 0; height: 0; }
+.brilho { position: absolute; inset: 0; z-index: 70; pointer-events: none; mix-blend-mode: screen; opacity: .5; background: radial-gradient(circle at var(--mx, 30%) var(--my, 20%), rgba(255, 250, 230, .3), transparent 32%); }
+.filete { z-index: 90; }
+.l1 { --metal: #e2bf62; --metal-claro: #fff2c4; --metal-escuro: #8a6417; }
+.l2 { --metal: #d9dee4; --metal-claro: #ffffff; --metal-escuro: #5d6670; }
+.l3 { --metal: #d08a5a; --metal-claro: #ffe0c8; --metal-escuro: #7a3f20; }
+
+/* atleta: recorte (PNG sem fundo) solto; foto comum se funde no fundo pelas bordas */
+.recorte { position: absolute; z-index: 30; left: 8cqw; top: 12cqw; width: 84cqw; height: auto; pointer-events: none; }
+.foto { position: absolute; z-index: 30; left: 9cqw; top: 9cqw; width: 82cqw; height: 92cqw; object-fit: cover; pointer-events: none;
+  -webkit-mask-image: radial-gradient(75% 70% at 50% 45%, #000 55%, transparent 100%); mask-image: radial-gradient(75% 70% at 50% 45%, #000 55%, transparent 100%); }
+.semFoto { position: absolute; z-index: 30; left: 0; right: 0; top: 50cqw; text-align: center; font-family: var(--font-oswald), sans-serif; font-weight: 700; font-size: 4.4cqw; letter-spacing: .4em; color: var(--metal-claro); text-shadow: 0 0 1.4cqw rgba(0, 0, 0, .9); }
+.assinatura { position: absolute; z-index: 45; left: 10cqw; bottom: 31cqw; width: 52cqw; height: 18cqw; object-fit: contain; object-position: left bottom; transform: rotate(-8deg); }
+.assinaturaTexto { position: absolute; z-index: 45; left: 10cqw; bottom: 31cqw; font-family: var(--font-assinatura), cursive; font-size: 13cqw; line-height: 1; white-space: nowrap; transform: rotate(-8deg); color: #fff6e0; text-shadow: 0 .3cqw 1cqw rgba(0, 0, 0, .85); }
+
+/* cantos de baralho: lugar em romano + orca no lugar do naipe */
+.indice { position: absolute; z-index: 50; display: flex; flex-direction: column; align-items: center; gap: .6cqw; width: 14cqw; color: var(--metal); }
+.indice b { font-family: var(--font-cinzel), Georgia, serif; font-weight: 800; font-size: 8cqw; line-height: 1; text-shadow: 0 0 1.4cqw rgba(0, 0, 0, .6); }
+.indice svg { width: 9cqw; height: auto; filter: drop-shadow(0 0 .6cqw rgba(0, 0, 0, .7)); }
+.cima { left: 4.2cqw; top: 3.6cqw; }
+.baixo { right: 4.2cqw; bottom: 3.6cqw; transform: rotate(180deg); }
+
+/* nome do atleta e a linha do lugar */
+.nome { position: absolute; z-index: 55; left: 14cqw; right: 14cqw; bottom: 15cqw; text-align: center; line-height: 1; color: #fff; text-shadow: 0 .3cqw 0 #000, 0 0 1.6cqw rgba(0, 0, 0, .8); }
+.nome b { display: block; font-family: var(--font-oswald), "Arial Narrow", sans-serif; font-weight: 700; font-size: 7.2cqw; letter-spacing: .05em; text-transform: uppercase; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nome span { display: block; margin-top: 1.4cqw; font-weight: 700; font-size: 2.7cqw; letter-spacing: .3em; color: var(--metal-claro); }
+
+/* ---------- Maré Cheia (Iniciante) ---------- */
+.mare { background: #071447; }
+.mare .recorte { filter: drop-shadow(0 1.4cqw 1.6cqw rgba(0, 0, 10, .75)); }
+
+/* ---------- Ignição (Amador): pôster de corrida, fogo com margem preta e texto vertical vermelho ---------- */
+.ignicao { background: #0d0b0a; }
+.ignicao .fundo { inset: 5cqw 11cqw 5cqw 5cqw; width: calc(100% - 16cqw); height: calc(100% - 10cqw); }
+.ignicao .recorte { left: 5cqw; width: 80cqw; }
+.ignicao .foto { left: 6cqw; width: 78cqw; }
+.ignicao .indice { color: #f3e7c4; }
+.ignicao .indice b, .ignicao .indice svg { text-shadow: none; filter: none; }
+.ignicao .cima { left: 7.5cqw; top: 7cqw; }
+.ignicao .baixo { right: 13.5cqw; bottom: 7cqw; }
+.vertical { position: absolute; z-index: 55; right: 2.6cqw; top: 6cqw; writing-mode: vertical-rl; font-family: var(--font-oswald), sans-serif; font-weight: 700; font-size: 5.2cqw; letter-spacing: .12em; line-height: 1; color: #d72b2b; }
+.ignicao .nome { left: 9cqw; right: 15cqw; bottom: 11cqw; padding: 2cqw 1.5cqw 1.8cqw; background: #0d0b0a; color: #f3e7c4; text-shadow: none; }
+.ignicao .nome span { color: #ff8a3d; }
+.ignicao .assinatura, .ignicao .assinaturaTexto { left: 9cqw; bottom: 30cqw; }
+.ignicao .assinaturaTexto { color: #f3e7c4; text-shadow: none; }
+.ignicao .semFoto { color: #ff8a3d; text-shadow: none; }
+
+/* ---------- Cromo (Elite): futurista, fundo escuro com cromo e neon; atleta com contorno ciano ---------- */
+.cromo { background: #05060f; }
+.cromo .recorte, .cromo .foto { filter: contrast(1.08) saturate(1.1) drop-shadow(0 0 1.2cqw rgba(0, 229, 255, .55)) drop-shadow(0 1.6cqw 2cqw rgba(0, 0, 0, .8)); }
+.ano { position: absolute; z-index: 10; left: 0; right: 0; top: 4cqw; text-align: center; font-family: var(--font-josefin), sans-serif; font-weight: 400; font-size: 62cqw; line-height: 1; letter-spacing: -.04em;
+  background: linear-gradient(160deg, var(--metal-escuro), var(--metal) 45%, var(--metal-claro) 55%, var(--metal) 65%, var(--metal-escuro)); -webkit-background-clip: text; background-clip: text; color: transparent; opacity: .9; }
+.cromo .ano { opacity: .75; filter: drop-shadow(0 0 2cqw rgba(255, 0, 200, .35)); }
+.cromo .nome span { color: #7df3ff; }
+
+/* ---------- Onda Dourada (Edição Oficial): ondas japonesas em ouro sobre laca, moldura dupla e o carimbo ---------- */
+.ouro { background: #070d1c; }
+/* moldura dupla no metal do lugar */
+.ouro::after { content: ""; position: absolute; z-index: 20; inset: 6cqw; border: .35cqw solid var(--metal); outline: .18cqw solid var(--metal); outline-offset: -1.6cqw; border-radius: .6cqw; pointer-events: none; opacity: .9; }
+.verso.ouro::after { inset: 6cqw; }
+.ouro .recorte { left: 10cqw; top: 20cqw; width: 80cqw; filter: drop-shadow(0 1.6cqw 2cqw rgba(0, 0, 0, .85)); }
+.ouro .foto { top: 18cqw; }
+.selo { position: absolute; z-index: 56; right: 9cqw; top: 9cqw; width: 14cqw; height: 14cqw; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 1cqw; color: #f6e7c8; background: #a3162a; box-shadow: 0 .6cqw 1.4cqw rgba(0, 0, 0, .6), inset 0 0 0 .5cqw rgba(246, 231, 200, .25); transform: rotate(-6deg); line-height: 1; }
+.selo b { font-family: var(--font-cinzel), Georgia, serif; font-weight: 800; font-size: 6cqw; }
+.selo small { margin-top: .6cqw; font-size: 1.6cqw; font-weight: 700; letter-spacing: .14em; }
+.ouro .nome { bottom: 11cqw; left: 10cqw; right: 10cqw; text-shadow: none; }
+.ouro .nome b { font-family: var(--font-cinzel), Georgia, serif; font-weight: 800; font-size: 6.6cqw; letter-spacing: .05em; color: transparent; -webkit-background-clip: text; background-clip: text;
+  background-image: linear-gradient(180deg, var(--metal-claro), var(--metal) 50%, var(--metal-escuro)); filter: drop-shadow(0 .3cqw .4cqw rgba(0, 0, 0, .9)); }
+.ouro .nome span { margin-top: 1.4cqw; color: #f1e4c8; font-size: 2.4cqw; letter-spacing: .26em; text-shadow: 0 .2cqw .6cqw #000; }
+.ouro .assinatura, .ouro .assinaturaTexto { bottom: 25cqw; }
+.ouro .assinaturaTexto { color: var(--metal-claro); }
+
+/* ---------- verso ---------- */
+.ficha { position: absolute; z-index: 40; inset: 16cqw 13cqw 30cqw; display: flex; flex-direction: column; color: #f4efe6; text-shadow: 0 .2cqw .6cqw rgba(0, 0, 0, .8); }
+.ficha .marca { text-align: center; font-family: var(--font-cinzel), Georgia, serif; font-weight: 800; font-size: 6.4cqw; letter-spacing: .14em; color: var(--metal); }
+.ficha .quem { text-align: center; margin-top: 3cqw; font-family: var(--font-oswald), sans-serif; font-weight: 700; font-size: 6cqw; letter-spacing: .05em; text-transform: uppercase; }
+.ficha .sub { text-align: center; font-weight: 700; font-size: 2.6cqw; letter-spacing: .28em; color: var(--metal-claro); margin-top: .6cqw; }
+.ficha table { margin-top: 3.4cqw; width: 100%; border-collapse: collapse; font-size: 3cqw; }
+.ficha td { padding: 1.2cqw 0; border-bottom: 1px solid rgba(255, 255, 255, .18); }
+.ficha td:first-child { letter-spacing: .2em; font-size: 2.4cqw; text-transform: uppercase; opacity: .75; }
+.ficha td:last-child { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.autentica { position: absolute; z-index: 40; left: 13cqw; right: 13cqw; bottom: 12cqw; display: flex; gap: 3cqw; align-items: center; color: #f4efe6; font-size: 2.6cqw; line-height: 1.4; letter-spacing: .05em; }
+.autentica svg { width: 14cqw; height: 14cqw; flex: none; }
+.autentica b { display: block; font-family: ui-monospace, Consolas, monospace; font-size: 3.4cqw; letter-spacing: .08em; color: var(--metal-claro); }
+.verso.ignicao .ficha, .verso.ignicao .autentica { left: 11cqw; right: 17cqw; }
+.vazia, .mostruario { cursor: default; }
