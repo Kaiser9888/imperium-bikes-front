@@ -1,0 +1,17 @@
+# Avisa (com pull request) quando uma biblioteca do site tem versão nova ou falha de segurança.
+# Minor/patch vêm juntas num PR só por semana para não lotar a caixa.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+    open-pull-requests-limit: 5
+    groups:
+      bibliotecas:
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly

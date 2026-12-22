@@ -1,0 +1,26 @@
+# Confere os tipos do TypeScript a cada envio e em todo pull request (inclusive os do Dependabot).
+# O build completo já roda na Vercel.
+# ponytail: o lint ficou de fora porque hoje tem 2 erros antigos (setState dentro de effect em
+# carteira/page.tsx e UserSyncContext.tsx); depois de corrigir, adicionar "- run: npm run lint".
+name: Verificação
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tipos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+      - run: npm ci
+      - run: npx tsc --noEmit
