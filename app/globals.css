@@ -1058,18 +1058,30 @@ mux-player.mux-player-cover {
 }
 
 /* Mapa de eventos: a luz do estado pulsa como um ponto de radar */
-.mapa-pulso {
-    transform-box: fill-box;
-    transform-origin: center;
-    animation: mapa-pulso 2.2s ease-out infinite;
+/* Mapa de eventos: os estados acesos aparecem do norte para o sul quando a página abre */
+.mapa-acende {
+    animation: mapa-acende 700ms cubic-bezier(.2, .7, .2, 1) var(--atraso, 0ms) backwards;
 }
-@keyframes mapa-pulso {
-    from { transform: scale(1); opacity: .7; }
-    to { transform: scale(3.2); opacity: 0; }
+@keyframes mapa-acende {
+    from { opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-    .mapa-pulso { animation: none; opacity: 0; }
+    .mapa-acende { animation: none; }
 }
+/* Placa de número de prova: os dois furos da braçadeira no alto */
+.placa-prova::before,
+.placa-prova::after {
+    content: "";
+    position: absolute;
+    top: 3px;
+    width: 3px;
+    height: 3px;
+    border-radius: 9999px;
+    background: currentColor;
+    opacity: .35;
+}
+.placa-prova::before { left: 4px; }
+.placa-prova::after { right: 4px; }
 
 /* Fileiras que se arrastam para o lado sem mostrar a barra de rolagem */
 @utility scrollbar-none {

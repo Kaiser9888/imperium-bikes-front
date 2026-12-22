@@ -4,16 +4,26 @@
 import Image from "next/image"
 import Link from "next/link"
 import { useEffect, useMemo, useState } from "react"
-import { ArrowRight, Plus, Search } from "lucide-react"
+import { ArrowRight, Plus, Search, X } from "lucide-react"
 
 import { AppShell } from "@/components/layout/app-shell"
 import { CapaEvento } from "@/components/torneios/CapaEvento"
 import { MapaBrasil } from "@/components/torneios/MapaBrasil"
+import { NOMES_UF } from "@/components/torneios/mapa-brasil-dados"
 import { formatarPreco, partesDaData, textoDaPremiacao } from "@/lib/format"
 import { cn } from "@/lib/utils"
 import { tournamentService, type Tournament, type TournamentStatus } from "@/services/tournamentService"
 
 type Filtro = "todos" | TournamentStatus
+
+/** Para a busca: sem acento e minúsculo ("sao paulo" acha "São Paulo"). */
+const simples = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+
+/** Acontecendo e abertos primeiro, do mais próximo ao mais longe; encerrados no fim, do mais recente. */
+const PESO: Record<TournamentStatus, number> = { andamento: 0, aberto: 1, encerrado: 2 }
+const naOrdem = (a: Tournament, b: Tournament) =>
+    PESO[a.status] - PESO[b.status] ||
+    (a.status === "encerrado" ? b.dataInicio.localeCompare(a.dataInicio) : a.dataInicio.localeCompare(b.dataInicio))
 
 const FILTROS: { id: Filtro; label: string }[] = [
     { id: "todos", label: "Todos" },
@@ -40,24 +50,35 @@ export default function TorneiosPage() {
         return () => { active = false }
     }, [])
 
+    // Abas contam dentro do estado escolhido no mapa
     const contagem = useMemo(() => {
-        const c: Record<Filtro, number> = { todos: torneios.length, aberto: 0, andamento: 0, encerrado: 0 }
-        for (const t of torneios) c[t.status]++
+        const doEstado = uf ? torneios.filter((t) => t.estado === uf) : torneios
+        const c: Record<Filtro, number> = { todos: doEstado.length, aberto: 0, andamento: 0, encerrado: 0 }
+        for (const t of doEstado) c[t.status]++
         return c
-    }, [torneios])
+    }, [torneios, uf])
+    // O painel fala do Brasil todo, não do estado escolhido
+    const abertosNoBrasil = useMemo(() => torneios.filter((t) => t.status === "aberto").length, [torneios])
 
-    const porEstado = useMemo(() => {
-        const c: Record<string, number> = {}
-        for (const t of torneios) if (t.estado) c[t.estado] = (c[t.estado] ?? 0) + 1
-        return c
-    }, [torneios])
+    /** Trocar de aba: se o estado escolhido não tem nada nela, solta o estado (senão a lista fica vazia). */
+    const trocarFiltro = (f: Filtro) => {
+        setFiltro(f)
+        if (uf && !torneios.some((t) => t.estado === uf && (f === "todos" || t.status === f))) setUf(null)
+    }
+
+    // O mapa acompanha a aba escolhida (Inscrições abertas acende só onde dá para se inscrever)
+    const doMapa = useMemo(() => torneios.filter((t) => filtro === "todos" || t.status === filtro), [torneios, filtro])
 
     const visiveis = useMemo(() => {
-        const termo = busca.trim().toLowerCase()
-        return torneios.filter((t) =>
-            (filtro === "todos" || t.status === filtro) &&
-            (!uf || t.estado === uf) &&
-            (!termo || t.nome.toLowerCase().includes(termo) || t.local.toLowerCase().includes(termo)))
+        const termo = simples(busca.trim())
+        return torneios
+            .filter((t) =>
+                (filtro === "todos" || t.status === filtro) &&
+                (!uf || t.estado === uf) &&
+                (!termo ||
+                    [t.nome, t.local, NOMES_UF[t.estado] ?? ""].some((x) => simples(x).includes(termo)) ||
+                    simples(t.estado) === termo))
+            .sort(naOrdem)
     }, [torneios, filtro, busca, uf])
 
     return (
@@ -69,7 +90,7 @@ export default function TorneiosPage() {
                         {new Date().getFullYear()}
                     </span>
                     <Image src="/sigillum/lorica.jpg" alt="" width={430} height={600} aria-hidden="true" className="pointer-events-none absolute -right-14 -top-4 -z-10 h-80 w-auto select-none opacity-[0.05] invert mix-blend-screen sm:-top-6 sm:right-[22%] sm:h-[130%]" />
-                    <div className="lg:grid lg:grid-cols-[1fr_26rem] lg:items-center lg:gap-10">
+                    <div className="lg:grid lg:grid-cols-[1fr_30rem] lg:items-center lg:gap-10">
                         <div>
                             {/* Criar evento na mesma linha do rótulo: o painel fica mais baixo e a lista aparece antes */}
                             <div className="flex items-center justify-between gap-4">
@@ -85,8 +106,8 @@ export default function TorneiosPage() {
                             <p className="type-body-small mt-2 max-w-sm text-white/75">
                                 {carregando
                                     ? "Buscando o que vem por aí…"
-                                    : contagem.aberto > 0
-                                        ? `${contagem.aberto} ${contagem.aberto === 1 ? "evento com inscrição aberta" : "eventos com inscrições abertas"} agora.`
+                                    : abertosNoBrasil > 0
+                                        ? `${abertosNoBrasil} ${abertosNoBrasil === 1 ? "evento com inscrição aberta" : "eventos com inscrições abertas"} agora.`
                                         : "Nenhuma inscrição aberta no momento. Que tal organizar o próximo?"}
                             </p>
                             <Link href="/cartas" className="type-caption mt-3 inline-flex items-center gap-1.5 font-semibold text-white/80 underline underline-offset-4 hover:text-white">
@@ -97,7 +118,7 @@ export default function TorneiosPage() {
                         {/* O mapa faz parte do painel: some só enquanto carrega ou se deu erro */}
                         {!carregando && !erro && (
                             <MapaBrasil
-                                contagem={porEstado}
+                                eventos={doMapa}
                                 selecionado={uf}
                                 onSelecionar={setUf}
                                 className="mt-5 border-t border-white/10 pt-4 lg:mt-0 lg:border-l lg:border-t-0 lg:pl-10 lg:pt-0"
@@ -114,7 +135,7 @@ export default function TorneiosPage() {
                                 <button
                                     key={f.id}
                                     type="button"
-                                    onClick={() => setFiltro(f.id)}
+                                    onClick={() => trocarFiltro(f.id)}
                                     aria-pressed={filtro === f.id}
                                     className="line-btn line-btn--sm line-btn--muted"
                                 >
@@ -122,6 +143,18 @@ export default function TorneiosPage() {
                                     <span className="font-medium tabular-nums opacity-60">{contagem[f.id]}</span>
                                 </button>
                             ))}
+                            {/* Estado escolhido no mapa: aparece aqui, junto da lista, e sai com um toque */}
+                            {uf && (
+                                <button
+                                    type="button"
+                                    onClick={() => setUf(null)}
+                                    aria-label={`Tirar o filtro ${NOMES_UF[uf]}`}
+                                    className="inline-flex shrink-0 cursor-pointer items-center gap-1.5 self-center rounded-full bg-brand px-3 py-1 text-sm font-medium text-white"
+                                >
+                                    {NOMES_UF[uf]}
+                                    <X className="size-3.5" aria-hidden="true" />
+                                </button>
+                            )}
                         </div>
                     </div>
                     <label className="relative md:w-72">
@@ -131,7 +164,7 @@ export default function TorneiosPage() {
                             type="search"
                             value={busca}
                             onChange={(e) => setBusca(e.target.value)}
-                            placeholder="Nome ou cidade"
+                            placeholder="Nome, cidade ou estado"
                             className="w-full rounded-lg bg-surface py-2.5 pl-10 pr-3 text-base outline-none md:text-sm"
                         />
                     </label>
@@ -141,7 +174,7 @@ export default function TorneiosPage() {
                     <p role="alert" className="type-body-small mt-6 border-l-2 border-destructive pl-3 text-destructive">{erro}</p>
                 )}
 
-                <ul className="mt-6 grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+                <ul id="lista-eventos" className="mt-6 scroll-mt-24 grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
                     {carregando && [0, 1, 2].map((i) => (
                         <li key={i} aria-hidden="true">
                             <div className="aspect-[4/3] animate-pulse rounded-lg bg-surface-muted" />
@@ -160,7 +193,7 @@ export default function TorneiosPage() {
                         <p className="type-body-small mt-2 max-w-md text-muted-foreground">
                             {torneios.length === 0
                                 ? "Crie o primeiro: coloque nome, data e local, e as inscrições abrem na hora."
-                                : "Tente outro nome, outra cidade ou volte para todos os eventos."}
+                                : "Tente outro nome, outra cidade, outro estado ou volte para todos os eventos."}
                         </p>
                         {torneios.length > 0 && (
                             <div className="mt-6">
