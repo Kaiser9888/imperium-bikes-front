@@ -129,7 +129,8 @@ function LiveStudio() {
             if (!video.isLive) setEnded(true);
         };
         void checar();
-        const timer = setInterval(checar, 5000);
+        // 15 s: a cada 5 s, uma live de 2 h fazia ~1.400 consultas ao servidor só desta aba
+        const timer = setInterval(checar, 15000);
         return () => {
             ativo = false;
             clearInterval(timer);
@@ -473,6 +474,7 @@ function ComoTransmitir() {
                     <li>No OBS ou Streamlabs: Configurações → Transmissão → Serviço “Personalizado”.</li>
                     <li>Cole o servidor e a chave abaixo.</li>
                     <li>Em Saída, use 720p ou 1080p a 30 fps, de 3.000 a 6.000 kbps, e intervalo de quadro-chave de 2 s.</li>
+                    <li>Codificador de vídeo: <strong className="text-foreground">H.264</strong> (x264 ou NVENC H.264). Com HEVC/H.265 ou AV1 a live sai só com som.</li>
                     <li>Clique em “Iniciar transmissão”. Em alguns segundos esta página mostra “ao vivo”.</li>
                 </ol>
             ) : (
@@ -480,6 +482,7 @@ function ComoTransmitir() {
                     <li>Instale um app que transmite por RTMP, como o Larix Broadcaster ou o PRISM Live (grátis, Android e iPhone).</li>
                     <li>Crie uma conexão RTMP personalizada e cole o servidor e a chave abaixo (no Larix, junte os dois: servidor/chave).</li>
                     <li>Grave na horizontal, em 720p, de preferência no Wi-Fi ou com 4G bom.</li>
+                    <li>Nas configurações de vídeo do app, escolha o codec <strong className="text-foreground">H.264</strong>. Com HEVC/H.265 a live sai só com som.</li>
                     <li>Toque em transmitir. Em alguns segundos esta página mostra “ao vivo”.</li>
                 </ol>
             )}

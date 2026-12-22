@@ -7,12 +7,20 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { RadioCard } from "@/components/ui/radio-group";
 import { Textarea } from "@/components/ui/textarea";
-import { editarVideo } from "@/lib/videos/api";
+import { editarVideo, mudarVisibilidade } from "@/lib/videos/api";
 import type { VideoItem } from "@/lib/videos/types";
 
+const VISIBILIDADES = [
+  { valor: "PUBLIC", titulo: "Público", texto: "Aparece no feed, na busca e no seu canal." },
+  { valor: "UNLISTED", titulo: "Não listado", texto: "Só quem tem o link assiste." },
+  { valor: "PRIVATE", titulo: "Privado", texto: "Só você vê." },
+] as const;
+type Visibilidade = (typeof VISIBILIDADES)[number]["valor"];
+
 /**
- * Título e descrição depois de publicar. Memento não tem título próprio: a descrição vira o
+ * Título, descrição e quem vê, depois de publicar. Memento não tem título próprio: a descrição vira o
  * título (como na hora de publicar). As hashtags saem do texto.
  */
 export function EditarVideo({
@@ -40,6 +48,9 @@ function Formulario({ video, onFechar, onSalvo }: { video: VideoItem; onFechar: 
   const [titulo, setTitulo] = useState(video.title ?? "");
   const [descricao, setDescricao] = useState(video.description ?? "");
   const [salvando, setSalvando] = useState(false);
+  // Vídeo antigo com senha aparece como privado (o site não tem onde digitar a senha)
+  const inicial: Visibilidade = video.visibility === "UNLISTED" || video.visibility === "PRIVATE" ? video.visibility : video.visibility === "PASSWORD_PROTECTED" ? "PRIVATE" : "PUBLIC";
+  const [visibilidade, setVisibilidade] = useState<Visibilidade>(inicial);
 
   const tituloFinal = memento ? descricao.trim().slice(0, 60) : titulo.trim();
   const ok = tituloFinal.length >= 3;
@@ -51,7 +62,8 @@ function Formulario({ video, onFechar, onSalvo }: { video: VideoItem; onFechar: 
     try {
       const token = await getToken();
       if (!token) throw new Error("Sua sessão expirou. Entre novamente.");
-      onSalvo(await editarVideo(token, video.id, tituloFinal, descricao.trim()));
+      if (visibilidade !== video.visibility) await mudarVisibilidade(token, video.id, visibilidade);
+      onSalvo({ ...(await editarVideo(token, video.id, tituloFinal, descricao.trim())), visibility: visibilidade });
       toast.success("Vídeo atualizado");
       onFechar();
     } catch (cause) {
@@ -83,6 +95,15 @@ function Formulario({ video, onFechar, onSalvo }: { video: VideoItem; onFechar: 
           placeholder="#hashtags entram aqui"
         />
       </div>
+      <fieldset className="flex flex-col gap-2">
+        <legend className="mb-2 text-sm font-medium">Quem pode ver</legend>
+        {VISIBILIDADES.map((v) => (
+          <RadioCard key={v.valor} name="visibilidade" value={v.valor} checked={visibilidade === v.valor} onChange={() => setVisibilidade(v.valor)}>
+            <span className="block">{v.titulo}</span>
+            <span className="block text-xs font-normal text-muted-foreground">{v.texto}</span>
+          </RadioCard>
+        ))}
+      </fieldset>
       <DialogFooter>
         <Button type="button" variant="outline" onClick={onFechar} disabled={salvando}>
           Cancelar

@@ -1,5 +1,7 @@
 export type VideoPlatform = "DIRECT" | "YOUTUBE" | "VIMEO";
 
+export type VideoVisibility = "PUBLIC" | "UNLISTED" | "PRIVATE" | "PASSWORD_PROTECTED";
+
 export type VideoStatus ="UPLOADING" | "PROCESSING" | "READY" | "PUBLISHED" | "FAILED" | "REMOVED";
 
 export interface VideoItem {
@@ -35,6 +37,8 @@ export interface VideoItem {
     status?: VideoStatus;
     /** DIRECT = Mux (upload ou live daqui); YOUTUBE = player do YouTube em videoUrl (embed). */
     platform?: VideoPlatform;
+    /** Quem vê: PUBLIC no feed; UNLISTED só com o link; PRIVATE só o dono. */
+    visibility?: VideoVisibility;
     /** Evento marcado no vídeo (aparece na página do evento). */
     tournamentId?: string | null;
     tournamentName?: string | null;

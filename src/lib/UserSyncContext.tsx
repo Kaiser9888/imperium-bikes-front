@@ -36,42 +36,35 @@ const UserSyncContext = createContext<UserSyncContextValue>({
 });
 
 export function UserSyncProvider({ children }: { children: ReactNode }) {
-  const { isSignedIn, isLoaded } = useUser();
-  const [isSynced, setIsSynced] = useState(false);
-  const [isSyncing, setIsSyncing] = useState(false);
-  const [syncError, setSyncError] = useState(false);
-  const [backendUserId, setBackendUserId] = useState<string | null>(null);
+  const { isSignedIn, isLoaded, user } = useUser();
+  const userId = user?.id ?? null;
+  // Resultado do sync guardado com a conta do Clerk a que se refere: trocar de conta (ou sair)
+  // invalida sozinho, sem zerar estado dentro do effect (isso renderizava em cascata)
+  const [sync, setSync] = useState<{ userId: string; ok: boolean; backendUserId: string | null } | null>(null);
 
-  // Garante que o sync só rode UMA vez por sessão de login, mesmo que o
-  // componente re-renderize várias vezes.
-  const jaSincronizouRef = useRef(false);
+  // Garante que o sync só rode UMA vez por conta logada, mesmo que o componente re-renderize várias vezes.
+  const sincronizadoParaRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (!isLoaded) return;
 
-    if (!isSignedIn) {
-      // Usuário deslogou (ou ainda não logou): reseta para a próxima sessão.
-      jaSincronizouRef.current = false;
-      setIsSynced(false);
-      setIsSyncing(false);
-      setBackendUserId(null);
-      setSyncError(false);
+    if (!isSignedIn || !userId) {
+      // Usuário deslogou (ou ainda não logou): a próxima sessão sincroniza de novo
+      sincronizadoParaRef.current = null;
       // Favoritos da conta que saiu não ficam no aparelho para a próxima pessoa
       esquecerFavoritosDaConta();
       return;
     }
 
-    if (jaSincronizouRef.current) return;
-    jaSincronizouRef.current = true;
+    if (sincronizadoParaRef.current === userId) return;
+    sincronizadoParaRef.current = userId;
 
-    setIsSyncing(true);
     api
       .post("/api/users/sync")
       .then((res) => {
-        setBackendUserId(res.data?.id ? String(res.data.id) : null);
+        setSync({ userId, ok: true, backendUserId: res.data?.id ? String(res.data.id) : null });
         // Favoritos da conta aparecem em qualquer aparelho
         void sincronizarFavoritos();
-        setIsSynced(true);
       })
       .catch((err) => {
         console.error("[AutoSync] Erro:", err);
@@ -80,13 +73,17 @@ export function UserSyncProvider({ children }: { children: ReactNode }) {
         // sabe criar o usuário sozinho na primeira requisição autenticada
         // que chegar, então não faz sentido travar a UI inteira por causa
         // de uma falha isolada nesse endpoint específico.
-        setSyncError(true);
-        setIsSynced(true);
+        setSync({ userId, ok: false, backendUserId: null });
         // O backend cria o usuário na 1ª chamada autenticada: os favoritos ainda podem sincronizar
         void sincronizarFavoritos();
-      })
-      .finally(() => setIsSyncing(false));
-  }, [isLoaded, isSignedIn]);
+      });
+  }, [isLoaded, isSignedIn, userId]);
+
+  const atual = isSignedIn && sync !== null && sync.userId === userId ? sync : null;
+  const isSynced = atual !== null;
+  const isSyncing = Boolean(isSignedIn) && !isSynced;
+  const syncError = atual !== null && !atual.ok;
+  const backendUserId = atual?.backendUserId ?? null;
 
   return (
     <UserSyncContext.Provider value={{ isSynced, isSyncing, syncError, backendUserId }}>

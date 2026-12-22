@@ -2,7 +2,7 @@
 "use client";
 
 import { useAuth } from "@clerk/nextjs";
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState } from "react";
 import { apiFetch } from "@/lib/apiClient";
 import { useUserSync } from "@/lib/UserSyncContext";
 import type { CarteiraResponse, TransacaoResponse, PageResponse } from "@/types/carteira";
@@ -33,33 +33,29 @@ export default function CarteiraPage() {
   const [loading, setLoading] = useState(true);
   const [erro, setErro] = useState<string | null>(null);
 
-  const carregarCarteira = useCallback(async () => {
-    const data = await apiFetch<CarteiraResponse>("/api/carteira", getToken);
-    setCarteira(data);
-  }, [getToken]);
-
-  const carregarStatusConta = useCallback(async () => {
-    const data = await apiFetch<ContaConectadaResponse>("/api/conta-conectada/status", getToken);
-    setStatusConta(data);
-  }, [getToken]);
-
-  const carregarExtrato = useCallback(async (page: number) => {
-    const data = await apiFetch<PageResponse<TransacaoResponse>>(
-      `/api/carteira/extrato?page=${page}&size=10`,
-      getToken
-    );
-    setExtrato(data.content);
-    setTotalPaginas(data.totalPages);
-  }, [getToken]);
-
   useEffect(() => {
     // Além de logado, agora também esperamos o sync inicial terminar.
     if (!isLoaded || !isSignedIn || !isSynced) return;
-    setLoading(true);
-    Promise.all([carregarCarteira(), carregarStatusConta(), carregarExtrato(pagina)])
-      .catch(() => setErro("Não foi possível carregar sua carteira."))
-      .finally(() => setLoading(false));
-  }, [isLoaded, isSignedIn, isSynced, pagina, carregarCarteira, carregarStatusConta, carregarExtrato]);
+    let ativo = true;
+    // O estado só muda quando as respostas chegam (setState síncrono no effect renderiza em cascata)
+    Promise.all([
+      apiFetch<CarteiraResponse>("/api/carteira", getToken),
+      apiFetch<ContaConectadaResponse>("/api/conta-conectada/status", getToken),
+      apiFetch<PageResponse<TransacaoResponse>>(`/api/carteira/extrato?page=${pagina}&size=10`, getToken),
+    ])
+      .then(([dadosCarteira, dadosConta, dadosExtrato]) => {
+        if (!ativo) return;
+        setCarteira(dadosCarteira);
+        setStatusConta(dadosConta);
+        setExtrato(dadosExtrato.content);
+        setTotalPaginas(dadosExtrato.totalPages);
+      })
+      .catch(() => ativo && setErro("Não foi possível carregar sua carteira."))
+      .finally(() => ativo && setLoading(false));
+    return () => {
+      ativo = false;
+    };
+  }, [isLoaded, isSignedIn, isSynced, pagina, getToken]);
 
   if (!isLoaded) return <Loader className="py-24" />;
   if (!isSignedIn) {
@@ -98,7 +94,7 @@ export default function CarteiraPage() {
           <div className="flex items-center justify-center gap-4 mt-4 text-sm text-muted-foreground">
             <button
               disabled={pagina === 0}
-              onClick={() => setPagina((p) => Math.max(0, p - 1))}
+              onClick={() => { setLoading(true); setPagina((p) => Math.max(0, p - 1)); }}
               className="px-3 py-1.5 rounded-md border border-border bg-secondary text-secondary-foreground disabled:opacity-40 disabled:cursor-not-allowed hover:bg-secondary/80 transition-colors"
             >
               Anterior
@@ -108,7 +104,7 @@ export default function CarteiraPage() {
             </span>
             <button
               disabled={pagina + 1 >= totalPaginas}
-              onClick={() => setPagina((p) => p + 1)}
+              onClick={() => { setLoading(true); setPagina((p) => p + 1); }}
               className="px-3 py-1.5 rounded-md border border-border bg-secondary text-secondary-foreground disabled:opacity-40 disabled:cursor-not-allowed hover:bg-secondary/80 transition-colors"
             >
               Próxima

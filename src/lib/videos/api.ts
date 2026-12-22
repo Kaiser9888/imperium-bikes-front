@@ -409,6 +409,11 @@ export async function fetchMyStats(token: string, dias: number): Promise<CanalSt
     return getJson(`/api/videos/my-stats?dias=${dias}`, token);
 }
 
+/** O dono escolhe quem vê o vídeo (com senha fica de fora: o site não tem onde digitar a senha). */
+export async function mudarVisibilidade(token: string, videoId: string, visibilidade: "PUBLIC" | "UNLISTED" | "PRIVATE"): Promise<void> {
+    await send(`/api/videos/${encodeURIComponent(videoId)}/visibility?visibility=${visibilidade}`, token, "PUT");
+}
+
 /** O dono corrige título e descrição de um vídeo já publicado. */
 export async function editarVideo(token: string, videoId: string, title: string, description: string): Promise<VideoItem> {
     const res = await send(`/api/videos/${encodeURIComponent(videoId)}`, token, "PUT", { title, description });
