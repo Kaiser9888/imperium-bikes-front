@@ -81,7 +81,7 @@ export const topicos: Topico[] = [
         perguntas: [
             {
                 pergunta: "Como sei que meu dinheiro está protegido?",
-                resposta: "O pagamento é feito pelo Stripe e fica retido até você confirmar que recebeu, ou até acabar o prazo de disputa (7 dias mais o prazo do frete, contados de quando o vendedor posta). Na retirada em mãos, ele só é liberado com o seu código de retirada. Se der problema, abra uma disputa no pedido e o valor não vai para o vendedor.",
+                resposta: "O pagamento é feito pelo Stripe e fica retido até você confirmar que recebeu, ou até a entrega ser comprovada e acabar o prazo de disputa. Sem a sua confirmação nem a da transportadora, a equipe confere o rastreio antes de liberar. Na retirada em mãos, ele só é liberado com o seu código de retirada. Se der problema, abra uma disputa no pedido e o valor não vai para o vendedor.",
             },
             {
                 pergunta: "Quais formas de pagamento posso usar?",
@@ -93,7 +93,7 @@ export const topicos: Topico[] = [
             },
             {
                 pergunta: "Me arrependi da compra. E agora?",
-                resposta: "Você tem 7 dias a partir do recebimento para desistir, com devolução de tudo que pagou, inclusive o frete. Abra a disputa em Minhas compras.",
+                resposta: "Você tem 7 dias a partir do recebimento para desistir, com devolução de tudo que pagou, inclusive o frete. Abra a disputa em Minhas compras. Se já confirmou o recebimento, fale com o suporte.",
                 link: { href: "/reembolso#arrependimento", label: "Ver Política de Reembolso" },
             },
             {
@@ -147,8 +147,8 @@ export const topicos: Topico[] = [
             {
                 pergunta: "Quando recebo o dinheiro da venda?",
                 resposta: ETIQUETA_AUTOMATICA
-                    ? "Quando o comprador confirma o recebimento, ou quando acaba o prazo de disputa. O frete não entra no valor: ele já pagou a etiqueta que o site gerou para você. Aí o valor é transferido pelo Stripe para a sua conta de recebimentos, e o Stripe deposita na sua conta bancária."
-                    : "Quando o comprador confirma o recebimento, ou quando acaba o prazo de disputa. O frete que o comprador pagou vem junto. Aí o valor é transferido pelo Stripe para a sua conta de recebimentos, e o Stripe deposita na sua conta bancária.",
+                    ? "Quando o comprador confirma o recebimento. Se ele não confirmar, a entrega é conferida pelo rastreio depois do prazo de disputa. O frete não entra no valor: ele já pagou a etiqueta que o site gerou para você. Aí o valor é transferido pelo Stripe para a sua conta de recebimentos, e o Stripe deposita na sua conta bancária."
+                    : "Quando o comprador confirma o recebimento. Se ele não confirmar, a entrega é conferida pelo rastreio depois do prazo de disputa. O frete que o comprador pagou vem junto. Aí o valor é transferido pelo Stripe para a sua conta de recebimentos, e o Stripe deposita na sua conta bancária.",
                 link: { href: "/carteira", label: "Abrir Carteira" },
             },
             {

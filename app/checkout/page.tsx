@@ -593,9 +593,11 @@ function CheckoutContent() {
         </Button>
         <p className="type-caption mt-3 flex items-center justify-center gap-1.5 text-center text-muted-foreground">
           <ShieldCheck className="size-4 shrink-0 text-success" aria-hidden="true" />
-          {varios ? "Um pagamento só. Cada vendedor recebe depois que você confirma a entrega do item dele." : "O vendedor só recebe depois que você confirma o recebimento ou acaba o prazo para reclamar."}
+          {varios ? "Um pagamento só. Cada vendedor recebe depois que você confirma a entrega do item dele." : temEnvio
+              ? "O vendedor só recebe depois que você confirma o recebimento ou que a entrega é comprovada."
+              : "O vendedor só recebe quando você passar o código, depois de conferir."}
         </p>
-        {temCombinado && (
+        {temCombinado && varios && (
           <p className="type-caption mt-2 text-center text-muted-foreground">
             Envio combinado: o vendedor só recebe quando você passar o código. Só passe o código depois que o produto chegar.
           </p>

@@ -28,7 +28,7 @@ export default function SaldoCard({ carteira }: { carteira: CarteiraResponse }) 
           {formatarPreco(carteira.saldoPendente)}
         </span>
         <span className="text-xs text-muted-foreground mt-1">
-          Liberado quando o comprador confirma a entrega ou o prazo para reclamar acaba
+          Liberado quando o comprador confirma a entrega ou depois que ela é comprovada
         </span>
       </div>
     </div>

@@ -23,7 +23,7 @@ export default function ProtecaoPage() {
     return (
         <Documento
             titulo="Proteção Imperium"
-            resumo="Paga por quem compra, só quando compra. Segura o seu dinheiro até a bike chegar."
+            resumo="Paga por quem compra, só quando compra. Segura o seu dinheiro até o produto chegar."
             secoes={secoes}
         >
             <Secao id="garante" titulo="1. O que ela garante">

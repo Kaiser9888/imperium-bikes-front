@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useId, useState } from "react"
 import Link from "next/link"
 import { AlertTriangle, Check, Copy, ExternalLink, Loader2, PackageCheck, Printer, Truck } from "lucide-react"
 
@@ -252,6 +252,8 @@ export function EnvioDoVendedor({
 
 /** Fluxo antigo: o vendedor compra a etiqueta e informa o rastreio. */
 function EnvioManual({ envio, onInformar }: { envio: Envio; onInformar: (codigo: string) => Promise<void> }) {
+    // Um id por pedido: com duas vendas na tela, tocar no nome do campo levava sempre ao primeiro
+    const campo = useId()
     const [codigo, setCodigo] = useState("")
     const [salvando, setSalvando] = useState(false)
     const [copiado, setCopiado] = useState(false)
@@ -348,10 +350,10 @@ function EnvioManual({ envio, onInformar }: { envio: Envio; onInformar: (codigo:
             )}
 
             <form onSubmit={informar} className="mt-3 flex flex-col gap-1.5">
-                <Label htmlFor="rastreio">Código de rastreio</Label>
+                <Label htmlFor={campo}>Código de rastreio</Label>
                 <div className="flex gap-2">
                     <Input
-                        id="rastreio"
+                        id={campo}
                         value={codigo}
                         onChange={(e) => setCodigo(e.target.value.toUpperCase())}
                         maxLength={40}

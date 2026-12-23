@@ -1,6 +1,6 @@
 "use client"
 
-import { Fragment, useCallback, useEffect, useState } from "react"
+import { Fragment, useCallback, useEffect, useId, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import { useAuth, useUser } from "@clerk/nextjs"
@@ -79,7 +79,7 @@ const STATUS: Record<Status, { label: string; tone: StatusBadgeProps["tone"] }> 
 const CONFIRMACAO = {
     recebido: {
         titulo: "Confirmar que recebeu?",
-        texto: "O pagamento é liberado ao vendedor e não dá mais para abrir disputa.",
+        texto: "Confira o produto antes: o pagamento é liberado ao vendedor e não dá mais para abrir disputa.",
         botao: "Recebi o produto",
         chamar: (id: string) => api.post(`/api/orders/${id}/recebido`),
     },
@@ -97,6 +97,9 @@ const CONFIRMACAO = {
     },
 }
 type Acao = keyof typeof CONFIRMACAO
+
+/** O aviso fica no topo da lista: sem isto, quem tocou num botão lá embaixo não via o erro. */
+const mostrarNaTela = (el: HTMLElement | null) => el?.scrollIntoView({ block: "center" })
 
 const dia = (iso: string) => new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "long" })
 
@@ -214,16 +217,36 @@ export function ListaPedidos({ lado }: { lado: "compras" | "vendas" }) {
             )}
 
             {erro && !disputando && !avaliando && !retirando && !confirmando && (
-                <p role="alert" className="type-body-small mt-4 rounded-lg bg-destructive/10 px-3 py-2.5 text-destructive">
+                <p ref={mostrarNaTela} role="alert" className="type-body-small mt-4 rounded-lg bg-destructive/10 px-3 py-2.5 text-destructive">
                     {erro}
                 </p>
             )}
 
             <div className="mt-6 flex flex-col gap-3">
-                {isLoaded && !isSignedIn && <EmptyState icon={Package} title={lado === "compras" ? "Entre para ver suas compras" : "Entre para ver suas vendas"} />}
+                {isLoaded && !isSignedIn && (
+                    <EmptyState
+                        icon={Package}
+                        title={lado === "compras" ? "Entre para ver suas compras" : "Entre para ver suas vendas"}
+                        action={
+                            <Button asChild>
+                                <Link href={`/sign-in?redirect_url=${encodeURIComponent(lado === "compras" ? "/pedidos" : "/vendedor/vendas")}`}>Entrar</Link>
+                            </Button>
+                        }
+                    />
+                )}
                 {falhou && <ErrorState onRetry={carregar} />}
                 {isSignedIn && !falhou && !pedidos && <Loader className="py-16" />}
-                {lista?.length === 0 && <EmptyState icon={Package} title={lado === "compras" ?"Você ainda não comprou nada" : "Você ainda não vendeu nada"} />}
+                {lista?.length === 0 && (
+                    <EmptyState
+                        icon={Package}
+                        title={lado === "compras" ? "Você ainda não comprou nada" : "Você ainda não vendeu nada"}
+                        action={
+                            <Button asChild>
+                                <Link href={lado === "compras" ? "/produtos" : "/vendedor#publicar"}>{lado === "compras" ? "Ver anúncios" : "Criar anúncio"}</Link>
+                            </Button>
+                        }
+                    />
+                )}
                 {ordenada?.map((pedido, i) => {
                     const contestacao = Boolean(pedido.disputaMotivo?.startsWith("Contestação no cartão"))
                     const naoRecebido = !pedido.comprador && (pedido.status === "REEMBOLSADO" || pedido.status === "CANCELADO")
@@ -344,8 +367,8 @@ export function ListaPedidos({ lado }: { lado: "compras" | "vendas" }) {
                         {pedido.status === "PAGO" && !pedido.retiradaEmMaos && pedido.envio?.enviadoEm && (
                             <p className="type-body-small mt-3 text-muted-foreground">
                                 {pedido.comprador
-                                    ? `Se algo der errado, avise até ${dia(pedido.prazoDisputa)}. Depois disso o pagamento é liberado ao vendedor.`
-                                    : `O valor é liberado quando o comprador confirmar o recebimento ou a partir de ${dia(pedido.prazoDisputa)}, com a entrega confirmada.`}
+                                    ? `Se algo der errado, avise até ${dia(pedido.prazoDisputa)}. Depois disso, com a entrega confirmada, o pagamento vai para o vendedor.`
+                                    : `O valor é liberado quando o comprador confirmar o recebimento. Se ele não confirmar até ${dia(pedido.prazoDisputa)}, a entrega é conferida pelo rastreio antes de liberar.`}
                             </p>
                         )}
                         {pedido.status === "PAGO" && pedido.prazoDevolucao && (pedido.retiradaEmMaos || !pedido.envio?.enviadoEm) && (
@@ -363,6 +386,18 @@ export function ListaPedidos({ lado }: { lado: "compras" | "vendas" }) {
                                         : `Sem postagem até ${dia(pedido.prazoDevolucao)}, o pedido é cancelado e o valor volta ao comprador.`}
                             </p>
                         )}
+                        {/* Já confirmou: não abre mais disputa, mas os 7 dias para desistir continuam valendo */}
+                        {pedido.comprador && (pedido.status === "ENTREGUE" || pedido.status === "LIBERADO") && (
+                            <p className="type-body-small mt-3 text-muted-foreground">
+                                Problema com o produto ou quer desistir da compra?{" "}
+                                <Link href="/ajuda/contato" className="font-medium text-primary underline underline-offset-2">Fale com a equipe</Link>.
+                            </p>
+                        )}
+                        {pedido.comprador && pedido.status === "REEMBOLSADO" && (
+                            <p className="type-body-small mt-3 text-muted-foreground">
+                                O valor voltou para a forma de pagamento que você usou. No cartão, costuma levar de 5 a 10 dias úteis para aparecer.
+                            </p>
+                        )}
                         {pedido.status === "EM_DISPUTA" && (
                             <p className="type-body-small mt-3 rounded-lg bg-surface-muted px-3 py-2.5 text-foreground">
                                 <span className="font-semibold">Problema relatado:</span> {pedido.disputaMotivo}
@@ -370,6 +405,12 @@ export function ListaPedidos({ lado }: { lado: "compras" | "vendas" }) {
                                     {contestacao
                                         ? "O comprador contestou no banco. A equipe Imperium responde e avisa quando for decidido."
                                         : "O pagamento fica retido até vocês resolverem. Combinem pela conversa abaixo."}
+                                    {!contestacao && (
+                                        <>
+                                            {" "}Não chegaram a um acordo?{" "}
+                                            <Link href="/ajuda/contato" className="font-medium text-primary underline underline-offset-2">Fale com a equipe</Link>.
+                                        </>
+                                    )}
                                 </span>
                             </p>
                         )}
@@ -492,7 +533,7 @@ export function ListaPedidos({ lado }: { lado: "compras" | "vendas" }) {
                 <DialogContent>
                     <DialogHeader>
                         <DialogTitle>O que aconteceu?</DialogTitle>
-                        <DialogDescription>O vendedor é avisado e o pagamento fica retido até o caso ser resolvido.</DialogDescription>
+                        <DialogDescription>O vendedor é avisado e o pagamento fica retido até o caso ser resolvido. Depois, mande fotos pela conversa do pedido: elas servem de prova.</DialogDescription>
                     </DialogHeader>
                     <form
                         className="flex flex-col gap-4"
@@ -528,7 +569,7 @@ export function ListaPedidos({ lado }: { lado: "compras" | "vendas" }) {
                         <DialogTitle>{retirando?.envioCombinado ? "Código do comprador" : "Código de retirada"}</DialogTitle>
                         <DialogDescription>
                             {retirando?.envioCombinado
-                                ? "O comprador te passa quando a bike chegar e ele conferir."
+                                ? "O comprador te passa quando o produto chegar e ele conferir."
                                 : "O comprador te passa depois de conferir o produto."}{" "}
                             São 5 tentativas; se acabarem, a equipe Imperium confere com o comprador.
                         </DialogDescription>
@@ -638,6 +679,7 @@ export function ListaPedidos({ lado }: { lado: "compras" | "vendas" }) {
 
 /** Envio combinado: o vendedor conta como enviou (o site não acompanha esse transporte). */
 function EnvioCombinadoDoVendedor({ descricaoAtual, onInformar }: { descricaoAtual: string | null; onInformar: (descricao: string) => Promise<void> }) {
+    const campo = useId()
     const [descricao, setDescricao] = useState(descricaoAtual ?? "")
     const [salvando, setSalvando] = useState(false)
     const valido = descricao.trim().length >= 10
@@ -652,9 +694,9 @@ function EnvioCombinadoDoVendedor({ descricaoAtual, onInformar }: { descricaoAtu
                 setSalvando(false)
             }}
         >
-            <Label htmlFor="envio-combinado">{descricaoAtual ? "Como você enviou" : "Já enviou? Conte como"}</Label>
+            <Label htmlFor={campo}>{descricaoAtual ? "Como você enviou" : "Já enviou? Conte como"}</Label>
             <Input
-                id="envio-combinado"
+                id={campo}
                 value={descricao}
                 onChange={(e) => setDescricao(e.target.value)}
                 maxLength={300}

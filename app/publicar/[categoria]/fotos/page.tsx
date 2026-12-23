@@ -28,6 +28,8 @@ export default function FotosPage() {
   const input = useRef<HTMLInputElement>(null)
 
   const [fotos, setFotos] = useState<string[]>([])
+  // Antes de ler as fotos guardadas, a lista vazia não pode ser gravada por cima delas
+  const lidas = useRef(false)
   const [erro, setErro] = useState<string | null>(null)
   const [salvando, setSalvando] = useState(false)
 
@@ -39,7 +41,9 @@ export default function FotosPage() {
     let ativo = true
     // Fotos ficam no IndexedDB (rascunho antigo ainda pode tê-las dentro do sessionStorage)
     void lerFotos(categoria, getDraft(categoria).photos).then((salvas) => {
-      if (ativo) setFotos(salvas)
+      if (!ativo) return
+      lidas.current = true
+      setFotos(salvas)
     })
     return () => {
       ativo = false
@@ -105,7 +109,8 @@ export default function FotosPage() {
     setFotos((atual) => [...atual, ...escolhidos].slice(0, 5))
     if (falhas.length) {
       const motivo = falhas[0] instanceof Error ? falhas[0].message : 'Não foi possível preparar a foto.'
-      setErro(escolhidos.length ? `${falhas.length} foto${falhas.length > 1 ? 's' : ''} não entrou: ${motivo}`.replace('fotos não entrou', 'fotos não entraram') : motivo)
+      const quantas = falhas.length === 1 ? '1 foto não entrou' : `${falhas.length} fotos não entraram`
+      setErro(escolhidos.length ? `${quantas}: ${motivo}` : motivo)
     } else if (files.length > disponiveis) {
       setErro('O anúncio aceita até 5 fotos. As imagens excedentes não foram adicionadas.')
     }
@@ -122,7 +127,7 @@ export default function FotosPage() {
 
   async function voltar() {
     // Voltar para corrigir o título não pode perder as fotos já escolhidas
-    await gravarFotos(categoria, fotos).catch(() => {})
+    if (lidas.current) await gravarFotos(categoria, fotos).catch(() => {})
     router.push(
       `/publicar/${categoria}/informacoes`,
     )

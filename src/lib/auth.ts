@@ -3,7 +3,7 @@ import { ptBR } from "@clerk/localizations"
 /** Só aceita caminho interno, para o ?redirect_url= não levar a outro site. */
 export function destinoSeguro(redirectUrl: string | string[] | undefined): string {
     const url = Array.isArray(redirectUrl) ? redirectUrl[0] : redirectUrl
-    return url && url.startsWith("/") && !url.startsWith("//") && !url.startsWith("/\\") ? url : "/"
+    return url && url.startsWith("/") && !url.startsWith("//") && !url.startsWith("/\\") && !url.startsWith("/sign-") ? url : "/"
 }
 
 /** Situações em que a tradução do Clerk falta ou não diz o que fazer. */
