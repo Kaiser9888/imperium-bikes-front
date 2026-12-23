@@ -390,7 +390,7 @@ function MementoFeedView() {
     const handleLike = useCallback(async (video: VideoItem) => {
         if (!isSignedIn) {
             toast("Entre para curtir Mementos", {
-                action: { label: "Entrar", onClick: () => router.push("/sign-in") },
+                action: { label: "Entrar", onClick: () => router.push("/sign-in?redirect_url=%2Fvideos%2Fmemento") },
             });
             return;
         }

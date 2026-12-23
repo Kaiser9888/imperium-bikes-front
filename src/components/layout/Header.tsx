@@ -156,7 +156,7 @@ export function Header({
                     </Button>
 
                     <Guest>
-                        <Button asChild variant="ghost" size="icon" className="rounded-full max-[379px]:size-9" aria-label="Entrar"><Link href="/sign-in">
+                        <Button asChild variant="ghost" size="icon" className="rounded-full max-[379px]:size-9" aria-label="Entrar"><Link href={`/sign-in?redirect_url=${encodeURIComponent(pathname)}`}>
                                 <User className="size-[22px]" aria-hidden="true" />
                             </Link></Button>
                     </Guest>

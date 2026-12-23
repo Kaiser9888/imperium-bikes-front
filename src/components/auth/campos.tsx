@@ -1,10 +1,11 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { Eye, EyeOff } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { mensagemDeErro } from "@/lib/auth"
 import { cn } from "@/lib/utils"
 
 /** Nas telas de entrar e cadastrar os campos ficam sem a sombra deslocada; a sombra fica só no cartão. */
@@ -25,6 +26,39 @@ export function CampoSenha({ className, ...props }: Omit<React.ComponentProps<ty
             >
                 {visivel ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
             </button>
+        </div>
+    )
+}
+
+/** Pede outro código por e-mail, com espera de 30 s entre os pedidos. */
+export function ReenviarCodigo({ enviar }: { enviar: () => Promise<{ error: unknown }> }) {
+    const [espera, setEspera] = useState(30)
+    const [recado, setRecado] = useState<string | null>(null)
+
+    useEffect(() => {
+        if (espera <= 0) return
+        const t = window.setTimeout(() => setEspera((s) => s - 1), 1000)
+        return () => window.clearTimeout(t)
+    }, [espera])
+
+    async function reenviar() {
+        setEspera(30)
+        const { error } = await enviar()
+        setRecado(error ? mensagemDeErro(error) : "Enviamos outro código. Vale só o mais novo.")
+    }
+
+    return (
+        <div className="type-caption flex flex-col items-start gap-1 text-muted-foreground">
+            <span>Não chegou? Olhe também a caixa de spam.</span>
+            <button
+                type="button"
+                onClick={reenviar}
+                disabled={espera > 0}
+                className="font-semibold text-primary hover:underline disabled:cursor-default disabled:text-muted-foreground disabled:no-underline"
+            >
+                {espera > 0 ? `Reenviar código em ${espera} s` : "Reenviar código"}
+            </button>
+            {recado && <span role="status">{recado}</span>}
         </div>
     )
 }

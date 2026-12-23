@@ -198,6 +198,8 @@ export function MenuDrawer({ open, onOpenChange }: MenuDrawerProps) {
 function ProfileBar({ onNavigate }: { onNavigate: () => void }) {
     const { user } = useUser()
     const { isSignedIn } = useAuth()
+    // Depois de entrar, a pessoa volta para a página em que estava
+    const volta = `?redirect_url=${encodeURIComponent(usePathname())}`
 
     if (!isSignedIn) {
         return (
@@ -207,10 +209,10 @@ function ProfileBar({ onNavigate }: { onNavigate: () => void }) {
                     Para se inscrever em eventos, comprar e vender.
                 </p>
                 <div className="mt-4 flex gap-2">
-                    <Button asChild className="flex-1" onClick={onNavigate}><Link href="/sign-in">
+                    <Button asChild className="flex-1" onClick={onNavigate}><Link href={`/sign-in${volta}`}>
                             Entrar
                         </Link></Button>
-                    <Button asChild variant="outline" className="flex-1" onClick={onNavigate}><Link href="/sign-up">
+                    <Button asChild variant="outline" className="flex-1" onClick={onNavigate}><Link href={`/sign-up${volta}`}>
                             Cadastrar
                         </Link></Button>
                 </div>

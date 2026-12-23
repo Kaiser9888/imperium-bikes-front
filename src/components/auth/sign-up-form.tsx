@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { mensagemDeErro } from "@/lib/auth"
-import { BotaoGoogle, CAMPO_AUTH, CampoSenha } from "@/components/auth/campos"
+import { BotaoGoogle, CAMPO_AUTH, CampoSenha, ReenviarCodigo } from "@/components/auth/campos"
 
 type Etapa = "dados" | "usuario" | "codigo"
 
@@ -99,6 +99,12 @@ export function SignUpForm({ redirectTo }: { redirectTo: string }) {
         setEnviando(false)
     }
 
+    function trocarEmail() {
+        setErro(null)
+        setCodigo("")
+        setEtapa("dados")
+    }
+
     const carregando = enviando || fetchStatus === "fetching"
 
     return (
@@ -124,7 +130,7 @@ export function SignUpForm({ redirectTo }: { redirectTo: string }) {
                                 <Link href="/privacidade" target="_blank" className="font-semibold text-primary underline underline-offset-2">
                                     Política de Privacidade
                                 </Link>{" "}
-                                e confirma ter 18 anos ou mais.
+                                e confirma ter 18 anos ou mais (ou 16, com autorização do seu responsável).
                             </>
                         }
                     />
@@ -159,7 +165,7 @@ export function SignUpForm({ redirectTo }: { redirectTo: string }) {
                             <Link href="/privacidade" target="_blank" className="font-semibold text-primary underline underline-offset-2">
                                 Política de Privacidade
                             </Link>
-                            , e tenho 18 anos ou mais (ou autorização do meu responsável).
+                            , e tenho 18 anos ou mais (ou 16, com autorização do meu responsável).
                         </span>
                     </label>
                 </>
@@ -177,7 +183,11 @@ export function SignUpForm({ redirectTo }: { redirectTo: string }) {
                 <div className="flex flex-col gap-2">
                     <Label htmlFor="codigo">Código de verificação</Label>
                     <Input id="codigo" className={CAMPO_AUTH} inputMode="numeric" autoComplete="one-time-code" required autoFocus value={codigo} onChange={(event) => setCodigo(event.target.value)} />
-                    <p className="type-caption text-muted-foreground">Enviamos um código para {email.trim()}.</p>
+                    <p className="type-caption text-muted-foreground">Enviamos um código para {email.trim() || signUp.emailAddress}.</p>
+                    <ReenviarCodigo enviar={() => signUp.verifications.sendEmailCode()} />
+                    <button type="button" onClick={trocarEmail} className="type-caption self-start font-semibold text-primary hover:underline">
+                        E-mail errado? Corrigir
+                    </button>
                 </div>
             )}
 

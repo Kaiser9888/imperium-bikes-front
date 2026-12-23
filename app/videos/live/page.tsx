@@ -189,7 +189,7 @@ function LiveStudio() {
                 <Radio className="mx-auto size-10 text-primary" aria-hidden="true" />
                 <h1 className="mt-4 text-xl font-bold">Entre para fazer uma live</h1>
                 <Button asChild className="mt-6">
-                    <Link href="/sign-in">Entrar</Link>
+                    <Link href="/sign-in?redirect_url=%2Fvideos%2Flive">Entrar</Link>
                 </Button>
             </div>
         );

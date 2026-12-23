@@ -277,11 +277,16 @@ export default function CentralVendedorPage() {
           </div>
           <p className="font-heading text-xl font-bold">Venda para quem vive esporte</p>
           <p className="mt-1 max-w-xs text-sm text-muted-foreground">
-            Entre na sua conta para publicar e gerenciar seus anúncios.
+            Crie sua conta para anunciar. Publicar é grátis.
           </p>
-          <Button asChild size="lg" className="mt-6"><Link href="/sign-in">
-              Entrar
-            </Link></Button>
+          <div className="mt-6 flex flex-wrap justify-center gap-3">
+            <Button asChild size="lg">
+              <Link href="/sign-up?redirect_url=%2Fvendedor">Criar conta grátis</Link>
+            </Button>
+            <Button asChild size="lg" variant="outline">
+              <Link href="/sign-in?redirect_url=%2Fvendedor">Já tenho conta</Link>
+            </Button>
+          </div>
         </div>
         <BottomNav />
       </div>

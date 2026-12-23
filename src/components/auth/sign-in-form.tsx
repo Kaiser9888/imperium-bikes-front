@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { mensagemDeErro } from "@/lib/auth"
-import { BotaoGoogle, CAMPO_AUTH, CampoSenha } from "@/components/auth/campos"
+import { BotaoGoogle, CAMPO_AUTH, CampoSenha, ReenviarCodigo } from "@/components/auth/campos"
 
 /** senha: entrar · codigo: código por e-mail em dispositivo novo · reset: código + nova senha */
 type Etapa = "senha" | "codigo" | "reset"
@@ -151,6 +151,7 @@ export function SignInForm({ redirectTo }: { redirectTo: string }) {
                         value={codigo}
                         onChange={(event) => setCodigo(event.target.value)}
                     />
+                    <ReenviarCodigo enviar={() => (etapa === "reset" ? signIn.resetPasswordEmailCode.sendCode() : signIn.mfa.sendEmailCode())} />
                 </div>
             )}
 
