@@ -184,6 +184,13 @@ export function acabouDePublicar(categoria: string): boolean {
   }
 }
 
+/** Botão Cancelar: apaga o rascunho só se a pessoa confirmar (um toque sem querer perdia fotos e textos). */
+export function cancelarRascunho(categoria: string): boolean {
+  if (!window.confirm("Cancelar este anúncio? O que você preencheu e as fotos serão apagados.")) return false
+  clearDraft(categoria)
+  return true
+}
+
 export function clearDraft(categoria: string) {
   if (typeof window === "undefined") {
     return

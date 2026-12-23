@@ -8,7 +8,7 @@ import { useRouter } from "next/navigation";
 import { apiFetch } from "@/lib/apiClient";
 import { useUserSync } from "@/lib/UserSyncContext";
 import type { ContaConectadaResponse } from "@/types/contaConectada";
-import { CHAVE_VOLTAR_ONBOARDING } from "@/components/carteira/ConnectStripeButton";
+import ConnectStripeButton, { CHAVE_VOLTAR_ONBOARDING } from "@/components/carteira/ConnectStripeButton";
 import { EmAnaliseStripe } from "@/components/carteira/EmAnaliseStripe";
 
 /** Página de onde a pessoa saiu para o cadastro (ex.: anunciar); só caminho interno. */
@@ -113,14 +113,14 @@ export default function OnboardingCompletoPage() {
         <>
           <h1 className="font-heading text-2xl text-foreground mb-2">Cadastro ainda incompleto</h1>
           <p className="text-sm text-muted-foreground mb-6">
-            A Stripe ainda precisa de algumas informações. Volte à carteira para continuar.
+            A Stripe ainda precisa de algumas informações. O que você já preencheu está salvo.
           </p>
-          <Button
-            onClick={() => router.push("/carteira")}
-            variant="secondary"
-          >
-            Voltar à carteira
-          </Button>
+          <div className="flex flex-col items-center gap-3">
+            <ConnectStripeButton voltarPara={lerVoltar() ?? undefined} texto="Continuar o cadastro" />
+            <Button onClick={() => router.push("/carteira")} variant="ghost">
+              Fazer depois
+            </Button>
+          </div>
         </>
       )}
     </div>

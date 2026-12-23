@@ -5,7 +5,7 @@ import Link from 'next/link'
 import { useParams, useRouter } from 'next/navigation'
 import { AlertTriangle, ArrowRight, Check, Loader2, Lock, Package, Truck, X } from 'lucide-react'
 import {
-  clearDraft,
+  cancelarRascunho,
   getDraft,
   saveDraft,
 } from '@/lib/publicar/storage'
@@ -282,12 +282,18 @@ const pronto =
   ))
 
 // O botão fica apagado até tudo estar certo: o rodapé diz o primeiro item que falta
+const faltaNoEndereco =
+  !endereco.trim() ? 'a rua'
+  : !numero.trim() ? 'o número'
+  : !bairro.trim() ? 'o bairro'
+  : !(documentoDigitos.length === 11 || documentoDigitos.length === 14 || (!documentoDigitos && remetente?.documentoMascarado)) ? 'o CPF ou CNPJ completo'
+  : 'o celular com DDD'
 const falta =
   !localPronto ? 'Falta o CEP de onde sai o envio'
-  : !remetentePronto ? 'Falta completar o endereço de envio'
+  : !remetentePronto ? `No endereço de envio, falta ${faltaNoEndereco}`
   : servico ? ''
   : !pagador ? 'Falta escolher como o comprador recebe'
-  : pagador !== 'retirada_local' && !(pesoValido && alturaValida && larguraValida && comprimentoValido) ? 'Faltam o peso e as medidas da caixa'
+  : pagador !== 'retirada_local' && !(pesoValido && alturaValida && larguraValida && comprimentoValido) ? `Confira ${!pesoValido ? 'o peso' : !alturaValida ? 'a altura' : !larguraValida ? 'a largura' : 'o comprimento'} da caixa`
   : pagador === 'vendedor' && limiteCentavos <= 0 ? 'Falta dizer até quanto você paga do frete'
   : ''
 
@@ -349,7 +355,7 @@ function voltar() {
 }
 
 function cancelar() {
-  clearDraft(categoria)
+  if (!cancelarRascunho(categoria)) return
   router.push('/publicar')
 }
 

@@ -9,7 +9,7 @@ import {
   X,
 } from 'lucide-react'
 import {
-  clearDraft,
+  cancelarRascunho,
   getDraft,
   saveDraft,
 } from '@/lib/publicar/storage'
@@ -50,7 +50,10 @@ export default function FotosPage() {
     if (!file.type.startsWith('image/')) throw new Error('Selecione apenas arquivos de imagem.')
     if (file.size > 15 * 1024 * 1024) throw new Error('Cada imagem deve ter no máximo 15 MB.')
 
-    const bitmap = await createImageBitmap(file)
+    // Sem isto a pessoa via o erro do navegador, em inglês (comum com foto HEIC do iPhone no computador)
+    const bitmap = await createImageBitmap(file).catch(() => {
+      throw new Error('Este navegador não abre esse tipo de foto. Envie em JPG ou PNG, ou tire um print da foto.')
+    })
     const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height))
     const canvas = document.createElement('canvas')
     canvas.width = Math.max(1, Math.round(bitmap.width * scale))
@@ -95,12 +98,16 @@ export default function FotosPage() {
       setErro('O limite é de 5 fotos por anúncio.')
       return
     }
-    try {
-      const escolhidos = await Promise.all(files.slice(0, disponiveis).map(compactarImagem))
-      setFotos((atual) => [...atual, ...escolhidos].slice(0, 5))
-      if (files.length > disponiveis) setErro('O anúncio aceita até 5 fotos. As imagens excedentes não foram adicionadas.')
-    } catch (error) {
-      setErro(error instanceof Error ? error.message : 'Não foi possível preparar as fotos.')
+    // Uma foto com problema não derruba as outras
+    const resultados = await Promise.allSettled(files.slice(0, disponiveis).map(compactarImagem))
+    const escolhidos = resultados.flatMap((r) => (r.status === 'fulfilled' ? [r.value] : []))
+    const falhas = resultados.flatMap((r) => (r.status === 'rejected' ? [r.reason] : []))
+    setFotos((atual) => [...atual, ...escolhidos].slice(0, 5))
+    if (falhas.length) {
+      const motivo = falhas[0] instanceof Error ? falhas[0].message : 'Não foi possível preparar a foto.'
+      setErro(escolhidos.length ? `${falhas.length} foto${falhas.length > 1 ? 's' : ''} não entrou: ${motivo}`.replace('fotos não entrou', 'fotos não entraram') : motivo)
+    } else if (files.length > disponiveis) {
+      setErro('O anúncio aceita até 5 fotos. As imagens excedentes não foram adicionadas.')
     }
   }
 
@@ -113,14 +120,16 @@ export default function FotosPage() {
     setErro(null)
   }
 
-  function voltar() {
+  async function voltar() {
+    // Voltar para corrigir o título não pode perder as fotos já escolhidas
+    await gravarFotos(categoria, fotos).catch(() => {})
     router.push(
       `/publicar/${categoria}/informacoes`,
     )
   }
 
   function cancelar() {
-    clearDraft(categoria)
+    if (!cancelarRascunho(categoria)) return
     router.push('/publicar')
   }
 

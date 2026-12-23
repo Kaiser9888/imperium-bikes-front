@@ -5,11 +5,15 @@ import Link from 'next/link'
 import { Check, Loader2, X } from 'lucide-react'
 import { useParams, useRouter } from 'next/navigation'
 import { useAuth } from '@clerk/nextjs'
+import { toast } from 'sonner'
+
+import { AtivarRecebimentos } from '@/components/carteira/AtivarRecebimentos'
 
 import { nomeDaCategoria } from '@/lib/publicar/categorias'
 import { identificar, OPCOES_MODALIDADE, tipoDoProduto } from '@/lib/publicar/taxonomia'
 import { fichaParaEnviar } from '@/lib/publicar/perguntas'
 import {
+  cancelarRascunho,
   clearDraft,
   getDraft,
   marcarPublicado,
@@ -194,7 +198,7 @@ function voltar() {
 }
 
 function cancelar() {
-  clearDraft(categoria)
+  if (!cancelarRascunho(categoria)) return
   router.push('/publicar')
 }
 
@@ -297,6 +301,7 @@ async function handlePublicar() {
       destacar: {
         tier_id: tierSelecionado,
       },
+      aceitaPagamentoDireto,
     })
 
     const draftFinal =
@@ -406,7 +411,7 @@ async function handlePublicar() {
       'Publicando anúncio...',
     )
 
-    await apiFetch(
+    const publicado = await apiFetch<{ status?: string }>(
       '/api/products',
       getToken,
       {
@@ -511,6 +516,11 @@ async function handlePublicar() {
 
     clearDraft(categoria)
     marcarPublicado(categoria)
+    if (publicado.status === 'EM_ANALISE') {
+      toast('Anúncio enviado para análise. Ele entra no ar assim que for conferido.', { duration: 8000 })
+    } else {
+      toast.success('Anúncio publicado! Ele já está no ar.')
+    }
 
     // replace: a revisão sai do histórico; as etapas anteriores mandam à Central (VoltaDepoisDePublicar)
     router.replace('/vendedor')
@@ -669,7 +679,13 @@ return (
 
     {(erroPublicacao || (isLoaded && !isSignedIn)) && (
       <div className="publish-shell">
-        {erroPublicacao && (
+        {/* Mesma frase do servidor (ContaConectadaService.SEM_RECEBIMENTOS): aqui vira botão, não beco sem saída */}
+        {erroPublicacao?.includes('ative seus recebimentos') ? (
+          <AtivarRecebimentos
+            titulo="Falta ativar seus recebimentos"
+            texto="Seu anúncio está guardado neste navegador. Ative e volte para esta tela para publicar."
+          />
+        ) : erroPublicacao && (
           <p role="alert" className="mb-4 text-sm font-semibold text-destructive">{erroPublicacao}</p>
         )}
         {isLoaded && !isSignedIn && (
@@ -702,7 +718,7 @@ return (
           </>
         ) : (
           <>
-            Publicar anúncio
+            {isSignedIn && !isSynced ? 'Conectando ao servidor...' : 'Publicar anúncio'}
             <Check />
           </>
         )}

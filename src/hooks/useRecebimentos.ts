@@ -4,6 +4,7 @@ import { useEffect, useState } from "react"
 import { useAuth } from "@clerk/nextjs"
 
 import api from "@/lib/api"
+import { useUserSync } from "@/lib/UserSyncContext"
 import type { ContaConectadaResponse } from "@/types/contaConectada"
 
 /**
@@ -15,6 +16,7 @@ export type Recebimentos = "carregando" | "pronto" | "pendente" | "analise" | "d
 /** Devolve o estado e uma função para conferir de novo (ex.: depois de ativar em outra aba). */
 export function useRecebimentos(): [Recebimentos, () => void] {
     const { isLoaded, isSignedIn } = useAuth()
+    const { isSynced } = useUserSync()
     const [estado, setEstado] = useState<Recebimentos>("carregando")
     const [rodada, setRodada] = useState(0)
 
@@ -25,6 +27,8 @@ export function useRecebimentos(): [Recebimentos, () => void] {
             setEstado("desconhecido")
             return
         }
+        // Conta recém-criada: consultar antes de ela existir no servidor falhava e liberava o formulário à toa
+        if (!isSynced) return
         let ativo = true
         ;(async () => {
             try {
@@ -42,7 +46,7 @@ export function useRecebimentos(): [Recebimentos, () => void] {
         return () => {
             ativo = false
         }
-    }, [isLoaded, isSignedIn, rodada])
+    }, [isLoaded, isSignedIn, isSynced, rodada])
 
     return [estado, () => setRodada((n) => n + 1)]
 }

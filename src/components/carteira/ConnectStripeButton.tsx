@@ -52,6 +52,8 @@ export default function ConnectStripeButton({
           // sem armazenamento a volta cai na Carteira, como antes
         }
         window.location.href = data.onboardingUrl;
+      } else {
+        throw new Error("sem link");
       }
     } catch (cause) {
       aba?.close();

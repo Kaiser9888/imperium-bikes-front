@@ -10,7 +10,7 @@ import {
   X,
 } from 'lucide-react'
 import {
-  clearDraft,
+  cancelarRascunho,
   getDraft,
   saveDraft,
 } from '@/lib/publicar/storage'
@@ -70,7 +70,7 @@ export default function PrecoPage() {
   }
 
   function cancelar() {
-    clearDraft(categoria)
+    if (!cancelarRascunho(categoria)) return
     router.push('/publicar')
   }
 

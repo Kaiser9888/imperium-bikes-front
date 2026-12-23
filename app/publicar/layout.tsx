@@ -4,7 +4,7 @@ import { GateRecebimentos } from '@/components/carteira/GateRecebimentos'
 import { VoltaDepoisDePublicar } from '@/components/publicar/VoltaDepoisDePublicar'
 
 export const metadata: Metadata = {
-  title: 'Imperium ',
+  title: 'Novo anúncio | Imperium Bikes',
 
   icons: { icon: '/favicon.ico' },
 }
