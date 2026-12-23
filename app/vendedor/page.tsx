@@ -56,7 +56,7 @@ import { useRecebimentos } from "@/hooks/useRecebimentos"
 const tiposDeAnuncio = categoriasLoja.map((c) => ({ slug: c.slug, label: c.nome, desc: c.descricao, icon: c.icone }))
 
 /*
-  Rascunhos do fluxo /publicar (sessionStorage, uma chave por categoria; ver
+  Rascunhos do fluxo /publicar (localStorage, uma chave por categoria; ver
   lib/publicar/categorias). A Central mostra os que ficaram pela metade.
 */
 const PREFIXO_RASCUNHO = "imperium_publish_draft:"
@@ -65,7 +65,7 @@ const ETAPAS = [
   { id: "fotos", label: "Fotos" },
   { id: "frete", label: "Frete" },
   { id: "preco", label: "Preço" },
-  { id: "destacar", label: "Destaque" },
+  { id: "destacar", label: "Revisar e publicar" },
 ] as const
 
 type Rascunho = { slug: string; titulo: string; etapa: number }
@@ -73,12 +73,12 @@ type Rascunho = { slug: string; titulo: string; etapa: number }
 function lerRascunhosBrutos(): string {
   const achados: [string, string][] = []
   try {
-    for (let i = 0; i < sessionStorage.length; i++) {
-      const chave = sessionStorage.key(i)
-      if (chave?.startsWith(PREFIXO_RASCUNHO)) achados.push([chave.slice(PREFIXO_RASCUNHO.length), sessionStorage.getItem(chave) ?? ""])
+    for (let i = 0; i < localStorage.length; i++) {
+      const chave = localStorage.key(i)
+      if (chave?.startsWith(PREFIXO_RASCUNHO)) achados.push([chave.slice(PREFIXO_RASCUNHO.length), localStorage.getItem(chave) ?? ""])
     }
   } catch {
-    // sessionStorage bloqueado: sem rascunhos
+    // localStorage bloqueado: sem rascunhos
   }
   return JSON.stringify(achados.sort())
 }
@@ -118,7 +118,7 @@ export default function CentralVendedorPage() {
   const [filtro, setFiltro] = useState<Filtro>("TODOS")
   const [busca, setBusca] = useState("")
 
-  // Lido direto do sessionStorage a cada render; descartar só precisa forçar um novo render
+  // Lido direto do localStorage a cada render; descartar só precisa forçar um novo render
   const [, setVersaoRascunhos] = useState(0)
   const rascunhosBrutos = useSyncExternalStore(assinarStorage, lerRascunhosBrutos, () => "[]")
   const rascunhos = useMemo(() => interpretarRascunhos(rascunhosBrutos), [rascunhosBrutos])
@@ -315,7 +315,7 @@ export default function CentralVendedorPage() {
       feito: recebimentos === "pronto",
       detalhe: recebimentos === "analise"
         ? "Cadastro enviado. A Stripe está conferindo seus dados."
-        : "Para o dinheiro das vendas cair na sua conta.",
+        : "Para o dinheiro das vendas cair na sua conta. O Stripe confere seus dados, por segurança.",
       href: recebimentos === "analise" ? undefined : "/carteira",
       acao: "Ativar",
     },

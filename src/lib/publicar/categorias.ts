@@ -16,7 +16,8 @@ export function nomeDaCategoria(categoria: string): string {
 // ============================================================
 //
 // Tudo passa por aqui: características, informações, fotos, frete,
-// preço e destaque. Uma chave por categoria no sessionStorage, então
+// preço e destaque. Uma chave por categoria no localStorage (a análise do
+// Stripe pode levar dias, e o anúncio pronto não pode sumir ao fechar a aba), então
 // nenhuma etapa "esquece" o que a etapa anterior salvou.
 
 export interface PublishDraft {
@@ -30,7 +31,7 @@ function draftKey(categoria: string): string {
 export function readDraft(categoria: string): PublishDraft {
   if (typeof window === "undefined") return {}
 
-  const raw = sessionStorage.getItem(draftKey(categoria))
+  const raw = localStorage.getItem(draftKey(categoria))
     ?? sessionStorage.getItem("imperium_bikes_publish")
   if (!raw) return {}
 
@@ -48,7 +49,7 @@ export function writeDraft(categoria: string, patch: Partial<PublishDraft>): Pub
   const current = readDraft(categoria)
   const updated: PublishDraft = { ...current, ...patch }
   if (typeof window !== "undefined") {
-    sessionStorage.setItem(draftKey(categoria), JSON.stringify(updated))
+    localStorage.setItem(draftKey(categoria), JSON.stringify(updated))
   }
   return updated
 }
@@ -64,7 +65,7 @@ export function startDraft(categoria: string, respostas: Partial<PublishDraft>):
   if ("subModality" in respostas) delete atual.modality
   const updated: PublishDraft = { ...atual, ...respostas, categoryId: categoria }
   if (typeof window !== "undefined") {
-    sessionStorage.setItem(draftKey(categoria), JSON.stringify(updated))
+    localStorage.setItem(draftKey(categoria), JSON.stringify(updated))
     sessionStorage.removeItem("imperium_bikes_publish")
   }
   return updated
@@ -72,10 +73,25 @@ export function startDraft(categoria: string, respostas: Partial<PublishDraft>):
 
 export function clearDraft(categoria: string): void {
   if (typeof window === "undefined") return
-  sessionStorage.removeItem(draftKey(categoria))
+  localStorage.removeItem(draftKey(categoria))
   void apagarFotos(categoria)
   const legacy = readDraft(categoria)
   if (legacy.categoryId === categoria) sessionStorage.removeItem("imperium_bikes_publish")
+}
+
+/** Outra pessoa entrou neste aparelho: os rascunhos (com endereço e fotos) da conta anterior saem. */
+export function rascunhosSoDe(userId: string): void {
+  try {
+    const dono = localStorage.getItem("imperium_publish_dono")
+    if (dono && dono !== userId) {
+      Object.keys(localStorage)
+        .filter((chave) => chave.startsWith(draftKey("")))
+        .forEach((chave) => clearDraft(chave.slice(draftKey("").length)))
+    }
+    localStorage.setItem("imperium_publish_dono", userId)
+  } catch {
+    // sem armazenamento: não há rascunho para proteger
+  }
 }
 
 // ============================================================

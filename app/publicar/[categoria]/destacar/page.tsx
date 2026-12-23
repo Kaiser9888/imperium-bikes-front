@@ -23,6 +23,7 @@ import {
 import { apiFetch, API_URL } from '@/lib/apiClient'
 import { lerFotos } from '@/lib/publicar/fotos-rascunho'
 import { useUserSync } from '@/lib/UserSyncContext'
+import { useRecebimentos } from '@/hooks/useRecebimentos'
 
 import { BackButton } from "@/components/ui/back-button"
 
@@ -124,6 +125,8 @@ export default function DestacarPage() {
   } = useAuth()
 
   const { isSynced } = useUserSync()
+
+  const [recebimentos, conferirRecebimentos] = useRecebimentos()
 
   const [precoCentavos, setPrecoCentavos] =
     useState<number | null>(null)
@@ -550,6 +553,12 @@ if (precoCentavos === null) {
   return null
 }
 
+// Serviço "a partir de" é combinado direto, não passa pelo site. "Desconhecido" segue: o servidor confere.
+const recusadoPorRecebimentos = Boolean(erroPublicacao?.includes('ative seus recebimentos'))
+const faltaReceber =
+  Boolean(resumo) && !resumo?.aPartirDe &&
+  (recebimentos === 'pendente' || recebimentos === 'analise' || recusadoPorRecebimentos)
+
 return (
   <main className="publish-page">
     <header className="publish-header">
@@ -663,7 +672,11 @@ return (
             <input
               type="checkbox"
               checked={aceitaPagamentoDireto}
-              onChange={(evento) => setAceitaPagamentoDireto(evento.target.checked)}
+              onChange={(evento) => {
+                setAceitaPagamentoDireto(evento.target.checked)
+                // Guarda já: a pessoa pode sair desta tela para ativar os recebimentos
+                saveDraft(categoria, { aceitaPagamentoDireto: evento.target.checked })
+              }}
               className="mt-1 size-4 shrink-0"
             />
             <span>
@@ -677,14 +690,24 @@ return (
       </section>
     </div>
 
-    {(erroPublicacao || (isLoaded && !isSignedIn)) && (
+    {(faltaReceber || erroPublicacao || (isLoaded && !isSignedIn)) && (
       <div className="publish-shell">
         {/* Mesma frase do servidor (ContaConectadaService.SEM_RECEBIMENTOS): aqui vira botão, não beco sem saída */}
-        {erroPublicacao?.includes('ative seus recebimentos') ? (
-          <AtivarRecebimentos
-            titulo="Falta ativar seus recebimentos"
-            texto="Seu anúncio está guardado neste navegador. Ative e volte para esta tela para publicar."
-          />
+        {faltaReceber ? (
+          <div className="mb-4 flex flex-col gap-3">
+            <AtivarRecebimentos
+              titulo="Falta a verificação de vendedor"
+              texto="Para a segurança de quem compra e de quem vende, o Stripe, nosso parceiro de pagamentos, confere seus dados e cadastra a conta onde você vai receber."
+              emAnalise={recebimentos === 'analise'}
+              onPronto={() => {
+                setErroPublicacao(null)
+                conferirRecebimentos()
+              }}
+            />
+            <p className="text-sm text-muted-foreground">
+              Seu anúncio está guardado neste aparelho. Se sair, ele continua em Meus anúncios, em “Continue de onde parou”.
+            </p>
+          </div>
         ) : erroPublicacao && (
           <p role="alert" className="mb-4 text-sm font-semibold text-destructive">{erroPublicacao}</p>
         )}
@@ -700,11 +723,17 @@ return (
     )}
 
     <footer className="publish-footer">
+      {faltaReceber ? (
+        <p className="publish-falta" role="status">
+          {recebimentos === 'analise' ? 'Aguardando a Stripe conferir seu cadastro' : 'Falta a verificação de vendedor'}
+        </p>
+      ) : null}
       <button
         type="button"
         onClick={handlePublicar}
         disabled={
           publicando ||
+          faltaReceber ||
           !isLoaded ||
           !isSignedIn ||
           !isSynced

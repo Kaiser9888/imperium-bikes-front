@@ -48,13 +48,17 @@ export function GateRecebimentos({ children }: { children: React.ReactNode }) {
         <>
         <TopoFocado titulo="Novo anúncio" voltarPara="/vendedor" largura="max-w-xl" />
         <main className="mx-auto w-full max-w-xl px-4 pb-16 pt-6">
-            <h2 className="type-h1">Antes de anunciar</h2>
+            <h2 className="type-h1">Primeiro, a verificação de vendedor</h2>
+            <p className="type-body mt-3 text-muted-foreground">
+                Para a segurança de quem compra e de quem vende, todo vendedor passa por uma conferência de identidade
+                antes do primeiro anúncio. É grátis e feita uma vez só.
+            </p>
             <div className="mt-6">
                 <AtivarRecebimentos
-                    titulo="Ative seus recebimentos"
+                    titulo="Confirme seus dados e onde quer receber"
                     emAnalise={estado === "analise"}
                     onPronto={conferir}
-                    texto="Quando alguém comprar, o dinheiro fica protegido e depois vai direto para a sua conta bancária. Para isso, o Stripe (nosso parceiro de pagamentos) precisa do seu cadastro."
+                    texto="Quem confere é o Stripe, nosso parceiro de pagamentos. A Imperium não vê sua conta bancária. Aprovado, você publica, e o dinheiro das vendas vai para a sua conta."
                 >
                     {servico && (
                         <button

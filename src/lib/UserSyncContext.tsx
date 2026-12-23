@@ -10,6 +10,7 @@ import {
 } from "react";
 import { useUser } from "@clerk/nextjs";
 import api from "@/lib/api";
+import { rascunhosSoDe } from "@/lib/publicar/categorias";
 import { esquecerFavoritosDaConta, sincronizarFavoritos } from "@/lib/favorites";
 
 interface UserSyncContextValue {
@@ -58,6 +59,7 @@ export function UserSyncProvider({ children }: { children: ReactNode }) {
 
     if (sincronizadoParaRef.current === userId) return;
     sincronizadoParaRef.current = userId;
+    rascunhosSoDe(userId);
 
     api
       .post("/api/users/sync")

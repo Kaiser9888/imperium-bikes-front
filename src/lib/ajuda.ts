@@ -160,7 +160,7 @@ export const topicos: Topico[] = [
             },
             {
                 pergunta: "Preciso cadastrar uma conta para receber?",
-                resposta: "Sim, antes do primeiro anúncio. O site pede na hora de anunciar (ou na Carteira): você informa no Stripe nome, CPF, data de nascimento, endereço e o banco. Não precisa ter empresa. Nós não vemos sua conta bancária. Só serviço com valor a combinar pode ser anunciado sem isso.",
+                resposta: "Sim, antes do primeiro anúncio, para a segurança de quem compra e de quem vende. O site pede na hora de anunciar (ou na Carteira): você informa no Stripe nome, CPF, data de nascimento, endereço e o banco. Não precisa ter empresa. Nós não vemos sua conta bancária. Só serviço com valor a combinar pode ser anunciado sem isso.",
             },
         ],
     },

@@ -102,7 +102,7 @@ export function getDraft(categoria: string): PublishDraft {
     return {}
   }
 
-  const raw = sessionStorage.getItem(storageKey(categoria))
+  const raw = localStorage.getItem(storageKey(categoria))
 
   if (!raw) {
     return {}
@@ -139,7 +139,7 @@ export function saveDraft(
 
   if (typeof window !== "undefined") {
     try {
-      sessionStorage.setItem(
+      localStorage.setItem(
         storageKey(categoria),
         JSON.stringify(updated)
       )
@@ -196,7 +196,7 @@ export function clearDraft(categoria: string) {
     return
   }
 
-  sessionStorage.removeItem(storageKey(categoria))
+  localStorage.removeItem(storageKey(categoria))
   void apagarFotos(categoria)
 }
 

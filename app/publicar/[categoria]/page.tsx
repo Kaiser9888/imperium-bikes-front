@@ -5,7 +5,7 @@ import { notFound, useParams, useRouter } from "next/navigation"
 import { Check, X } from "lucide-react"
 
 import { BackButton } from "@/components/ui/back-button"
-import { nomeDaCategoria, readDraft, startDraft } from "@/lib/publicar/categorias"
+import { clearDraft, nomeDaCategoria, readDraft, startDraft } from "@/lib/publicar/categorias"
 import {
   PERGUNTAS,
   opcoesDe,
@@ -100,6 +100,15 @@ export default function ClassificarPage() {
     const finais: Respostas = {}
     for (const p of config.secoes.flatMap((s) => s.perguntas)) {
       finais[p.chave] = visivel(p, respostas) ? (respostas[p.chave] ?? "").trim() : ""
+    }
+    // Anúncio novo não herda título, fotos e preço do que ficou pela metade
+    if (new URLSearchParams(window.location.search).has("novo")) {
+      const antigo = readDraft(categoria).titulo
+      if (antigo && !window.confirm(`Você tem um anúncio pela metade (“${antigo}”). Começar outro apaga ele. Continuar?`)) {
+        router.push("/vendedor")
+        return
+      }
+      clearDraft(categoria)
     }
     startDraft(categoria, finais)
     // Sem o ?novo=1 no histórico: o "voltar" do celular reabre esta tela com as escolhas
