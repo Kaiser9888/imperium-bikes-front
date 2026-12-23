@@ -6,6 +6,7 @@ import useEmblaCarousel from "embla-carousel-react"
 import { ChevronLeft, ChevronRight } from "lucide-react"
 
 import { urlDaArte } from "@/lib/ads"
+import { Skeleton } from "@/components/ui/skeleton"
 import { cn } from "@/lib/utils"
 import { bannerService, type Banner } from "@/services/adminService"
 
@@ -20,6 +21,7 @@ const DURACAO_MS = 6000
  */
 export function Banners() {
     const [banners, setBanners] = useState<Banner[]>([])
+    const [carregando, setCarregando] = useState(true)
     const varios = banners.length > 1
     const [emblaRef, emblaApi] = useEmblaCarousel({ loop: varios, align: "start" })
     const [atual, setAtual] = useState(0)
@@ -33,12 +35,16 @@ export function Banners() {
             for (let tentativa = 0; tentativa < 4 && ativo; tentativa++) {
                 try {
                     const lista = await bannerService.ativos()
-                    if (ativo) setBanners(lista)
+                    if (ativo) {
+                        setBanners(lista)
+                        setCarregando(false)
+                    }
                     return
                 } catch {
-                    await new Promise((resolve) => setTimeout(resolve, 4000 * (tentativa + 1)))
+                    if (tentativa < 3) await new Promise((resolve) => setTimeout(resolve, 4000 * (tentativa + 1)))
                 }
             }
+            if (ativo) setCarregando(false)
         })()
         return () => {
             ativo = false
@@ -73,6 +79,8 @@ export function Banners() {
 
     const irPara = useCallback((indice: number) => emblaApi?.scrollTo(indice), [emblaApi])
 
+    // Guarda o lugar (arte + barras): sem isso a página pulava quando os banners chegavam
+    if (carregando) return <Skeleton className="mb-9 aspect-[16/7] rounded-2xl" />
     if (banners.length === 0) return null
 
     return (
