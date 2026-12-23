@@ -29,7 +29,7 @@ function feedFor(category: string): { order: FeedOrder; query: string } {
 
 export default function VideosPage() {
   const [category, setCategory] = useState(DEFAULT_CATEGORY);
-  const { videos, loading, loadingMore, hasMore, error, loadMore, reload } = useVideoFeed(feedFor(category));
+  const { videos, loading, loadingMore, falhouMais, hasMore, error, loadMore, reload } = useVideoFeed(feedFor(category));
   const [featured, setFeatured] = useState<VideoItem | null>(null);
   const [lives, setLives] = useState<VideoItem[]>([]);
   const [mementos, setMementos] = useState<VideoItem[]>([]);
@@ -136,7 +136,8 @@ export default function VideosPage() {
           </ul>
 
           {/* Chegou perto do fim: carrega sozinho (o botão fica para teclado e leitor de tela) */}
-          <AoChegarNoFim onChegar={() => void loadMore()} ativo={hasMore && !loadingMore} />
+          <AoChegarNoFim onChegar={() => void loadMore()} ativo={hasMore && !loadingMore && !falhouMais} />
+          {falhouMais && <p role="alert" className="mt-8 text-center text-sm text-muted-foreground">Não foi possível carregar mais vídeos. Toque em Ver mais para tentar de novo.</p>}
           {hasMore && (
             <div className="mt-10 flex justify-center">
               <Button onClick={loadMore} disabled={loadingMore} variant="outline">

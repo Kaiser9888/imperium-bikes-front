@@ -33,6 +33,8 @@ export function useVideoFeed({ isShort = false, order = "recent", query = "", en
 
     const [state, setState] = useState<FeedState>(EMPTY);
     const [loadingMore, setLoadingMore] = useState(false);
+    // Falhou ao buscar mais: a rolagem automática para (senão pedia sem parar); o botão tenta de novo
+    const [falhouMais, setFalhouMais] = useState(false);
     const [reloadTick, setReloadTick] = useState(0);
 
     const fetchPage = useCallback(
@@ -63,6 +65,7 @@ export function useVideoFeed({ isShort = false, order = "recent", query = "", en
     const loadMore = useCallback(async () => {
         if (loadingMore || !state.hasMore || state.key !== key) return;
         setLoadingMore(true);
+        setFalhouMais(false);
         try {
             const next = state.page + 1;
             const data = await fetchPage(next);
@@ -78,6 +81,7 @@ export function useVideoFeed({ isShort = false, order = "recent", query = "", en
             });
         } catch {
             // mantém o que já está na tela; o botão "Ver mais" continua disponível
+            setFalhouMais(true);
         } finally {
             setLoadingMore(false);
         }
@@ -93,6 +97,7 @@ export function useVideoFeed({ isShort = false, order = "recent", query = "", en
         videos: current ? state.videos : [],
         loading: !current,
         loadingMore,
+        falhouMais,
         hasMore: current && state.hasMore,
         error: current && state.error,
         loadMore,

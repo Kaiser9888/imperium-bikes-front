@@ -7,12 +7,20 @@ import { useAuth, useUser } from "@clerk/nextjs";
 import { AlertCircle, Heart, Loader2, MessageCircle, SendHorizontal, Trash2 } from "lucide-react";
 
 import { API_BASE_URL } from "@/lib/api-config";
+import { fetchRenovando } from "@/lib/fetch-renovando";
 import { timeAgo } from "@/lib/videos/format";
 import { cn } from "@/lib/utils";
 import { useUserSync } from "@/lib/UserSyncContext";
 
 const API_URL = API_BASE_URL;
 const MAX_CHARS = 500;
+const POR_PAGINA = 20;
+
+/** Motivo que o servidor deu para recusar; sem ele, a frase padrão. */
+async function recusa(res: Response, padrao: string): Promise<Error> {
+    const corpo = await res.json().catch(() => null);
+    return new Error(typeof corpo?.message === "string" && corpo.message ? corpo.message : padrao);
+}
 
 interface Comment {
     id: string;
@@ -73,6 +81,8 @@ function ListaDeComentarios({ videoId, initialCount, onCountChange, creatorId, l
     const { user } = useUser();
 
     const [comments, setComments] = useState<Comment[]>([]);
+    const [temMais, setTemMais] = useState(false);
+    const [carregandoMais, setCarregandoMais] = useState(false);
     const [loading, setLoading] = useState(true);
     const [loadError, setLoadError] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -98,7 +108,7 @@ function ListaDeComentarios({ videoId, initialCount, onCountChange, creatorId, l
             try {
                 // Com token: o dono vê os comentários do próprio vídeo privado
                 const token = isSignedIn ? await getToken().catch(() => null) : null;
-                const res = await fetch(`${API_URL}/api/videos/${videoId}/comments`, {
+                const res = await fetchRenovando(`${API_URL}/api/videos/${videoId}/comments?limit=${POR_PAGINA}`, {
                     signal: controller.signal,
                     headers: token ? { Authorization: `Bearer ${token}` } : undefined,
                 });
@@ -106,6 +116,7 @@ function ListaDeComentarios({ videoId, initialCount, onCountChange, creatorId, l
                 const data = await res.json();
                 const list: Comment[] = Array.isArray(data) ? data : Array.isArray(data?.content) ? data.content : [];
                 setComments(list);
+                setTemMais(list.length === POR_PAGINA);
             } catch (err) {
                 if ((err as Error).name !== "AbortError") {
                     console.error("Erro ao carregar comentários:", err);
@@ -120,6 +131,47 @@ function ListaDeComentarios({ videoId, initialCount, onCountChange, creatorId, l
         return () => controller.abort();
     }, [videoId, isSignedIn, getToken, tentativa]);
 
+    async function verMais() {
+        setCarregandoMais(true);
+        setError(null);
+        try {
+            // Pela quantidade na tela: quem apagou um comentário não pula o seguinte
+            const pagina = Math.floor(comments.length / POR_PAGINA);
+            const token = isSignedIn ? await getToken().catch(() => null) : null;
+            const res = await fetchRenovando(`${API_URL}/api/videos/${videoId}/comments?limit=${POR_PAGINA}&offset=${pagina * POR_PAGINA}`, {
+                headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+            });
+            if (!res.ok) throw new Error(String(res.status));
+            const lista: Comment[] = await res.json();
+            // Comentário novo empurra a página: o que já está na tela não repete
+            setComments((prev) => [...prev, ...lista.filter((c) => !prev.some((p) => p.id === c.id))]);
+            setTemMais(lista.length === POR_PAGINA);
+        } catch {
+            setError("Não foi possível carregar mais comentários. Tente de novo.");
+        } finally {
+            setCarregandoMais(false);
+        }
+    }
+
+    const carregarRespostas = useCallback(
+        async (rootId: string) => {
+            try {
+                const token = isSignedIn ? await getToken().catch(() => null) : null;
+                const res = await fetchRenovando(`${API_URL}/api/videos/${videoId}/comments/${rootId}/replies`, {
+                    headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+                });
+                if (!res.ok) throw new Error(`Falha ao buscar respostas: ${res.status}`);
+                const lista: Comment[] = await res.json();
+                setReplies((prev) => ({ ...prev, [rootId]: lista }));
+            } catch (err) {
+                console.error("Erro ao carregar respostas:", err);
+                setAbertas((prev) => ({ ...prev, [rootId]: false }));
+                setError("Não foi possível carregar as respostas.");
+            }
+        },
+        [videoId, isSignedIn, getToken]
+    );
+
     // O que a pessoa já curtiu neste vídeo (para o coração vir preenchido)
     useEffect(() => {
         if (!isSignedIn) return;
@@ -127,7 +179,7 @@ function ListaDeComentarios({ videoId, initialCount, onCountChange, creatorId, l
         (async () => {
             const token = await getToken().catch(() => null);
             if (!token) return;
-            const res = await fetch(`${API_URL}/api/videos/${videoId}/comments/my-likes`, {
+            const res = await fetchRenovando(`${API_URL}/api/videos/${videoId}/comments/my-likes`, {
                 headers: { Authorization: `Bearer ${token}` },
             }).catch(() => null);
             if (!res?.ok || cancelled) return;
@@ -157,16 +209,18 @@ function ListaDeComentarios({ videoId, initialCount, onCountChange, creatorId, l
             setError(null);
             try {
                 const token = await comToken();
-                const res = await fetch(`${API_URL}/api/videos/${videoId}/comments`, {
+                const res = await fetchRenovando(`${API_URL}/api/videos/${videoId}/comments`, {
                     method: "POST",
                     headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
                     body: JSON.stringify({ text: texto, parentId: rootId ?? null }),
                 });
-                if (!res.ok) throw new Error(`Falha ao enviar: ${res.status}`);
+                if (!res.ok) throw await recusa(res, "Não foi possível enviar. Tente novamente.");
                 const saved: Comment = await res.json();
                 if (rootId) {
-                    setReplies((prev) => ({ ...prev, [rootId]: [...(prev[rootId] ?? []), saved] }));
                     setAbertas((prev) => ({ ...prev, [rootId]: true }));
+                    // Conversa ainda fechada: busca todas (a nova já vem junto), senão as outras respostas sumiam
+                    if (replies[rootId]) setReplies((prev) => ({ ...prev, [rootId]: [...(prev[rootId] ?? []), saved] }));
+                    else void carregarRespostas(rootId);
                     setComments((prev) => prev.map((c) => (c.id === rootId ? { ...c, replyCount: (c.replyCount ?? 0) + 1 } : c)));
                 } else {
                     // Mais novo no topo, como a lista é lida de cima para baixo
@@ -176,33 +230,20 @@ function ListaDeComentarios({ videoId, initialCount, onCountChange, creatorId, l
                 return true;
             } catch (err) {
                 console.error("Erro ao enviar comentário:", err);
-                setError("Não foi possível enviar. Tente novamente.");
+                setError(err instanceof Error && err.message ? err.message : "Não foi possível enviar. Tente novamente.");
                 return false;
             }
         },
-        [comToken, videoId, mudarTotal]
+        [comToken, videoId, mudarTotal, replies, carregarRespostas]
     );
 
     const abrirRespostas = useCallback(
         async (rootId: string) => {
             const abrir = !abertas[rootId];
             setAbertas((prev) => ({ ...prev, [rootId]: abrir }));
-            if (!abrir || replies[rootId]) return;
-            try {
-                const token = isSignedIn ? await getToken().catch(() => null) : null;
-                const res = await fetch(`${API_URL}/api/videos/${videoId}/comments/${rootId}/replies`, {
-                    headers: token ? { Authorization: `Bearer ${token}` } : undefined,
-                });
-                if (!res.ok) throw new Error(`Falha ao buscar respostas: ${res.status}`);
-                const lista: Comment[] = await res.json();
-                setReplies((prev) => ({ ...prev, [rootId]: lista }));
-            } catch (err) {
-                console.error("Erro ao carregar respostas:", err);
-                setAbertas((prev) => ({ ...prev, [rootId]: false }));
-                setError("Não foi possível carregar as respostas.");
-            }
+            if (abrir && !replies[rootId]) await carregarRespostas(rootId);
         },
-        [abertas, replies, videoId, isSignedIn, getToken]
+        [abertas, replies, carregarRespostas]
     );
 
     const curtir = useCallback(
@@ -229,7 +270,7 @@ function ListaDeComentarios({ videoId, initialCount, onCountChange, creatorId, l
             setCurtindo(comment.id);
             try {
                 const token = await comToken();
-                const res = await fetch(`${API_URL}/api/videos/${videoId}/comments/${comment.id}/like`, {
+                const res = await fetchRenovando(`${API_URL}/api/videos/${videoId}/comments/${comment.id}/like`, {
                     method: "POST",
                     headers: { Authorization: `Bearer ${token}` },
                 });
@@ -258,7 +299,7 @@ function ListaDeComentarios({ videoId, initialCount, onCountChange, creatorId, l
             setError(null);
             try {
                 const token = await comToken();
-                const res = await fetch(`${API_URL}/api/videos/${videoId}/comments/${comment.id}`, {
+                const res = await fetchRenovando(`${API_URL}/api/videos/${videoId}/comments/${comment.id}`, {
                     method: "DELETE",
                     headers: { Authorization: `Bearer ${token}` },
                 });
@@ -427,6 +468,19 @@ function ListaDeComentarios({ videoId, initialCount, onCountChange, creatorId, l
                                 </li>
                             );
                         })}
+                        {temMais && (
+                            <li>
+                                <button
+                                    type="button"
+                                    onClick={() => void verMais()}
+                                    disabled={carregandoMais}
+                                    className="type-label inline-flex h-10 items-center gap-2 rounded-lg border border-border px-4 text-foreground transition-colors hover:bg-accent disabled:opacity-60"
+                                >
+                                    {carregandoMais && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
+                                    {carregandoMais ? "Carregando..." : "Ver mais comentários"}
+                                </button>
+                            </li>
+                        )}
                     </ul>
                 )}
             </div>

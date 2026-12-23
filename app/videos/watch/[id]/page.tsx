@@ -3,7 +3,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 import { useAuth } from "@clerk/nextjs";
 import { Radio, Trophy } from "lucide-react";
 import { toast } from "sonner";
@@ -57,6 +57,7 @@ export default function WatchPage() {
     const { getToken, isLoaded, isSignedIn } = useAuth();
     const { backendUserId } = useUserSync();
     const reagindo = useRef(false);
+    const router = useRouter();
 
     const [loaded, setLoaded] = useState<Loaded | null>(null);
     const [related, setRelated] = useState<VideoItem[]>([]);
@@ -121,7 +122,9 @@ export default function WatchPage() {
     async function toggle(kind: "like" | "dislike") {
         if (!video) return;
         if (!isSignedIn) {
-            toast("Entre para reagir aos vídeos");
+            toast("Entre para reagir aos vídeos", {
+                action: { label: "Entrar", onClick: () => router.push(`/sign-in?redirect_url=${encodeURIComponent(`/videos/watch/${video.id}`)}`) },
+            });
             return;
         }
         // Dois toques rápidos mandavam dois pedidos e o total ficava errado
@@ -195,7 +198,14 @@ export default function WatchPage() {
     }
 
     if (!video) {
-        return <p className="px-6 py-20 text-center text-muted-foreground">Vídeo não encontrado</p>;
+        return (
+          <div className="flex flex-col items-center gap-4 px-6 py-20 text-center text-muted-foreground">
+              <p>Este vídeo não existe mais ou é privado.</p>
+              <Link href="/videos" className="type-button inline-flex h-10 items-center rounded-lg border border-border px-5 text-foreground transition-colors hover:bg-accent">
+                  Ver outros vídeos
+              </Link>
+          </div>
+        );
     }
 
     const liveWaiting = video.isLive && !video.isLiveNow;

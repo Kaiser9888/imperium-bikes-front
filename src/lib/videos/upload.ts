@@ -1,4 +1,5 @@
 import { API_URL, deleteVideo } from "./api";
+import { fetchRenovando } from "@/lib/fetch-renovando";
 
 export interface UploadPayload {
     file: File;
@@ -44,7 +45,7 @@ function putFile(url: string, file: File, onProgress?: (percent: number) => void
             if (xhr.status >= 200 && xhr.status < 300) {
                 resolve();
             } else {
-                reject(new Error(`Upload falhou (HTTP ${xhr.status}): ${xhr.statusText || "sem detalhes"}`));
+                reject(new Error(`O envio falhou (erro ${xhr.status}). Tente de novo em instantes.`));
             }
         };
 
@@ -73,7 +74,7 @@ export async function putFileWithRetry(
             if (attempt < MAX_PUT_RETRIES) await new Promise((r) => setTimeout(r, 2000 * attempt));
         }
     }
-    throw new Error(`Falha após ${MAX_PUT_RETRIES} tentativas. Último erro: ${lastError?.message ?? "desconhecido"}`);
+    throw lastError ?? new Error("O envio falhou. Tente de novo.");
 }
 
 /**
@@ -91,8 +92,10 @@ export async function uploadVideo(
 ): Promise<{ id: string }> {
     const authHeaders: Record<string, string> = token ? { Authorization: `Bearer ${token}` } : {};
 
-    const res = await fetch(`${API_URL}/api/videos/upload-url`, {
+    const res = await fetchRenovando(`${API_URL}/api/videos/upload-url`, {
         method: "POST",
+        // Servidor grátis dormindo leva cerca de 1 minuto para acordar
+        signal: AbortSignal.timeout(90_000),
         headers: { "Content-Type": "application/json", ...authHeaders },
         body: JSON.stringify({
             title,
@@ -106,7 +109,7 @@ export async function uploadVideo(
         // O backend responde { message } (ex.: limite de envios por dia): mostra isso, não o JSON cru
         const body = await res.json().catch(() => null);
         const message = body?.message || body?.details;
-        throw new Error(typeof message === "string" && message ? message : `Erro ao criar upload (HTTP ${res.status})`);
+        throw new Error(typeof message === "string" && message ? message : `Não foi possível começar o envio (erro ${res.status}). Tente de novo.`);
     }
 
     const data = (await res.json()) as { uploadUrl: string; uploadId: string; videoId: string };

@@ -92,6 +92,40 @@ export function UploadForm({ mode, torneioId }: { mode: UploadMode; torneioId?: 
     return () => window.removeEventListener("beforeunload", avisar);
   }, [status]);
 
+  // Tocar em Voltar, num link ou no outro formato também derruba o envio: pergunta antes
+  useEffect(() => {
+    if (status !== "uploading") return;
+    const confirmar = (e: MouseEvent) => {
+      const alvo = (e.target as Element | null)?.closest?.('a[href]:not([target="_blank"]), .back-btn, input[name="upload-mode"]');
+      if (!alvo || window.confirm("O vídeo ainda está sendo enviado. Se sair agora, o envio é cancelado. Sair mesmo assim?")) return;
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    document.addEventListener("click", confirmar, true);
+    return () => document.removeEventListener("click", confirmar, true);
+  }, [status]);
+
+  // Tela do celular apagada no meio do envio interrompe tudo: mantém acesa enquanto envia
+  useEffect(() => {
+    if (status !== "uploading" || !("wakeLock" in navigator)) return;
+    let ativo = true;
+    let trava: WakeLockSentinel | null = null;
+    const pedir = () => {
+      if (document.visibilityState !== "visible") return;
+      navigator.wakeLock.request("screen").then((t) => {
+        if (ativo) trava = t;
+        else void t.release();
+      }).catch(() => {}); // bateria fraca: o navegador recusa, o envio segue
+    };
+    pedir();
+    document.addEventListener("visibilitychange", pedir);
+    return () => {
+      ativo = false;
+      document.removeEventListener("visibilitychange", pedir);
+      void trava?.release();
+    };
+  }, [status]);
+
   // Saiu da tela: interrompe o envio (senão ele segue invisível) e solta a prévia da memória
   useEffect(() => () => envioRef.current?.abort(), []);
   useEffect(() => () => { if (previewUrl) URL.revokeObjectURL(previewUrl); }, [previewUrl]);
@@ -99,7 +133,8 @@ export function UploadForm({ mode, torneioId }: { mode: UploadMode; torneioId?: 
   const handleFileSelect = useCallback(
     (selected: File) => {
       setError("");
-      if (!selected.type.startsWith("video/")) {
+      // Alguns celulares mandam o arquivo sem o tipo: aí vale a extensão
+      if (!selected.type.startsWith("video/") && !(selected.type === "" && /\.(mp4|m4v|mov|webm|mkv|avi|3gp)$/i.test(selected.name))) {
         setError("Esse arquivo não é um vídeo. Use MP4, MOV ou WebM.");
         return;
       }
@@ -417,12 +452,17 @@ export function UploadForm({ mode, torneioId }: { mode: UploadMode; torneioId?: 
             />
 
             {/* Envio */}
+            {status === "idle" && !tituloOk && (
+              <p id="falta-publicar" className="type-caption -mb-2 text-muted-foreground">
+                {isMemento ? "Para publicar, escreva uma legenda com pelo menos 3 letras." : "Para publicar, escreva um título com pelo menos 3 letras."}
+              </p>
+            )}
             {status === "idle" ? (
               <div className="flex items-center gap-3">
                 <Button type="button" onClick={reset} variant="outline" size="lg">
                   Descartar
                 </Button>
-                <Button type="button" onClick={handleUpload} disabled={!canPublish || mementoLongo} size="lg" className="flex-1 bg-brand text-white hover:bg-brand/90">
+                <Button type="button" onClick={handleUpload} disabled={!canPublish || mementoLongo} aria-describedby={tituloOk ? undefined : "falta-publicar"} size="lg" className="flex-1 bg-brand text-white hover:bg-brand/90">
                   {isMemento ? "Publicar Memento" : "Publicar vídeo"}
                   <ArrowRight className="size-4" aria-hidden="true" />
                 </Button>
@@ -438,7 +478,7 @@ export function UploadForm({ mode, torneioId }: { mode: UploadMode; torneioId?: 
                     ) : (
                       <Loader2 className="size-5 animate-spin text-primary" aria-hidden="true" />
                     )}
-                    {status === "uploading" ? "Enviando o vídeo..." : status === "processing" ? "Enviado! Preparando para tocar..." : "Publicado! Abrindo o vídeo..."}
+                    {status === "uploading" ? (progress === 0 ? "Preparando o envio (pode levar até 1 minuto)..." : "Enviando o vídeo...") : status === "processing" ? "Enviado! Preparando para tocar..." : "Publicado! Abrindo o vídeo..."}
                   </span>
                   {status === "uploading" && <span className="type-label tabular-nums text-foreground">{progress}%</span>}
                 </div>
@@ -449,11 +489,12 @@ export function UploadForm({ mode, torneioId }: { mode: UploadMode; torneioId?: 
                   />
                 </div>
                 {status === "uploading" && (
-                  <div className="mt-3 flex justify-end">
+                  <div className="mt-3 flex items-center justify-between gap-3">
+                    <p className="type-caption text-muted-foreground">Deixe esta página aberta até terminar.</p>
                     <button
                       type="button"
                       onClick={() => envioRef.current?.abort()}
-                      className="type-label inline-flex h-10 items-center rounded-lg px-4 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                      className="type-label inline-flex h-10 shrink-0 items-center rounded-lg px-4 text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                     >
                       Cancelar envio
                     </button>

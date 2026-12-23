@@ -210,7 +210,7 @@ export const topicos: Topico[] = [
         perguntas: [
             {
                 pergunta: "Como publico um vídeo?",
-                resposta: "Na Central de Vídeos, use Publicar vídeo. Ele fica em processamento por alguns minutos e depois aparece no seu canal. Publique só conteúdo seu ou que você tem permissão para usar.",
+                resposta: "Em Vídeos, toque no botão +. Escolha o arquivo (até 500 MB) e deixe a página aberta até o envio terminar. Ele fica em processamento por alguns minutos e depois aparece no seu canal. Publique só conteúdo seu ou que você tem permissão para usar.",
             },
             ...(ANUNCIOS_ABERTOS ? monetizacao : []),
         ],

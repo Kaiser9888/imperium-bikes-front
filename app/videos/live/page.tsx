@@ -167,7 +167,9 @@ function LiveStudio() {
     async function handleEnd() {
         const aviso = youtube
             ? "Tirar a live do site? Ela vira um vídeo no seu canal. A transmissão no YouTube você encerra no app do YouTube."
-            : "Encerrar a transmissão agora? A gravação vira um vídeo no seu canal.";
+            : isLiveNow
+              ? "Encerrar a transmissão agora? A gravação vira um vídeo no seu canal."
+              : "Encerrar esta live? Se você já transmitiu, a gravação vira um vídeo. Se nunca começou, não há gravação: apague a live em Meus vídeos.";
         if (!credentials || !window.confirm(aviso)) return;
         setEnding(true);
         try {
@@ -175,7 +177,7 @@ function LiveStudio() {
             if (!token) throw new Error("Sua sessão expirou.");
             await endLive(token, credentials.videoId);
             setEnded(true);
-            toast(youtube ? "Live encerrada no site." : "Live encerrada. O replay aparece no seu canal em alguns minutos.");
+            toast(youtube ? "Live encerrada no site." : isLiveNow ? "Live encerrada. O replay aparece no seu canal em alguns minutos." : "Live encerrada.");
         } catch (err) {
             toast.error(err instanceof Error ? err.message : "Não foi possível encerrar.");
         } finally {
@@ -383,7 +385,7 @@ function StatusLive({ estado, live, youtube }: { estado: "aguardando" | "no-ar" 
                     <p className="mt-0.5 text-muted-foreground">
                         {youtube
                             ? "A live virou um vídeo no seu canal, tocando pelo YouTube."
-                            : "A gravação está sendo preparada e aparece no seu canal em alguns minutos."}
+                            : "Se houve transmissão, a gravação aparece no seu canal em alguns minutos."}
                     </p>
                 </div>
             </div>

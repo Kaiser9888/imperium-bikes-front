@@ -20,7 +20,7 @@ export default function BuscarPage() {
 
 function Resultados() {
   const termo = (useSearchParams().get("q") ?? "").trim();
-  const { videos, loading, loadingMore, hasMore, error, loadMore, reload } = useVideoFeed({ query: termo, enabled: !!termo });
+  const { videos, loading, loadingMore, falhouMais, hasMore, error, loadMore, reload } = useVideoFeed({ query: termo, enabled: !!termo });
 
   // Sem termo (ex.: lupa do Memento): já deixa o cursor na busca do cabeçalho
   useEffect(() => {
@@ -51,6 +51,7 @@ function Resultados() {
               </li>
             ))}
           </ul>
+          {falhouMais && <p role="alert" className="mt-6 text-center text-sm text-muted-foreground">Não foi possível carregar mais vídeos. Toque em Ver mais para tentar de novo.</p>}
           {hasMore && (
             <div className="mt-8 flex justify-center">
               <Button onClick={loadMore} disabled={loadingMore} variant="outline">

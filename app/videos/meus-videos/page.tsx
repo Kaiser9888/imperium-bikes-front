@@ -182,6 +182,23 @@ function Central() {
       .catch(() => setMeuId(null));
   }, [isSignedIn]);
 
+  // Algo processando: confere a cada 15 s, para o "Processando" virar "Publicado" sem recarregar a página
+  const processando = videos?.some((v) => v.status === "PROCESSING") ?? false;
+  useEffect(() => {
+    if (!processando) return;
+    let ativo = true;
+    const timer = setInterval(() => {
+      if (document.visibilityState !== "visible") return;
+      load(0)
+        .then((data) => ativo && setVideos((prev) => prev?.map((v) => data.content.find((n) => n.id === v.id) ?? v) ?? prev))
+        .catch(() => {});
+    }, 15_000);
+    return () => {
+      ativo = false;
+      clearInterval(timer);
+    };
+  }, [processando, load]);
+
   async function loadMore() {
     setLoadingMore(true);
     try {
@@ -269,7 +286,8 @@ function Central() {
             <p className="type-caption font-medium text-muted-foreground">Central do criador</p>
             <h1 id="central-title" className="type-h2 truncate text-foreground">{nome}</h1>
             <p className="type-caption text-muted-foreground">
-              {videos ? `${published.length} publicados · ${visualizacoes(totalViews)} no total` : "Carregando canal..."}
+              {/* Com mais páginas por carregar, o total ainda não é conhecido */}
+              {!videos ? "Carregando canal..." : hasMore ? `${published.length}+ publicados` : `${published.length} ${published.length === 1 ? "publicado" : "publicados"} · ${visualizacoes(totalViews)} no total`}
               {meuId && (
                 <>
                   {" · "}
@@ -346,7 +364,7 @@ function Central() {
                       )}
                     >
                       {f.label}
-                      {videos && <span className="tabular-nums opacity-70">{list.filter(f.aceita).length}</span>}
+                      {videos && <span className="tabular-nums opacity-70">{list.filter(f.aceita).length}{hasMore && "+"}</span>}
                     </button>
                   );
                 })}
@@ -361,7 +379,7 @@ function Central() {
                       <Skeleton key={i} className="h-28 rounded-2xl" />
                     ))}
                   </div>
-                ) : visiveis.length === 0 ? (
+                ) : visiveis.length === 0 && !hasMore ? (
                   <Vazio
                     icone={Film}
                     titulo={filtro === "todos" ? "Nenhum vídeo ainda" : `Nenhum item em ${FILTROS.find((f) => f.value === filtro)!.label}`}
@@ -371,6 +389,9 @@ function Central() {
                   />
                 ) : (
                   <>
+                    {visiveis.length === 0 && (
+                      <p className="py-6 text-center text-sm text-muted-foreground">Nenhum entre os mais recentes. Toque em Ver mais para procurar nos antigos.</p>
+                    )}
                     <ul className="flex flex-col gap-3">
                       {visiveis.map((video) => (
                         <ItemDoCanal
@@ -522,6 +543,7 @@ function ItemDoCanal({
           <SeloDoVideo video={video} />
         </div>
         {video.description && <p className="type-body-small mt-1 line-clamp-1 text-muted-foreground">{video.description}</p>}
+        {video.status === "FAILED" && <p className="type-caption mt-1 text-destructive">Não deu para processar este arquivo. Exclua e envie de novo, de preferência em MP4.</p>}
         <ul className="type-caption mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-muted-foreground">
           <li className="inline-flex items-center gap-1.5"><Eye className="size-3.5" aria-hidden="true" />{visualizacoes(video.viewCount)}</li>
           <li className="inline-flex items-center gap-1.5"><Heart className="size-3.5" aria-hidden="true" />{video.likesCount ?? 0}</li>
@@ -607,7 +629,7 @@ function Colecao({
     setLoadingMore(true);
     try {
       const data = await load(page + 1);
-      setItens((prev) => [...(prev ?? []), ...data.content]);
+      setItens((prev) => [...(prev ?? []), ...data.content.filter((v) => !(prev ?? []).some((x) => x.id === v.id))]);
       setPage((p) => p + 1);
       setHasMore(!data.last);
     } catch {
