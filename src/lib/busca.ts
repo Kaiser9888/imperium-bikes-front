@@ -41,6 +41,8 @@ export type BuscaResultado = {
     totalPages: number
     /** campo -> valor -> quantidade. Vazio quando o backend usou o banco em vez do Meilisearch. */
     facets: Partial<Record<Filtro, Record<string, number>>>
+    /** Texto que o servidor usou quando o digitado não existia em nenhum anúncio. */
+    corrigido?: string
 }
 
 /** Texto amigável de cada valor de filtro. */
@@ -50,6 +52,16 @@ export function rotuloDoValor(campo: Filtro, valor: string): string {
     if (campo === "sport") return esportes.find((e) => e.slug === valor)?.nome ?? capitalizar(valor)
     if (campo === "condition") return valor === "NEW" ? "Novo" : valor === "USED" ? "Usado" : valor
     return valor
+}
+
+/** Título da página conforme o endereço: o mesmo no Google e na aba do navegador. */
+export function tituloDaBusca(sp: URLSearchParams): string {
+    const q = sp.get("q")?.trim()
+    if (q) return `Busca por “${q}”`
+    const modalidade = modalidades.find((m) => m.slug === sp.get("modality"))
+    const categoria = nomeDaCategoria(sp.get("category") ?? "")
+    if (categoria && modalidade) return `${categoria}: ${modalidade.label}`
+    return categoria ?? modalidade?.label ?? "Buscar bikes, peças e acessórios"
 }
 
 function capitalizar(valor: string) {
@@ -88,11 +100,12 @@ export async function buscarProdutos(params: BuscaParams, signal?: AbortSignal):
 
     const response = await fetch(`${API_BASE_URL}/api/search/products?${query}`, { signal, cache: "no-store" })
     if (!response.ok) throw new Error(`A busca não respondeu (erro ${response.status}). Tente novamente.`)
-    const data = (await response.json()) as { hits?: unknown[]; total?: number; totalPages?: number; facets?: BuscaResultado["facets"] }
+    const data = (await response.json()) as { hits?: unknown[]; total?: number; totalPages?: number; facets?: BuscaResultado["facets"]; corrigido?: string | null }
     return {
         hits: (data.hits ?? []).map((h) => normalizar(h as Record<string, unknown>)).filter((h): h is ResultadoProduto => h !== null),
         total: Number(data.total ?? 0),
         totalPages: Number(data.totalPages ?? 0),
         facets: data.facets ?? {},
+        corrigido: data.corrigido ?? undefined,
     }
 }
