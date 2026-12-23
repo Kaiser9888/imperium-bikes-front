@@ -431,7 +431,7 @@ function BuscarPageContent() {
                           </Button>
                         )}
                         <Button asChild>
-                          <Link href="/anunciar">Anunciar</Link>
+                          <Link href="/vendedor#publicar">Anunciar</Link>
                         </Button>
                         {!outrosFiltros && (
                           <Button variant="outline" onClick={verCategorias}>
