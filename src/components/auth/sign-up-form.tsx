@@ -8,11 +8,14 @@ import { useSignUp } from "@clerk/nextjs"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { mensagemDeErro } from "@/lib/auth"
+import { campoDoErro, mensagemDeErro } from "@/lib/auth"
 import { BotaoGoogle, CAMPO_AUTH, CampoSenha, ReenviarCodigo } from "@/components/auth/campos"
 
 /** completar: o que o Clerk exige e ainda falta (nome de usuário e, vindo do Google, às vezes o sobrenome) */
 type Etapa = "dados" | "completar" | "codigo"
+
+/** campo: id do campo errado; null = o erro não é de um campo só e aparece junto do botão. */
+type Erro = { texto: string; campo: string | null }
 
 /** O Clerk exige nome e sobrenome; sem os dois a conta travava depois do código. */
 function separarNome(completo: string) {
@@ -31,7 +34,7 @@ export function SignUpForm({ redirectTo }: { redirectTo: string }) {
     const [codigo, setCodigo] = useState("")
     // Aceite dos Termos e da Política, obrigatório antes de criar a conta
     const [aceite, setAceite] = useState(false)
-    const [erro, setErro] = useState<string | null>(null)
+    const [erro, setErro] = useState<Erro | null>(null)
     const [enviando, setEnviando] = useState(false)
 
     // Volta do Google com conta nova que ainda precisa de algum dado (continueSignUpUrl do /sso-callback)
@@ -44,20 +47,38 @@ export function SignUpForm({ redirectTo }: { redirectTo: string }) {
     }, [faltaUsuario, faltaNome])
 
     // O botão fica sempre ativo: um botão apagado parece quebrado para quem chega
-    function faltando(): string | null {
+    function faltando(): Erro | null {
+        const falta = (campo: string, texto: string): Erro => ({ campo, texto })
         if (etapa === "dados") {
-            if (!separarNome(nome).lastName) return "Informe seu nome e sobrenome."
-            if (!email.trim()) return "Informe seu e-mail."
-            if (password.length < 8) return "A senha precisa ter pelo menos 8 caracteres."
-            if (!aceite) return "Para criar a conta, aceite os Termos de Uso e a Política de Privacidade."
+            if (!separarNome(nome).lastName) return falta("nome", "Informe seu nome e sobrenome.")
+            if (!email.trim()) return falta("email", "Informe seu e-mail.")
+            if (!/^\S+@\S+\.\S+$/.test(email.trim())) return falta("email", "Este e-mail parece incompleto. Exemplo: nome@gmail.com")
+            if (password.length < 8) return falta("password", "A senha precisa ter pelo menos 8 caracteres.")
+            if (!aceite) return falta("aceite", "Para criar a conta, marque que aceita os Termos de Uso e a Política de Privacidade.")
             return null
         }
         if (etapa === "completar") {
-            if (faltaNome && !separarNome(nome).lastName) return "Informe seu nome e sobrenome."
-            return faltaUsuario && username.trim().length < 4 ? "Escolha um nome de usuário com pelo menos 4 caracteres." : null
+            if (faltaNome && !separarNome(nome).lastName) return falta("nome", "Informe seu nome e sobrenome.")
+            return faltaUsuario && username.trim().length < 4 ? falta("username", "Escolha um nome de usuário com pelo menos 4 caracteres.") : null
         }
-        return codigo.trim() ? null : "Digite o código que enviamos para o seu e-mail."
+        return codigo.trim() ? null : falta("codigo", "Digite o código que enviamos para o seu e-mail.")
     }
+
+    function mostrarErro(novo: Erro | null) {
+        // Leva até o campo errado (no celular podia estar fora da tela); se ele não é desta etapa, o erro vai junto do botão
+        const campo = novo?.campo ? document.getElementById(novo.campo) : null
+        setErro(novo && { texto: novo.texto, campo: campo ? novo.campo : null })
+        campo?.focus()
+    }
+
+    /** Campo em vermelho e ligado à mensagem, também para leitor de tela. */
+    const marca = (campo: string) => (erro?.campo === campo ? { "aria-invalid": true, "aria-describedby": `${campo}-erro` } : {})
+    const erroDo = (campo: string) =>
+        erro?.campo === campo && (
+            <p id={`${campo}-erro`} role="alert" className="type-body-small text-destructive">
+                {erro.texto}
+            </p>
+        )
 
     // Depois de cada passo o Clerk diz o que ainda falta; seguimos até a conta ficar completa
     async function avancar(): Promise<string | null> {
@@ -86,7 +107,7 @@ export function SignUpForm({ redirectTo }: { redirectTo: string }) {
     async function enviar(event: React.FormEvent) {
         event.preventDefault()
         const falta = faltando()
-        if (falta) return setErro(falta)
+        if (falta) return mostrarErro(falta)
         setErro(null)
         setEnviando(true)
 
@@ -105,7 +126,12 @@ export function SignUpForm({ redirectTo }: { redirectTo: string }) {
             resultado = await signUp.verifications.verifyEmailCode({ code: codigo.trim() })
         }
 
-        setErro(resultado.error ? mensagemDeErro(resultado.error) : await avancar())
+        if (resultado.error) {
+            mostrarErro({ texto: mensagemDeErro(resultado.error), campo: campoDoErro(resultado.error) })
+        } else {
+            const texto = await avancar()
+            setErro(texto ? { texto, campo: null } : null)
+        }
         setEnviando(false)
     }
 
@@ -146,20 +172,25 @@ export function SignUpForm({ redirectTo }: { redirectTo: string }) {
                     />
                     <div className="flex flex-col gap-2">
                         <Label htmlFor="nome">Nome e sobrenome</Label>
-                        <Input id="nome" className={CAMPO_AUTH} autoComplete="name" required value={nome} onChange={(event) => setNome(event.target.value)} />
+                        <Input id="nome" {...marca("nome")} className={CAMPO_AUTH} autoComplete="name" required value={nome} onChange={(event) => setNome(event.target.value)} />
+                    {erroDo("nome")}
                     </div>
                     <div className="flex flex-col gap-2">
                         <Label htmlFor="email">E-mail</Label>
-                        <Input id="email" className={CAMPO_AUTH} type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} />
+                        <Input id="email" {...marca("email")} className={CAMPO_AUTH} type="email" autoComplete="email" required value={email} onChange={(event) => setEmail(event.target.value)} />
+                        {erroDo("email")}
                     </div>
                     <div className="flex flex-col gap-2">
                         <Label htmlFor="password">Senha</Label>
-                        <CampoSenha id="password" autoComplete="new-password" required minLength={8} value={password} onChange={(event) => setPassword(event.target.value)} />
+                        <CampoSenha id="password" {...marca("password")} autoComplete="new-password" required minLength={8} value={password} onChange={(event) => setPassword(event.target.value)} />
+                        {erroDo("password")}
                         <p className="type-caption text-muted-foreground">Use pelo menos 8 caracteres.</p>
                     </div>
                     <label className="type-body-small flex items-start gap-2.5 text-muted-foreground">
                         <input
+                            id="aceite"
                             type="checkbox"
+                            {...marca("aceite")}
                             required
                             checked={aceite}
                             onChange={(event) => setAceite(event.target.checked)}
@@ -177,20 +208,23 @@ export function SignUpForm({ redirectTo }: { redirectTo: string }) {
                             , e tenho 18 anos ou mais (ou 16, com autorização do meu responsável).
                         </span>
                     </label>
+                    {erroDo("aceite")}
                 </>
             )}
 
             {etapa === "completar" && faltaNome && (
                 <div className="flex flex-col gap-2">
                     <Label htmlFor="nome">Nome e sobrenome</Label>
-                    <Input id="nome" className={CAMPO_AUTH} autoComplete="name" required value={nome} onChange={(event) => setNome(event.target.value)} />
+                    <Input id="nome" {...marca("nome")} className={CAMPO_AUTH} autoComplete="name" required value={nome} onChange={(event) => setNome(event.target.value)} />
+                    {erroDo("nome")}
                 </div>
             )}
 
             {etapa === "completar" && faltaUsuario && (
                 <div className="flex flex-col gap-2">
                     <Label htmlFor="username">Escolha um nome de usuário</Label>
-                    <Input id="username" className={CAMPO_AUTH} autoComplete="username" required autoFocus value={username} onChange={(event) => setUsername(event.target.value)} />
+                    <Input id="username" {...marca("username")} className={CAMPO_AUTH} autoComplete="username" required autoFocus value={username} onChange={(event) => setUsername(event.target.value)} />
+                    {erroDo("username")}
                     <p className="type-caption text-muted-foreground">É como as pessoas vão encontrar você. Pelo menos 4 letras ou números, sem espaço.</p>
                 </div>
             )}
@@ -198,7 +232,8 @@ export function SignUpForm({ redirectTo }: { redirectTo: string }) {
             {etapa === "codigo" && (
                 <div className="flex flex-col gap-2">
                     <Label htmlFor="codigo">Código de verificação</Label>
-                    <Input id="codigo" className={CAMPO_AUTH} inputMode="numeric" autoComplete="one-time-code" required autoFocus value={codigo} onChange={(event) => setCodigo(event.target.value)} />
+                    <Input id="codigo" {...marca("codigo")} className={CAMPO_AUTH} inputMode="numeric" autoComplete="one-time-code" required autoFocus value={codigo} onChange={(event) => setCodigo(event.target.value)} />
+                    {erroDo("codigo")}
                     <p className="type-caption text-muted-foreground">Enviamos um código para {email.trim() || signUp.emailAddress}.</p>
                     <ReenviarCodigo enviar={() => signUp.verifications.sendEmailCode()} />
                     <button type="button" onClick={trocarEmail} className="type-caption self-start font-semibold text-primary hover:underline">
@@ -207,9 +242,9 @@ export function SignUpForm({ redirectTo }: { redirectTo: string }) {
                 </div>
             )}
 
-            {erro && (
+            {erro && !erro.campo && (
                 <p role="alert" className="type-body-small rounded-lg bg-destructive/10 px-3 py-2.5 text-destructive">
-                    {erro}
+                    {erro.texto}
                 </p>
             )}
 
