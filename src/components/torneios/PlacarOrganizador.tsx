@@ -463,7 +463,7 @@ export function PlacarOrganizador({
                     ? modo === "tempo"
                         ? "Digite o tempo de cada um (2:15.4 ou 1:02:15) e toque em Salvar. A classificação da página do evento muda na hora."
                         : "Digite a nota de cada um (ex.: 8,75) e toque em Salvar. Maior nota fica na frente."
-                    : "O placar abre no dia do evento. Antes disso, dê os números de peito. Toque no número de alguém para trocar."}
+                    : "O placar abre no dia, quando o organizador toca em Começar evento, em Gerenciar. Antes disso, dê os números de peito. Toque no número de alguém para trocar."}
             </p>
 
             {numeracaoAberta && <NovoPresencial torneioId={torneioId} categorias={categorias} aoAdicionar={recarregar} />}

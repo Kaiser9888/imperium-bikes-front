@@ -18,7 +18,6 @@ export function CartasDoEvento({
     categoria,
     nivel,
     oficial,
-    encerrado,
 }: {
     tournamentId: string
     eventoNome: string
@@ -26,7 +25,6 @@ export function CartasDoEvento({
     categoria: string | null
     nivel: NivelCategoria | null
     oficial: boolean
-    encerrado: boolean
 }) {
     const [cartas, setCartas] = useState<Carta[]>([])
 
@@ -75,7 +73,7 @@ export function CartasDoEvento({
             {daCategoria.length < 3 && (
                 <p className="type-caption mt-3 text-muted-foreground">
                     {AVISO_ILUSTRATIVA}
-                    {encerrado && daCategoria.length === 0 && " As cartas saem 7 dias depois do fim, para categorias com 8 ou mais inscritos pelo Imperium."}
+                    {daCategoria.length === 0 && " As cartas saem 7 dias depois do fim do evento, para categorias com 8 ou mais inscritos pelo Imperium."}
                 </p>
             )}
         </section>

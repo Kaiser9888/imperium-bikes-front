@@ -2,7 +2,7 @@
 "use client"
 
 import Link from "next/link"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { useUser } from "@clerk/nextjs"
 import { ArrowRight, Check, ImagePlus, Loader2, Plus, X } from "lucide-react"
 
@@ -19,6 +19,9 @@ import { AtivarRecebimentos } from "@/components/carteira/AtivarRecebimentos"
 import { NOMES_UF } from "@/components/torneios/mapa-brasil-dados"
 import { AVISO_OFICIAL, EditorCategorias, EscolherNivel } from "@/components/torneios/EditorCategorias"
 import { maiorValor, paraApi, problemaNasCategorias, type CategoriaForm, type NivelCategoria } from "@/lib/categorias-evento"
+
+/** O que já foi preenchido: o "voltar" do celular ou atualizar a página não apaga tudo. */
+const RASCUNHO = "imperium_evento_rascunho"
 
 const PASSOS = ["O evento", "Local e vagas", "Inscrição"] as const
 
@@ -44,7 +47,8 @@ export default function CriarTorneioPage() {
         dataFim: "",
         prazoInscricao: "",
         maxParticipantes: "",
-        minParticipantes: "2",
+        // 1: só o evento vazio é cancelado sozinho. O 2 escondido cancelava evento com um inscrito sem ninguém saber
+        minParticipantes: "1",
         valorInscricao: "",
         premiacao: "",
         regras: "",
@@ -71,9 +75,39 @@ export default function CriarTorneioPage() {
     const [enviando, setEnviando] = useState(false)
     const [erroEnvio, setErroEnvio] = useState<string | null>(null)
     // Se a publicação falhar depois de criar, tentar de novo só publica (sem rascunho repetido)
-    const [rascunhoId, setRascunhoId] = useState<string | null>(null)
+    // (dados: se a pessoa corrigiu algo depois da falha, cria outro em vez de publicar a versão antiga)
+    const [rascunho, setRascunho] = useState<{ id: string; dados: string } | null>(null)
     const [preparandoCapa, setPreparandoCapa] = useState(false)
     const [erroCapa, setErroCapa] = useState<string | null>(null)
+
+    const [lido, setLido] = useState(false)
+    useEffect(() => {
+        try {
+            const g = JSON.parse(sessionStorage.getItem(RASCUNHO) ?? "null")
+            if (g) {
+                /* eslint-disable react-hooks/set-state-in-effect -- só no navegador existe o rascunho */
+                setForm((f) => ({ ...f, ...g.form }))
+                setModo(g.modo)
+                setCategorias(g.categorias)
+                setNivelUnico(g.nivelUnico)
+                setSolidaria(g.solidaria)
+                setDoacao(g.doacao)
+            }
+        } catch {
+            // rascunho ilegível ou sem armazenamento: começa em branco
+        }
+        setLido(true)
+        /* eslint-enable react-hooks/set-state-in-effect */
+    }, [])
+    useEffect(() => {
+        if (!lido) return
+        try {
+            if (criadoId) sessionStorage.removeItem(RASCUNHO)
+            else sessionStorage.setItem(RASCUNHO, JSON.stringify({ form, modo, categorias, nivelUnico, solidaria, doacao }))
+        } catch {
+            // sem espaço: segue só na tela
+        }
+    }, [lido, criadoId, form, modo, categorias, nivelUnico, solidaria, doacao])
 
     const escolherCapa = async (arquivo: File | undefined) => {
         if (!arquivo) return
@@ -106,7 +140,7 @@ export default function CriarTorneioPage() {
         setEnviando(true)
         setErroEnvio(null)
         try {
-            const id = rascunhoId ?? (await tournamentService.criarRascunho({
+            const payload = {
                 name: form.nome.trim(), description: form.descricao.trim(),
                 location: form.local.trim(), city: form.cidade.trim(), state: form.estado.trim().toUpperCase(),
                 startDate: form.dataInicio, endDate: form.dataFim || form.dataInicio, registrationDeadline: form.prazoInscricao,
@@ -116,8 +150,10 @@ export default function CriarTorneioPage() {
                 solidariaDescricao: solidaria ? doacao.trim() : "",
                 categoriasInscricao: categoriasParaEnviar().map((c) => c.nome),
                 categorias: categoriasParaEnviar(),
-            }))
-            setRascunhoId(id)
+            }
+            const dados = JSON.stringify(payload)
+            const id = rascunho?.dados === dados ? rascunho.id : await tournamentService.criarRascunho(payload)
+            setRascunho({ id, dados })
             const publicado = await tournamentService.publicar(id)
             setCriadoId(publicado.id)
         } catch (cause) {
@@ -138,6 +174,7 @@ export default function CriarTorneioPage() {
         }
         if (p === 2) {
             if (!form.local.trim()) return "Informe onde vai acontecer."
+            if (!form.cidade.trim() || !form.estado) return "Informe a cidade e o estado: é assim que o evento aparece no mapa."
             if (!form.maxParticipantes) return "Defina quantas vagas o evento tem."
             if (!Number.isInteger(Number(form.maxParticipantes)) || Number(form.maxParticipantes) < 2) return "Coloque pelo menos 2 vagas."
             if (form.prazoInscricao && form.prazoInscricao > form.dataInicio) return "As inscrições precisam fechar até o dia do início."
@@ -146,7 +183,7 @@ export default function CriarTorneioPage() {
             if (categorias.length) return problemaNasCategorias(categorias)
             if (!nivelUnico) return "Escolha o nível do evento: Elite, Amador ou Iniciante."
             const v = Number(form.valorInscricao) || 0
-            if (v > 0 && v < 10) return "A inscrição paga é de no mínimo R$ 10,00. Deixe vazio para ser grátis."
+            if (v !== 0 && v < 10) return "A inscrição paga é de no mínimo R$ 10,00. Deixe vazio para ser grátis."
             if (v > 500) return "A inscrição pode ser de até R$ 500,00."
         }
         return null

@@ -13,6 +13,8 @@ export interface Tournament {
     /** ISO (AAAA-MM-DD), como vem do backend */
     dataInicio: string
     dataFim: string
+    /** Até quando dá para se inscrever (data e hora); vazio se não informado. */
+    prazoInscricao: string
     local: string
     /** Sigla do estado (UF), em maiúsculas; vazio se não informado. */
     estado: string
@@ -55,6 +57,7 @@ function normalize(item: Raw): Tournament {
         regras: String(item.rules ?? ""),
         dataInicio: String(item.startDate ?? ""),
         dataFim: String(item.endDate ?? ""),
+        prazoInscricao: String(item.registrationDeadline ?? ""),
         local: [item.location, item.city, item.state].filter(Boolean).join(", "),
         estado: String(item.state ?? "").trim().toUpperCase(),
         participantes: Number(item.participantsCount ?? 0),
@@ -417,6 +420,11 @@ export const tournamentService = {
     /** Sai do evento antes do início. Inscrição paga é devolvida pelo Stripe na forma de pagamento original. */
     async sair(tournamentId: string): Promise<void> {
         await api.post(`/api/tournaments/${tournamentId}/leave`)
+    },
+
+    /** Só o organizador, a partir do dia do evento: abre o placar e fecha as inscrições pelo site. */
+    async comecar(tournamentId: string): Promise<Tournament> {
+        return normalize((await api.post(`/api/tournaments/${tournamentId}/start`)).data)
     },
 
     /** Só o organizador, com o evento em andamento. É o que libera o repasse das inscrições. */

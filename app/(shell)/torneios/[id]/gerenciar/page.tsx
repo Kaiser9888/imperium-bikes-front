@@ -17,6 +17,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
+import { Button } from "@/components/ui/button"
 import { ErrorState } from "@/components/ui/error-state"
 import { EditarEvento } from "@/components/torneios/EditarEvento"
 import { AjudantesPlacar } from "@/components/torneios/AjudantesPlacar"
@@ -117,6 +118,7 @@ export default function GerenciarTorneioPage() {
       setErroEncerrar(mensagemDaApi(cause, "Não foi possível concluir. Tente novamente."))
     }
   }
+  const comecar = () => mudarStatus(() => tournamentService.comecar(id))
   const encerrar = () => mudarStatus(() => tournamentService.encerrar(id))
   const cancelar = () => mudarStatus(() => tournamentService.cancelar(id, "Cancelado pelo organizador"))
 
@@ -173,6 +175,8 @@ export default function GerenciarTorneioPage() {
   const pagos = participantes.filter((p) => p.paymentStatus === "PAID").length
   // Reembolsado devolveu a vaga: não conta como inscrito
   const ativos = participantes.filter((p) => p.paymentStatus !== "REFUNDED").length
+  const pago = torneio.valorInscricao > 0
+  const chegouODia = torneio.status === "aberto" && torneio.dataInicio <= new Date().toLocaleDateString("sv-SE")
   const encerradoOuCancelado = torneio.cancelado || torneio.status === "encerrado"
   const numeros = [
     { label: "Inscritos", valor: String(ativos) },
@@ -211,6 +215,33 @@ export default function GerenciarTorneioPage() {
         ))}
       </dl>
 
+      {chegouODia && (
+        <section aria-labelledby="comecar-titulo" className="mt-6 rounded-lg border border-primary/40 bg-primary/5 p-4">
+          <h2 id="comecar-titulo" className="type-h3">Chegou o dia do evento</h2>
+          <p className="type-body-small mt-1 text-muted-foreground">
+            Toque em Começar na hora da largada: {torneio.modo === "posicao" ? "você já pode lançar as colocações" : "o placar abre"} e as inscrições pelo
+            site fecham. Quem chegar depois entra em “Adicionar inscrito na hora”.
+          </p>
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button type="button" className="mt-3">Começar evento</Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Começar {torneio.nome}?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  As inscrições pelo site fecham e ninguém mais cancela a inscrição por aqui. Não dá para voltar atrás.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Ainda não</AlertDialogCancel>
+                <AlertDialogAction onClick={comecar}>Começar</AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        </section>
+      )}
+
       <div className="mt-6 flex flex-wrap items-center gap-x-8 gap-y-3">
         {!encerradoOuCancelado && <EditarEvento torneioId={id} aoSalvar={recarregarTorneio} />}
         {torneio.status === "andamento" && (
@@ -225,7 +256,7 @@ export default function GerenciarTorneioPage() {
                 <AlertDialogTitle>Encerrar {torneio.nome}?</AlertDialogTitle>
                 <AlertDialogDescription>
                   O evento passa a constar como encerrado e não pode ser reaberto.
-                  {torneio.valorInscricao > 0 && " As inscrições pagas são repassadas para a sua Carteira."}
+                  {pago && " O valor das inscrições vai para a sua Carteira 7 dias depois do fim do evento."}
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
@@ -238,7 +269,7 @@ export default function GerenciarTorneioPage() {
       </div>
       {torneio.cancelado && (
         <p role="status" className="type-body-small mt-6 text-muted-foreground">
-          Evento cancelado. As inscrições pagas são reembolsadas automaticamente.
+          Evento cancelado. Os inscritos foram avisados.{pago && " As inscrições pagas são reembolsadas automaticamente."}
         </p>
       )}
       {erroEncerrar && (
@@ -346,7 +377,7 @@ export default function GerenciarTorneioPage() {
           <h2 id="cancelar-titulo" className="type-h3">Cancelar o evento</h2>
           <p className="type-body-small mt-1 text-muted-foreground">
             O evento sai do ar e não pode ser reaberto.{" "}
-            {pagos > 0 ? "As inscrições pagas são devolvidas automaticamente." : "Ninguém pagou inscrição ainda."}
+            {pagos > 0 && `Quem se inscreveu é avisado${pago ? " e as inscrições pagas são devolvidas automaticamente" : ""}.`}
           </p>
           <AlertDialog>
             <AlertDialogTrigger asChild>
@@ -359,7 +390,7 @@ export default function GerenciarTorneioPage() {
                 <AlertDialogTitle>Cancelar {torneio.nome}?</AlertDialogTitle>
                 <AlertDialogDescription>
                   O evento sai do ar e não pode ser reaberto.
-                  {pagos > 0 && ` As ${pagos} inscrições pagas são reembolsadas automaticamente e você não recebe o valor.`}
+                  {pagos > 0 && (pago ? " Os inscritos são avisados, as inscrições pagas são reembolsadas e você não recebe o valor." : " Os inscritos são avisados.")}
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>

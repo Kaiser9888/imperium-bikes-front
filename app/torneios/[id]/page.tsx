@@ -472,8 +472,23 @@ export default function TorneioDetalhesPage() {
         ...(torneio.solidaria ? [{ rotulo: "Solidária", valor: `Levar ${torneio.solidaria} no dia` }] : []),
     ]
 
+    // Botão só para quem consegue mesmo se inscrever: antes aparecia lotado, fora do prazo e para o próprio organizador
+    const prazoAcabou = !!torneio.prazoInscricao && new Date(torneio.prazoInscricao) < new Date()
+    const motivoFechado = torneio.cancelado
+        ? "Evento cancelado."
+        : torneio.status === "encerrado"
+          ? "Evento encerrado."
+          : organizador
+            ? "Quem organiza não se inscreve no próprio evento."
+            : torneio.status !== "aberto" || (prazoAcabou && !inscricao)
+              ? "Inscrições fechadas."
+              : limite && restantes === 0 && !inscricao
+                ? "Vagas esgotadas."
+                : null
+    const podeInscrever = motivoFechado === null
+
     // Com inscrição aberta (ou já inscrito), o celular troca o cartão pela barra fixa + gaveta
-    const comBarra = !torneio.cancelado && (torneio.status === "aberto" || inscricao?.situacao === "PAGA")
+    const comBarra = !torneio.cancelado && (podeInscrever || inscricao?.situacao === "PAGA")
     // Já inscrito: a barra some (tela limpa); sobra uma linha discreta no topo que abre a gaveta
     const inscrito = inscricao?.situacao === "PAGA"
     const cartao = "h-fit rounded-lg border border-foreground bg-surface p-4 shadow-[4px_4px_0_var(--foreground)] sm:p-5 lg:sticky lg:top-24 lg:col-start-2 lg:row-start-1"
@@ -673,7 +688,7 @@ export default function TorneioDetalhesPage() {
                                         </button>
                                     )}
                                 </div>
-                            ) : torneio.status === "aberto" && !torneio.cancelado ? (
+                            ) : podeInscrever ? (
                                 <>
                                 {torneio.categorias.length > 1 && !inscricao && (
                                     <label className="flex w-full flex-col gap-1.5">
@@ -766,7 +781,7 @@ export default function TorneioDetalhesPage() {
                                 </>
                             ) : (
                                 <p className="type-body-small text-muted-foreground">
-                                    {torneio.cancelado ? "Evento cancelado." : torneio.status === "encerrado" ? "Evento encerrado." : "Inscrições fechadas."}
+                                    {motivoFechado}
                                 </p>
                             )}
                             <ShareButton title={torneio.nome} variant="line" />
@@ -777,7 +792,7 @@ export default function TorneioDetalhesPage() {
                                 Sua vaga fica reservada por 30 minutos enquanto você paga. Depois disso, ela volta a ficar livre.
                             </p>
                         )}
-                        {torneio.valorInscricao > 0 && torneio.status === "aberto" && !torneio.cancelado && (
+                        {torneio.valorInscricao > 0 && torneio.status === "aberto" && !torneio.cancelado && !organizador && (
                             <p className="type-caption mt-3 text-muted-foreground">
                                 Pode cancelar até o início e receber o valor de volta.{" "}
                                 <button type="button" onClick={() => escolherAba("sobre")} className="underline underline-offset-2">
@@ -863,7 +878,6 @@ export default function TorneioDetalhesPage() {
                                             categoria={categoriaAtual || null}
                                             nivel={nivelDaCarta}
                                             oficial={torneio.organizadorOficial}
-                                            encerrado={torneio.status === "encerrado" && !torneio.cancelado}
                                         />
                                         <p className="type-body-small text-muted-foreground">Ninguém confirmou a inscrição ainda. Seja o primeiro.</p>
                                     </div>
@@ -886,7 +900,6 @@ export default function TorneioDetalhesPage() {
                                             categoria={categoriaAtual || null}
                                             nivel={nivelDaCarta}
                                             oficial={torneio.organizadorOficial}
-                                            encerrado={torneio.status === "encerrado" && !torneio.cancelado}
                                         />
                                         )}
                                         {!andamento && comResultado && (

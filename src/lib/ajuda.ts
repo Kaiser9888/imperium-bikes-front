@@ -175,7 +175,7 @@ export const topicos: Topico[] = [
             },
             {
                 pergunta: "Posso criar um evento para hoje?",
-                resposta: "Pode. As inscrições ficam abertas até o fim do dia do evento, ou até a data que você escolher.",
+                resposta: "Pode. As inscrições ficam abertas até você tocar em Começar evento, em Gerenciar evento, ou até a data que você escolher. Começar também abre o placar para lançar os resultados.",
             },
             {
                 pergunta: "Como recebo o valor das inscrições?",

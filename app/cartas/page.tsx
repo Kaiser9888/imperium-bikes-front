@@ -105,7 +105,7 @@ export default function CartasPage() {
                     <p className="type-caption font-semibold uppercase tracking-[0.24em] text-brand">Cartas do pódio</p>
                     <h1 className="type-h1 text-foreground">Temporada {ano}</h1>
                     <p className="type-body max-w-prose text-muted-foreground">
-                        Os três primeiros de cada categoria ganham uma carta numerada. Cada nível tem o seu modelo, e o modelo muda todo ano: o de {ano} não
+                        Os três primeiros de cada categoria com 8 ou mais inscritos pelo Imperium ganham uma carta numerada. Cada nível tem o seu modelo, e o modelo muda todo ano: o de {ano} não
                         volta mais.
                     </p>
                 </header>

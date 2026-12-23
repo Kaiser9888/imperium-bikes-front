@@ -11,6 +11,7 @@ import { CapaEvento } from "@/components/torneios/CapaEvento"
 import { MapaBrasil } from "@/components/torneios/MapaBrasil"
 import { NOMES_UF } from "@/components/torneios/mapa-brasil-dados"
 import { formatarPreco, partesDaData, textoDaPremiacao } from "@/lib/format"
+import { ErrorState } from "@/components/ui/error-state"
 import { cn } from "@/lib/utils"
 import { tournamentService, type Tournament, type TournamentStatus } from "@/services/tournamentService"
 
@@ -40,15 +41,16 @@ export default function TorneiosPage() {
     const [carregando, setCarregando] = useState(true)
     const [erro, setErro] = useState<string | null>(null)
 
+    const [tentativa, setTentativa] = useState(0)
     useEffect(() => {
         let active = true
         tournamentService.listar().then((result) => {
             if (active) setTorneios(result)
         }).catch(() => {
-            if (active) setErro("Não foi possível carregar os eventos. Tente de novo em instantes.")
+            if (active) setErro("Não foi possível carregar os eventos")
         }).finally(() => { if (active) setCarregando(false) })
         return () => { active = false }
-    }, [])
+    }, [tentativa])
 
     // Abas contam dentro do estado escolhido no mapa
     const contagem = useMemo(() => {
@@ -106,6 +108,8 @@ export default function TorneiosPage() {
                             <p className="type-body-small mt-2 max-w-sm text-white/75">
                                 {carregando
                                     ? "Buscando o que vem por aí…"
+                                    : erro
+                                    ? "Eventos de bike no Brasil."
                                     : abertosNoBrasil > 0
                                         ? `${abertosNoBrasil} ${abertosNoBrasil === 1 ? "evento com inscrição aberta" : "eventos com inscrições abertas"} agora.`
                                         : "Nenhuma inscrição aberta no momento. Que tal organizar o próximo?"}
@@ -171,7 +175,7 @@ export default function TorneiosPage() {
                 </div>
 
                 {erro && (
-                    <p role="alert" className="type-body-small mt-6 border-l-2 border-destructive pl-3 text-destructive">{erro}</p>
+                    <ErrorState title={erro} description="O servidor pode estar acordando. Tente de novo." onRetry={() => { setErro(null); setCarregando(true); setTentativa((n) => n + 1) }} />
                 )}
 
                 <ul id="lista-eventos" className="mt-6 scroll-mt-24 grid grid-cols-1 gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
@@ -257,7 +261,7 @@ function CartaoEvento({ torneio: t }: { torneio: Tournament }) {
                     ) : (
                         <div>
                             <p className="type-caption text-muted-foreground">Inscrição</p>
-                            <p className="font-bold tabular-nums">{t.valorInscricao > 0 ? formatarPreco(t.valorInscricao) : "Grátis"}</p>
+                            <p className="font-bold tabular-nums">{t.categoriasDetalhadas.some((c) => c.valor !== t.valorInscricao) && "até "}{t.valorInscricao > 0 ? formatarPreco(t.valorInscricao) : "Grátis"}</p>
                         </div>
                     )}
                     {limite && !encerrado && (
