@@ -11,7 +11,14 @@ import { Label } from "@/components/ui/label"
 import { mensagemDeErro } from "@/lib/auth"
 import { BotaoGoogle, CAMPO_AUTH, CampoSenha, ReenviarCodigo } from "@/components/auth/campos"
 
-type Etapa = "dados" | "usuario" | "codigo"
+/** completar: o que o Clerk exige e ainda falta (nome de usuário e, vindo do Google, às vezes o sobrenome) */
+type Etapa = "dados" | "completar" | "codigo"
+
+/** O Clerk exige nome e sobrenome; sem os dois a conta travava depois do código. */
+function separarNome(completo: string) {
+    const [firstName, ...resto] = completo.trim().split(/\s+/)
+    return { firstName, lastName: resto.join(" ") }
+}
 
 export function SignUpForm({ redirectTo }: { redirectTo: string }) {
     const { signUp, fetchStatus } = useSignUp()
@@ -27,23 +34,28 @@ export function SignUpForm({ redirectTo }: { redirectTo: string }) {
     const [erro, setErro] = useState<string | null>(null)
     const [enviando, setEnviando] = useState(false)
 
-    // Volta do Google com conta nova que ainda precisa de nome de usuário (continueSignUpUrl do /sso-callback)
-    const faltaUsuario = signUp.status === "missing_requirements" && signUp.missingFields.includes("username")
+    // Volta do Google com conta nova que ainda precisa de algum dado (continueSignUpUrl do /sso-callback)
+    const comecou = signUp.status === "missing_requirements"
+    const faltaUsuario = comecou && signUp.missingFields.includes("username")
+    const faltaNome = comecou && (signUp.missingFields.includes("first_name") || signUp.missingFields.includes("last_name"))
     useEffect(() => {
         // eslint-disable-next-line react-hooks/set-state-in-effect -- segue o estado do cadastro no Clerk
-        if (faltaUsuario) setEtapa("usuario")
-    }, [faltaUsuario])
+        if (faltaUsuario || faltaNome) setEtapa("completar")
+    }, [faltaUsuario, faltaNome])
 
     // O botão fica sempre ativo: um botão apagado parece quebrado para quem chega
     function faltando(): string | null {
         if (etapa === "dados") {
-            if (!nome.trim()) return "Informe seu nome."
+            if (!separarNome(nome).lastName) return "Informe seu nome e sobrenome."
             if (!email.trim()) return "Informe seu e-mail."
             if (password.length < 8) return "A senha precisa ter pelo menos 8 caracteres."
             if (!aceite) return "Para criar a conta, aceite os Termos de Uso e a Política de Privacidade."
             return null
         }
-        if (etapa === "usuario") return username.trim() ? null : "Escolha um nome de usuário."
+        if (etapa === "completar") {
+            if (faltaNome && !separarNome(nome).lastName) return "Informe seu nome e sobrenome."
+            return faltaUsuario && username.trim().length < 4 ? "Escolha um nome de usuário com pelo menos 4 caracteres." : null
+        }
         return codigo.trim() ? null : "Digite o código que enviamos para o seu e-mail."
     }
 
@@ -55,8 +67,8 @@ export function SignUpForm({ redirectTo }: { redirectTo: string }) {
             router.replace(redirectTo)
             return null
         }
-        if (signUp.missingFields.includes("username")) {
-            setEtapa("usuario")
+        if (signUp.missingFields.some((campo) => campo === "username" || campo === "first_name" || campo === "last_name")) {
+            setEtapa("completar")
             return null
         }
         if (signUp.unverifiedFields.includes("email_address")) {
@@ -80,17 +92,15 @@ export function SignUpForm({ redirectTo }: { redirectTo: string }) {
 
         let resultado
         if (etapa === "dados") {
-            const [firstName, ...resto] = nome.trim().split(/\s+/)
             resultado = await signUp.password({
                 emailAddress: email.trim(),
                 password,
-                firstName,
-                lastName: resto.join(" ") || undefined,
+                ...separarNome(nome),
                 // a caixa de aceite já é obrigatória acima; o Clerk exige o aceite quando o consentimento legal está ligado
                 legalAccepted: true,
             })
-        } else if (etapa === "usuario") {
-            resultado = await signUp.update({ username: username.trim() })
+        } else if (etapa === "completar") {
+            resultado = await signUp.update({ ...(faltaUsuario && { username: username.trim() }), ...(faltaNome && separarNome(nome)) })
         } else {
             resultado = await signUp.verifications.verifyEmailCode({ code: codigo.trim() })
         }
@@ -135,9 +145,8 @@ export function SignUpForm({ redirectTo }: { redirectTo: string }) {
                         }
                     />
                     <div className="flex flex-col gap-2">
-                        <Label htmlFor="nome">Nome</Label>
-                        <Input id="nome" className={CAMPO_AUTH} autoComplete="given-name" required value={nome} onChange={(event) => setNome(event.target.value)} />
-                        <p className="type-caption text-muted-foreground">Pode ser só o primeiro nome.</p>
+                        <Label htmlFor="nome">Nome e sobrenome</Label>
+                        <Input id="nome" className={CAMPO_AUTH} autoComplete="name" required value={nome} onChange={(event) => setNome(event.target.value)} />
                     </div>
                     <div className="flex flex-col gap-2">
                         <Label htmlFor="email">E-mail</Label>
@@ -171,11 +180,18 @@ export function SignUpForm({ redirectTo }: { redirectTo: string }) {
                 </>
             )}
 
-            {etapa === "usuario" && (
+            {etapa === "completar" && faltaNome && (
+                <div className="flex flex-col gap-2">
+                    <Label htmlFor="nome">Nome e sobrenome</Label>
+                    <Input id="nome" className={CAMPO_AUTH} autoComplete="name" required value={nome} onChange={(event) => setNome(event.target.value)} />
+                </div>
+            )}
+
+            {etapa === "completar" && faltaUsuario && (
                 <div className="flex flex-col gap-2">
                     <Label htmlFor="username">Escolha um nome de usuário</Label>
                     <Input id="username" className={CAMPO_AUTH} autoComplete="username" required autoFocus value={username} onChange={(event) => setUsername(event.target.value)} />
-                    <p className="type-caption text-muted-foreground">É como as pessoas vão encontrar você.</p>
+                    <p className="type-caption text-muted-foreground">É como as pessoas vão encontrar você. Pelo menos 4 letras ou números, sem espaço.</p>
                 </div>
             )}
 
@@ -205,7 +221,7 @@ export function SignUpForm({ redirectTo }: { redirectTo: string }) {
                 size="lg"
                 loading={carregando}
             >
-                {etapa === "dados" ? "Criar conta" : etapa === "usuario" ? "Continuar" : "Confirmar e-mail"}
+                {etapa === "dados" ? "Criar conta" : etapa === "completar" ? "Continuar" : "Confirmar e-mail"}
             </Button>
         </form>
     )

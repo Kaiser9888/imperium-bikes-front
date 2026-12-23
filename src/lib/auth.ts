@@ -9,6 +9,7 @@ export function destinoSeguro(redirectUrl: string | string[] | undefined): strin
 /** Situações em que a tradução do Clerk falta ou não diz o que fazer. */
 const MENSAGENS: Record<string, string> = {
     form_identifier_exists__email_address: "Este e-mail já tem conta. Toque em Entrar, no fim desta tela.",
+    form_username_invalid_length: "O nome de usuário precisa ter de 4 a 64 caracteres.",
     form_identifier_not_found: "Não achamos conta com esse e-mail ou nome de usuário. Confira ou toque em Cadastre-se.",
     strategy_for_user_invalid: "Esta conta entra pelo Google. Use o botão Continuar com Google.",
     verification_expired: "O código venceu. Peça outro em Reenviar código.",
