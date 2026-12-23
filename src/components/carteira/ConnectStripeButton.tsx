@@ -3,7 +3,8 @@
 import { Button } from "@/components/ui/button"
 
 import { useAuth } from "@clerk/nextjs";
-import { useState } from "react";
+import { useCallback, useState } from "react";
+import { useAoVoltarDoStripe } from "@/hooks/useAoVoltarDoStripe";
 import { apiFetch } from "@/lib/apiClient";
 import type { ContaConectadaResponse } from "@/types/contaConectada";
 
@@ -28,6 +29,7 @@ export default function ConnectStripeButton({
   const { getToken } = useAuth();
   const [carregando, setCarregando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+  useAoVoltarDoStripe(useCallback(() => setCarregando(false), []));
 
   async function handleConectar() {
     setCarregando(true);

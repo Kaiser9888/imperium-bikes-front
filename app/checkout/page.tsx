@@ -1,6 +1,6 @@
 "use client"
 
-import { Suspense, useEffect, useMemo, useState } from "react"
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react"
 import { useAuth } from "@clerk/nextjs"
 import { useSearchParams, useRouter } from "next/navigation"
 import Link from "next/link"
@@ -10,6 +10,7 @@ import { ProductImage } from "@/components/marketplace/ProductImage"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { useAoVoltarDoStripe } from "@/hooks/useAoVoltarDoStripe"
 import { CHECKOUT_ITENS_KEY } from "@/lib/cart"
 import { formatarPreco } from "@/lib/format"
 import { FRETE_COMBINADO, centavos, resumoDaCompra } from "@/lib/taxas"
@@ -65,18 +66,26 @@ function cpfValido(valor: string): boolean {
   return dv(9) === Number(cpf[9]) && dv(10) === Number(cpf[10])
 }
 
-function enderecoCompleto(e: EnderecoEntrega): boolean {
+/** O primeiro campo do endereço que falta ou está errado (vai no botão de pagar); null = tudo certo. */
+function faltaNoEndereco(e: EnderecoEntrega): string | null {
   const tel = soDigitos(e.telefone)
-  return Boolean(
-    e.nome.trim() && (tel.length === 10 || tel.length === 11) && cpfValido(e.cpf) &&
-    e.logradouro.trim() && e.numero.trim() && e.bairro.trim() && e.cidade.trim() && /^[A-Za-z]{2}$/.test(e.uf.trim()),
-  )
+  if (!e.nome.trim()) return "o nome de quem recebe"
+  if (!cpfValido(e.cpf)) return e.cpf.trim() ? "um CPF válido" : "o CPF"
+  if (tel.length !== 10 && tel.length !== 11) return "o telefone com DDD"
+  if (!e.logradouro.trim()) return "a rua"
+  if (!e.numero.trim()) return "o número da casa"
+  if (!e.bairro.trim()) return "o bairro"
+  if (!e.cidade.trim()) return "a cidade"
+  return /^[A-Za-z]{2}$/.test(e.uf.trim()) ? null : "o estado (UF)"
 }
 
 function mensagemDe(cause: unknown, padrao: string): string {
   const data = (cause as { response?: { data?: { message?: unknown } } })?.response?.data
   if (typeof data?.message === "string") return data.message
-  return cause instanceof Error && cause.message ? cause.message : padrao
+  // Sem internet o navegador lança TypeError em inglês
+  if (cause instanceof TypeError) return "Sem conexão com o servidor. Confira a internet e tente de novo. Nada foi cobrado."
+  // apiFetch põe "Erro 400: " na frente; quem compra só precisa do motivo
+  return cause instanceof Error && cause.message ? cause.message.replace(/^Erro \d+: /, "") : padrao
 }
 
 /** Serviço e anúncio "retirada no local" não são enviados. */
@@ -106,6 +115,8 @@ function CheckoutContent() {
   const params = useSearchParams()
   const router = useRouter()
   // Um produto (botão Comprar) ou vários (carrinho): ?productId=x ou ?itens=a,b
+  // Texto, e não o objeto: ao voltar do Stripe o objeto muda, a tela recarregava e perdia a entrega escolhida
+  const consulta = params.toString()
   const chaveIds = useMemo(() => {
     const lista = (params.get("itens") ?? params.get("productId") ?? "").split(",").map((s) => s.trim()).filter(Boolean)
     return [...new Set(lista)].join(",")
@@ -117,6 +128,7 @@ function CheckoutContent() {
   const [produtos, setProdutos] = useState<ProductResponse[] | null>(null)
   const [sending, setSending] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  useAoVoltarDoStripe(useCallback(() => setSending(false), []))
 
   const [cep, setCep] = useState("")
   // CEP que gerou as opções de frete na tela: é ele que vai para o pagamento, nunca um digitado depois
@@ -153,7 +165,8 @@ function CheckoutContent() {
   useEffect(() => {
     if (!isLoaded) return
     if (!isSignedIn) {
-      const returnTo = chaveIds ? `/checkout?itens=${encodeURIComponent(chaveIds)}` : "/checkout"
+      // Mesmo endereço (productId ou itens): "Voltar" continua levando ao anúncio ou ao carrinho certo
+      const returnTo = chaveIds ? `/checkout?${consulta}` : "/checkout"
       router.replace(`/sign-in?redirect_url=${encodeURIComponent(returnTo)}`)
       return
     }
@@ -173,7 +186,7 @@ function CheckoutContent() {
         setEntregas(Object.fromEntries(lista.filter(soRetirada).map((p) => [p.id, { tipo: "retirada" } as Entrega])))
       })
     return () => { active = false }
-  }, [chaveIds, isLoaded, isSignedIn, router])
+  }, [chaveIds, consulta, isLoaded, isSignedIn, router])
 
   const meu = (p: ProductResponse) => Boolean(meuId && p.seller?.id === meuId)
   const comprando = (produtos ?? []).filter((p) => disponivel(p) && !meu(p))
@@ -192,7 +205,7 @@ function CheckoutContent() {
   const temCombinado = comprando.some((p) => entregas[p.id]?.tipo === "combinado")
   const faltaEscolher = comprando.some((p) => !entregas[p.id])
   const temEnvio = comprando.some((p) => entregas[p.id]?.tipo === "envio")
-  const faltaEndereco = temEnvio && !enderecoCompleto(endereco)
+  const faltaEndereco = temEnvio ? faltaNoEndereco(endereco) : null
   const abaixoDoMinimo = comprando.length > 0 && total < MIN_AMOUNT
   const varios = comprando.length > 1
 
@@ -567,7 +580,7 @@ function CheckoutContent() {
 
         <Button
           onClick={pagar}
-          disabled={comprando.length === 0 || sending || faltaEscolher || faltaEndereco || abaixoDoMinimo}
+          disabled={comprando.length === 0 || sending || faltaEscolher || Boolean(faltaEndereco) || abaixoDoMinimo}
           size="lg" className="mt-6 w-full"
         >
           {sending && <Loader2 className="size-4 animate-spin" />}
@@ -575,16 +588,16 @@ function CheckoutContent() {
             ? "Redirecionando..."
             : comprando.length === 0 ? "Nada para pagar"
               : faltaEscolher ? "Calcule o frete ou escolha como receber"
-                : faltaEndereco ? "Preencha o endereço"
+                : faltaEndereco ? `Falta ${faltaEndereco}`
                   : `Pagar ${formatarPreco(total)}`}
         </Button>
         <p className="type-caption mt-3 flex items-center justify-center gap-1.5 text-center text-muted-foreground">
           <ShieldCheck className="size-4 shrink-0 text-success" aria-hidden="true" />
-          {varios ? "Um pagamento só. Cada vendedor recebe depois que você confirma a entrega do item dele." : "Pagamento retido até você confirmar o recebimento."}
+          {varios ? "Um pagamento só. Cada vendedor recebe depois que você confirma a entrega do item dele." : "O vendedor só recebe depois que você confirma o recebimento ou acaba o prazo para reclamar."}
         </p>
         {temCombinado && (
           <p className="type-caption mt-2 text-center text-muted-foreground">
-            Envio combinado: o vendedor só recebe quando você passar o código. Só passe o código depois que a bike chegar.
+            Envio combinado: o vendedor só recebe quando você passar o código. Só passe o código depois que o produto chegar.
           </p>
         )}
 

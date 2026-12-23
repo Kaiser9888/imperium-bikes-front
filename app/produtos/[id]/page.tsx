@@ -95,7 +95,9 @@ function ProdutoPage() {
 
   const [produto, setProduto] = useState<ProductResponse | null>(null)
   const [loading, setLoading] = useState(true)
-  const [erro, setErro] = useState<string | null>(null)
+  // "sumiu": o servidor disse que não existe. "conexao": não respondeu, e o anúncio pode estar lá
+  const [erro, setErro] = useState<"sumiu" | "conexao" | null>(null)
+  const [rodada, setRodada] = useState(0)
   const [activeImage, setActiveImage] = useState(0)
   const [telaCheia, setTelaCheia] = useState(false)
   // Coração segue o que está salvo de verdade (recusa da conta, outra aba, sincronização)
@@ -114,22 +116,32 @@ function ProdutoPage() {
   useEffect(() => {
     if (!id) return
 
+    let ativo = true
     async function carregarProduto() {
-      try {
-        setLoading(true)
-        setErro(null)
-        const data = await productService.getById(id)
-        setProduto(data)
-      } catch (error) {
-        console.error("Erro ao carregar produto:", error)
-        setErro("Não foi possível carregar este anúncio.")
-      } finally {
-        setLoading(false)
+      setLoading(true)
+      setErro(null)
+      // O servidor grátis dorme: tenta de novo antes de dizer que não deu (igual ao carrinho)
+      for (let tentativa = 0; ativo; tentativa++) {
+        try {
+          const data = await productService.getById(id)
+          if (ativo) setProduto(data)
+          break
+        } catch (error) {
+          const status = (error as { response?: { status?: number } })?.response?.status
+          const sumiu = status === 404 || status === 400
+          if (sumiu || tentativa >= 2) {
+            if (ativo) setErro(sumiu ? "sumiu" : "conexao")
+            break
+          }
+          await new Promise((resolve) => setTimeout(resolve, 3000 * (tentativa + 1)))
+        }
       }
+      if (ativo) setLoading(false)
     }
 
     carregarProduto()
-  }, [id])
+    return () => { ativo = false }
+  }, [id, rodada])
 
   // ---------- CHAT COM VENDEDOR ----------
 
@@ -181,14 +193,21 @@ function ProdutoPage() {
       <main className="min-h-screen bg-background">
         <Topo />
         <div className="mx-auto max-w-md px-6 py-24 text-center">
-          <h1 className="type-h1 text-foreground">Anúncio não encontrado</h1>
-          <p className="type-body mt-3 text-muted-foreground">{erro ?? "Este produto não está disponível."}</p>
-          <Button asChild className="mt-8">
-            <Link href="/">
-              <ArrowLeft aria-hidden="true" />
-              Voltar ao marketplace
-            </Link>
-          </Button>
+          <h1 className="type-h1 text-foreground">{erro === "conexao" ? "Não deu para abrir agora" : "Anúncio não encontrado"}</h1>
+          <p className="type-body mt-3 text-muted-foreground">
+            {erro === "conexao"
+              ? "Nosso servidor demorou para responder ou a internet caiu. O anúncio pode continuar à venda."
+              : "Ele pode ter sido apagado pelo vendedor. Veja outros parecidos na loja."}
+          </p>
+          <div className="mt-8 flex flex-wrap justify-center gap-3">
+            {erro === "conexao" && <Button onClick={() => setRodada((r) => r + 1)}>Tentar de novo</Button>}
+            <Button asChild variant={erro === "conexao" ? "outline" : undefined}>
+              <Link href="/produtos">
+                <ArrowLeft aria-hidden="true" />
+                Ver anúncios
+              </Link>
+            </Button>
+          </div>
         </div>
       </main>
     )

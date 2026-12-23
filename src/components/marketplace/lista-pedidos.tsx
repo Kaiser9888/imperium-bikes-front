@@ -261,7 +261,7 @@ export function ListaPedidos({ lado }: { lado: "compras" | "vendas" }) {
                                 <p className="type-h2 mt-0.5 font-mono tracking-[0.3em] text-foreground">{pedido.codigoRetirada}</p>
                                 {pedido.envioCombinado ? (
                                     <p className="type-body-small mt-2 text-muted-foreground">
-                                        Só passe este código ao vendedor <strong className="text-foreground">quando a bike chegar e você conferir</strong>.
+                                        Só passe este código ao vendedor <strong className="text-foreground">quando o produto chegar e você conferir</strong>.
                                         Com ele, o pagamento é liberado. O frete é combinado e pago direto a ele.
                                     </p>
                                 ) : (

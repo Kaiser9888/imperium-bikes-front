@@ -27,6 +27,8 @@ function SuccessContent() {
   const path = orderId && `/api/${params.get("session_id") ? "payments" : "pedidos"}/${encodeURIComponent(orderId)}`
   const { getToken, isLoaded } = useAuth()
   const [status, setStatus] = useState<Status>(path ? "LOADING" : "FAILED")
+  // Compra na loja (não evento nem campanha): diz o que acontece agora
+  const [compra, setCompra] = useState(false)
   const [voltar, setVoltar] = useState({ href: "/", label: "Voltar ao início" })
 
   useEffect(() => {
@@ -47,9 +49,11 @@ function SuccessContent() {
         // Compra: o pedido (e o código de retirada, se for em mãos) fica em Pedidos
         if (result.type === "PRODUCT_PURCHASE" || !params.get("session_id")) {
           setVoltar({ href: "/pedidos", label: "Ver minhas compras" })
+          setCompra(true)
         }
         if (result.type === "CART_PURCHASE") {
           setVoltar({ href: "/pedidos", label: "Ver minhas compras" })
+          setCompra(true)
         }
         if (result.type?.startsWith("PRODUCT_HIGHLIGHT")) {
           setVoltar({ href: "/vendedor", label: "Ver meus anúncios" })
@@ -87,6 +91,12 @@ function SuccessContent() {
         <Icon className={`mx-auto size-12 ${status === "PAGO" ? "text-success" : status === "PENDING" ? "text-muted-foreground" : "text-destructive"}`} aria-hidden="true" />
         <h1 className="type-h1 mt-5 text-foreground">{TEXTOS[status].titulo}</h1>
         <p className="type-body-small mt-2 text-muted-foreground">{TEXTOS[status].descricao}</p>
+        {status === "PAGO" && compra && (
+          <p className="type-body-small mt-2 text-muted-foreground">
+            Em Minhas compras você acompanha a entrega, fala com o vendedor e, se for retirar em mãos, vê o código.
+            Só confirme ou passe o código depois de conferir o produto.
+          </p>
+        )}
         <Button asChild size="lg" className="mt-8">
           <Link href={voltar.href}>{voltar.label}</Link>
         </Button>
