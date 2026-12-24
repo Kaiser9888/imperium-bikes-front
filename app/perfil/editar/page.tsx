@@ -18,6 +18,7 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Textarea } from "@/components/ui/textarea"
+import { useConfirmarSaida } from "@/hooks/useConfirmarSaida"
 import api from "@/lib/api"
 import { diminuirArquivo } from "@/lib/imagem"
 
@@ -25,7 +26,7 @@ const UFS = ["AC", "AL", "AP", "AM", "BA", "CE", "DF", "ES", "GO", "MA", "MT", "
 const BIO_MAX = 300
 
 type Form = { nome: string; sobrenome: string; bio: string; cidade: string; uf: string; pais: string }
-type Carregado = { form: Form; nomeOriginal: string; liberaEm: string | null; capaUrl: string | null }
+type Carregado = { form: Form; salvo: Form; nomeOriginal: string; liberaEm: string | null; capaUrl: string | null }
 type Estado = { status: "loading" } | { status: "error" } | ({ status: "ok" } & Carregado)
 
 function motivoDaFalha(cause: unknown): string {
@@ -83,20 +84,22 @@ export default function EditarPerfilPage() {
             const { data } = await api.get("/api/users/me")
             const completo: string = data.fullName ?? ""
             const [n, s] = separar(completo)
+            const form: Form = {
+                nome: data.firstName ?? n,
+                sobrenome: data.firstName ? (data.lastName ?? "") : s,
+                bio: data.bio ?? "",
+                cidade: data.city ?? "",
+                uf: data.state ?? "",
+                pais: data.country || "Brasil",
+            }
             setEstado({
                 status: "ok",
                 // Mesma limpeza do juntar(): espaço duplo no nome antigo não conta como troca
                 nomeOriginal: completo.trim().replace(/\s+/g, " "),
                 liberaEm: data.nomeLiberaEm ?? null,
                 capaUrl: data.capaUrl ?? null,
-                form: {
-                    nome: data.firstName ?? n,
-                    sobrenome: data.firstName ? (data.lastName ?? "") : s,
-                    bio: data.bio ?? "",
-                    cidade: data.city ?? "",
-                    uf: data.state ?? "",
-                    pais: data.country || "Brasil",
-                },
+                form,
+                salvo: form,
             })
         } catch {
             setEstado({ status: "error" })
@@ -107,6 +110,10 @@ export default function EditarPerfilPage() {
         // eslint-disable-next-line react-hooks/set-state-in-effect -- carga inicial ao entrar na conta
         if (userId) void carregar()
     }, [userId, carregar])
+
+    const ok = estado.status === "ok" ? estado : null
+    const mudou = ok !== null && JSON.stringify(ok.form) !== JSON.stringify(ok.salvo)
+    useConfirmarSaida(mudou && !salvando, "Você mudou o perfil e não salvou. Sair e perder as mudanças?")
 
     if (isLoaded && !isSignedIn) {
         return (
@@ -126,7 +133,6 @@ export default function EditarPerfilPage() {
         )
     }
 
-    const ok = estado.status === "ok" ? estado : null
     const mudar = (campo: keyof Form, valor: string) => setEstado((e) => (e.status === "ok" ? { ...e, form: { ...e.form, [campo]: valor } } : e))
     const nomeMudou = ok ? juntar(ok.form) !== ok.nomeOriginal : false
     const nomeTravado = Boolean(ok?.liberaEm)

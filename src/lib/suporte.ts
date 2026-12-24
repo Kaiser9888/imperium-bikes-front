@@ -30,6 +30,8 @@ export type Chamado = {
     userEmail: string | null
 }
 
+export const CHAMADOS_POR_PAGINA = 50
+
 export const suporteService = {
     async abrir(dados: { category: string; subject: string; message: string }): Promise<Chamado> {
         return (await api.post("/api/support", dados)).data
@@ -38,8 +40,8 @@ export const suporteService = {
         return (await api.get("/api/support/mine", { params: { size: 50 } })).data.content
     },
     // ---- admin
-    async porStatus(status: Chamado["status"]): Promise<Chamado[]> {
-        return (await api.get("/api/support", { params: { status, size: 50 } })).data.content
+    async porStatus(status: Chamado["status"], page = 0): Promise<{ content: Chamado[]; last: boolean }> {
+        return (await api.get("/api/support", { params: { status, page, size: CHAMADOS_POR_PAGINA } })).data
     },
     async responder(id: string, answer: string): Promise<Chamado> {
         return (await api.post(`/api/support/${id}/answer`, { answer })).data

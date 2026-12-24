@@ -15,6 +15,7 @@ import {
     AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { ConversaDaDisputa } from "@/components/admin/conversa-da-disputa"
+import { linkRastreio } from "@/components/marketplace/envio-pedido"
 import { AnuncioDaCompra } from "@/components/marketplace/anuncio-da-compra"
 import api from "@/lib/api"
 import { formatarPreco } from "@/lib/format"
@@ -30,6 +31,7 @@ type Disputa = {
     motivo: string | null
     retiradaEmMaos: boolean
     createdAt: string
+    rastreio: string | null
 }
 
 /**
@@ -97,6 +99,11 @@ export function DisputasAdmin() {
                                 {/* O que foi comprado, não o anúncio de agora */}
                                 <AnuncioDaCompra orderId={d.orderId} />
                                 <ConversaDaDisputa orderId={d.orderId} comprador={d.comprador} vendedor={d.vendedor} />
+                                {d.rastreio && (
+                                    <a href={linkRastreio(d.rastreio)} target="_blank" rel="noopener noreferrer" className="line-btn line-btn--sm">
+                                        Ver rastreio
+                                    </a>
+                                )}
                                 <button type="button" onClick={() => setDecidindo({ disputa: d, reembolsar: true })} className="line-btn line-btn--sm line-btn--danger">
                                     Reembolsar comprador
                                 </button>

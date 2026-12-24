@@ -20,6 +20,7 @@ import { Button } from "@/components/ui/button";
 import { fetchPopularHashtags } from "@/lib/videos/api";
 import { formatBytes, formatDuration } from "@/lib/videos/format";
 import { EnvioCancelado, uploadVideo } from "@/lib/videos/upload";
+import { useConfirmarSaida } from "@/hooks/useConfirmarSaida";
 import { cn } from "@/lib/utils";
 import { tournamentService } from "@/services/tournamentService";
 import { EventoPicker, type EventoEscolhido } from "./EventoPicker";
@@ -81,29 +82,8 @@ export function UploadForm({ mode, torneioId }: { mode: UploadMode; torneioId?: 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const envioRef = useRef<AbortController | null>(null);
 
-  // Sair no meio do envio perde o arquivo: o navegador pergunta antes de fechar ou recarregar
-  useEffect(() => {
-    if (status !== "uploading") return;
-    const avisar = (e: BeforeUnloadEvent) => {
-      e.preventDefault();
-      e.returnValue = "";
-    };
-    window.addEventListener("beforeunload", avisar);
-    return () => window.removeEventListener("beforeunload", avisar);
-  }, [status]);
-
-  // Tocar em Voltar, num link ou no outro formato também derruba o envio: pergunta antes
-  useEffect(() => {
-    if (status !== "uploading") return;
-    const confirmar = (e: MouseEvent) => {
-      const alvo = (e.target as Element | null)?.closest?.('a[href]:not([target="_blank"]), .back-btn, input[name="upload-mode"]');
-      if (!alvo || window.confirm("O vídeo ainda está sendo enviado. Se sair agora, o envio é cancelado. Sair mesmo assim?")) return;
-      e.preventDefault();
-      e.stopPropagation();
-    };
-    document.addEventListener("click", confirmar, true);
-    return () => document.removeEventListener("click", confirmar, true);
-  }, [status]);
+  // Sair no meio do envio (fechar, Voltar, um link ou o outro formato) perde o arquivo: pergunta antes
+  useConfirmarSaida(status === "uploading", "O vídeo ainda está sendo enviado. Se sair agora, o envio é cancelado. Sair mesmo assim?", 'input[name="upload-mode"]');
 
   // Tela do celular apagada no meio do envio interrompe tudo: mantém acesa enquanto envia
   useEffect(() => {

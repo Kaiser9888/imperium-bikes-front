@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button"
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Loader } from "@/components/ui/loader"
 import api from "@/lib/api"
+import { fotoDoChat } from "@/lib/foto-chat"
 import { mensagemDaApi } from "@/services/tournamentService"
 
 type Fala = {
@@ -66,7 +67,12 @@ export function ConversaDaDisputa({ orderId, comprador, vendedor }: { orderId: s
                                     {f.textoEditado && <p className="mt-1 whitespace-pre-line break-words text-muted-foreground">Editada para: {f.textoEditado}</p>}
                                     {f.anexos.map((url, n) => (
                                         <a key={url} href={url} target="_blank" rel="noopener noreferrer" className="mr-3 mt-1 inline-block underline">
-                                            Anexo {n + 1}
+                                            {fotoDoChat(url) ? (
+                                                // eslint-disable-next-line @next/next/no-img-element -- foto do nosso upload
+                                                <img src={fotoDoChat(url)!} alt={`Foto ${n + 1}: abrir em tamanho real`} className="max-h-48 rounded-lg" />
+                                            ) : (
+                                                `Anexo ${n + 1}`
+                                            )}
                                         </a>
                                     ))}
                                 </li>

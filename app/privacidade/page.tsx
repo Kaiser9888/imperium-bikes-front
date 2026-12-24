@@ -87,7 +87,8 @@ export default function PrivacidadePage() {
                     </li>
                     <li>
                         <strong>Mensagens do chat:</strong> além do serviço de chat, guardamos uma cópia criptografada das mensagens no nosso
-                        banco de dados, inclusive das que forem editadas ou apagadas. Ela serve de prova em disputas, denúncias e golpes.
+                        banco de dados, inclusive das que forem editadas ou apagadas. As fotos enviadas na conversa ficam no nosso armazenamento de arquivos.
+                        Tudo isso serve de prova em disputas, denúncias e golpes.
                     </li>
                     <li>
                         <strong>Avisos no celular (opcional):</strong> se você ligar, guardamos o endereço que o seu navegador cria para
@@ -203,8 +204,12 @@ export default function PrivacidadePage() {
                         conta ser excluída — mas sem seu nome, e-mail ou contato.
                     </li>
                     <li>
-                        Cópia das mensagens do chat: 5 anos depois de cada mensagem, mesmo se a conta for excluída, porque pode servir de
+                        Cópia das mensagens e fotos do chat: 5 anos depois de cada mensagem, mesmo se a conta for excluída, porque pode servir de
                         prova em disputas ou investigações (mesmo prazo do art. 27 do Código de Defesa do Consumidor).
+                    </li>
+                    <li>
+                        Chamados do suporte e alertas de bike roubada: apagados quando a conta é excluída. Do alerta confirmado ficam só o número de
+                        série, a marca e o modelo, sem dados seus, para a bike não voltar à venda.
                     </li>
                     <li>
                         Registros de acesso (IP, data e hora): 6 meses, mesmo se a conta for excluída, como manda o Marco Civil da Internet

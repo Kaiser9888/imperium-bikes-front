@@ -166,7 +166,7 @@ export default function ChatPage() {
                                   </div>
                                   {produto && <p className="truncate text-xs text-primary font-medium mt-0.5">{produto}</p>}
                                   <p className={`truncate text-xs ${naoLidas > 0 ? "font-semibold text-foreground" : "text-muted-foreground"}`}>
-                                      {ultima ? ultima.text || "Mensagem apagada" : "Nenhuma mensagem ainda"}
+                                      {!ultima ? "Nenhuma mensagem ainda" : ultima.type === "deleted" ? "Mensagem apagada" : ultima.text || "Foto"}
                                   </p>
                               </div>
                           </Link>

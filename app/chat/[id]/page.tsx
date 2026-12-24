@@ -4,7 +4,7 @@
 import { Button } from "@/components/ui/button"
 
 import { useUser } from "@clerk/nextjs"
-import { Ban, Loader2, Send, ShieldAlert } from "lucide-react"
+import { Ban, ImagePlus, Loader2, Send, ShieldAlert, X } from "lucide-react"
 import { toast } from "sonner"
 import Link from "next/link"
 import { Logo } from "@/components/layout/logo"
@@ -13,6 +13,8 @@ import { Fragment, useEffect, useRef, useState } from "react"
 import { flushSync } from "react-dom"
 import type { Channel } from "stream-chat"
 import { useStreamClient } from "@/lib/stream"
+import { enviarFotoDoChat, fotoDoChat } from "@/lib/foto-chat"
+import { mensagemDaApi } from "@/services/tournamentService"
 import { atualizarContadores } from "@/hooks/useContadores"
 import { AVISO_PAGAMENTO_FORA, pareceNegociacaoFora } from "@/lib/seguranca"
 
@@ -47,6 +49,8 @@ export default function ConversaPage() {
     const [canal, setCanal] = useState<Channel | null>(null)
     const [mensagens, setMensagens] = useState<any[]>([])
     const [texto, setTexto] = useState("")
+    const [foto, setFoto] = useState<{ arquivo: File; previa: string } | null>(null)
+    const fotoInput = useRef<HTMLInputElement>(null)
     const [enviando, setEnviando] = useState(false)
     const [loading, setLoading] = useState(true)
     const [erroCanal, setErroCanal] = useState<"sumiu" | "conexao" | null>(null)
@@ -159,13 +163,34 @@ export default function ConversaPage() {
     // Serviço "a partir de": combinar valor e pagamento aqui é o esperado, sem alerta
     const combinadoDireto = Boolean((canal?.data as any)?.combinadoDireto)
 
+    // Solta a prévia da memória ao trocar, enviar ou sair
+    useEffect(() => () => { if (foto) URL.revokeObjectURL(foto.previa) }, [foto])
+
+    const escolherFoto = (event: React.ChangeEvent<HTMLInputElement>) => {
+        const arquivo = event.target.files?.[0]
+        event.target.value = ""
+        if (arquivo) setFoto({ arquivo, previa: URL.createObjectURL(arquivo) })
+    }
+
     const enviar = async () => {
         const t = texto.trim()
-        if (!t || !canal || enviando) return
+        if ((!t && !foto) || !canal || enviando) return
         setEnviando(true)
+        let endereco: string | null = null
+        if (foto) {
+            try {
+                endereco = await enviarFotoDoChat(foto.arquivo)
+            } catch (e) {
+                console.error("[Chat] erro ao enviar foto:", e)
+                toast.error(mensagemDaApi(e, "A foto não foi enviada. Confira a internet ou use uma foto JPG ou PNG."))
+                setEnviando(false)
+                return
+            }
+        }
         try {
-            await canal.sendMessage({ text: t })
+            await canal.sendMessage({ text: t, ...(endereco && { attachments: [{ type: "image", image_url: endereco }] }) })
             setTexto("")
+            setFoto(null)
             setMensagens([...canal.state.messages])
         } catch (e) {
             console.error("[Chat] erro ao enviar:", e)
@@ -275,6 +300,7 @@ export default function ConversaPage() {
                   const primeiraDoGrupo = novoDia || anterior?.user?.id !== m.user?.id
                   const ultimaDoGrupo = proximoDia || proxima?.user?.id !== m.user?.id
                   const apagada = m.type === "deleted"
+                  const fotos = apagada ? [] : ((m.attachments ?? []) as any[]).map((a) => fotoDoChat(a.image_url)).filter((u): u is string => u !== null)
                   const editada = !apagada && Boolean(m.message_text_updated_at)
 
                   return (
@@ -309,9 +335,16 @@ export default function ConversaPage() {
                               : "rounded-2xl rounded-bl-md bg-muted text-foreground"
                           }`}
                         >
-                            <p className={`whitespace-pre-wrap break-words text-sm ${apagada ? "italic opacity-70" : ""}`}>
-                                {apagada ? "Mensagem apagada" : m.text}
-                            </p>
+                            {fotos.map((url) => (
+                              <a key={url} href={url} target="_blank" rel="noopener noreferrer" className="my-1 block">
+                                  <img src={url} onLoad={() => { if (!proxima) fimRef.current?.scrollIntoView() }} alt="Foto da conversa: abrir em tamanho real" className="max-h-72 min-h-24 w-auto rounded-lg" />
+                              </a>
+                            ))}
+                            {(apagada || m.text || fotos.length === 0) && (
+                              <p className={`whitespace-pre-wrap break-words text-sm ${apagada ? "italic opacity-70" : ""}`}>
+                                  {apagada ? "Mensagem apagada" : m.text || "Anexo não disponível"}
+                              </p>
+                            )}
                             {(ultimaDoGrupo || editada) && (
                               <p className={`mt-1 text-right text-[0.6rem] ${minha ? "text-primary-foreground/70" : "text-muted-foreground"}`}>
                                   <time dateTime={new Date(m.created_at).toISOString()} title={dataHoraCompleta(m.created_at)}>
@@ -341,7 +374,20 @@ export default function ConversaPage() {
                     {AVISO_PAGAMENTO_FORA}
                 </p>
               )}
+              {foto && (
+                <div className="mx-auto mb-2 flex max-w-2xl items-center gap-3">
+                    <img src={foto.previa} alt="Foto escolhida" className="size-16 rounded-lg object-cover" />
+                    <p className="flex-1 text-xs text-muted-foreground">{enviando ? "Enviando a foto..." : "Toque em enviar para mandar esta foto."}</p>
+                    <Button type="button" variant="ghost" size="icon" aria-label="Tirar a foto" disabled={enviando} onClick={() => setFoto(null)}>
+                        <X className="size-4" />
+                    </Button>
+                </div>
+              )}
               <div className="mx-auto flex max-w-2xl items-center gap-2">
+                  <input ref={fotoInput} type="file" accept="image/*" onChange={escolherFoto} className="sr-only" tabIndex={-1} aria-hidden="true" />
+                  <Button type="button" variant="ghost" size="icon" className="shrink-0" aria-label="Enviar foto" disabled={enviando} onClick={() => fotoInput.current?.click()}>
+                      <ImagePlus className="size-5" />
+                  </Button>
                   <input
                     type="text"
                     value={texto}
@@ -353,11 +399,11 @@ export default function ConversaPage() {
                         }
                     }}
                     placeholder="Mensagem..."
-                    className="flex-1 rounded-full border border-border bg-card px-5 py-3 text-base outline-none md:text-sm focus:border-primary/30"
+                    className="min-w-0 flex-1 rounded-full border border-border bg-card px-5 py-3 text-base outline-none md:text-sm focus:border-primary/30"
                   />
                   <Button
                     onClick={enviar}
-                    disabled={!texto.trim() || enviando}
+                    disabled={(!texto.trim() && !foto) || enviando}
                     aria-label="Enviar mensagem"
                     size="icon" className="shrink-0"
                   >
