@@ -24,7 +24,8 @@ export default function BikeRoubadaPage() {
         try {
             setMeus(await bikesRoubadasService.meus())
         } catch {
-            setMeus([])
+            // Sem aviso, quem já registrou achava que o alerta sumiu e registrava outro
+            toast.error("Não foi possível carregar seus alertas. Recarregue a página.")
         }
     }, [])
 

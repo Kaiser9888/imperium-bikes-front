@@ -23,7 +23,11 @@ export default function AjudaPage() {
                 .map((t) => ({
                     ...t,
                     perguntas: termo
-                        ? t.perguntas.filter((p) => normalizar(`${p.pergunta} ${p.resposta}`).includes(termo))
+                        ? t.perguntas.filter((p) => {
+                              // Cada palavra em qualquer lugar: "bike envio" também acha "envio uma bike"
+                              const texto = normalizar(`${p.pergunta} ${p.resposta}`)
+                              return termo.split(/\s+/).every((palavra) => texto.includes(palavra))
+                          })
                         : t.perguntas,
                 }))
                 .filter((t) => t.perguntas.length > 0),
@@ -102,6 +106,7 @@ export default function AjudaPage() {
 
                 <nav aria-label="Documentos" className="mt-8 flex flex-col gap-1">
                     {[
+                        { href: "/protecao", label: "Proteção Imperium" },
                         { href: "/termos", label: "Termos de Uso" },
                         { href: "/privacidade", label: "Política de Privacidade" },
                         { href: "/reembolso", label: "Política de Reembolso" },

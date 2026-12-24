@@ -10,6 +10,7 @@ import { AppShell } from "@/components/layout/app-shell"
 import { PageHeading } from "@/components/layout/page-heading"
 import { Button } from "@/components/ui/button"
 import { EmptyState } from "@/components/ui/empty-state"
+import { ErrorState } from "@/components/ui/error-state"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -22,12 +23,15 @@ import { mensagemDaApi } from "@/services/tournamentService"
 export default function ContatoSuportePage() {
     const { isLoaded, isSignedIn } = useAuth()
     const [chamados, setChamados] = useState<Chamado[] | null>(null)
+    const [falhou, setFalhou] = useState(false)
 
     const carregar = useCallback(async () => {
+        setFalhou(false)
         try {
             setChamados(await suporteService.meus())
         } catch {
-            setChamados([])
+            // Lista vazia aqui dizia "você ainda não abriu chamados" para quem tinha chamado
+            setFalhou(true)
         }
     }, [])
 
@@ -60,7 +64,7 @@ export default function ContatoSuportePage() {
                 ) : (
                     <>
                         <NovoChamado onAberto={carregar} />
-                        <MeusChamados chamados={chamados} />
+                        <MeusChamados chamados={chamados} falhou={falhou} onTentar={carregar} />
                     </>
                 )}
             </main>
@@ -147,13 +151,15 @@ function NovoChamado({ onAberto }: { onAberto: () => Promise<void> }) {
     )
 }
 
-function MeusChamados({ chamados }: { chamados: Chamado[] | null }) {
+function MeusChamados({ chamados, falhou, onTentar }: { chamados: Chamado[] | null; falhou: boolean; onTentar: () => void }) {
     return (
         <section aria-labelledby="meus-titulo" className="mt-10">
             <h2 id="meus-titulo" className="type-h3 border-b border-border pb-2 text-foreground">
                 Meus chamados
             </h2>
-            {chamados === null ? (
+            {falhou && !chamados ? (
+                <ErrorState title="Não foi possível carregar seus chamados" onRetry={onTentar} />
+            ) : chamados === null ? (
                 <Skeleton className="mt-4 h-24 rounded-xl" />
             ) : chamados.length === 0 ? (
                 <p className="type-body-small mt-4 text-muted-foreground">Você ainda não abriu chamados.</p>

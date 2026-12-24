@@ -1,4 +1,5 @@
 import api from "@/lib/api"
+import { ANUNCIOS_ABERTOS } from "@/lib/anuncios"
 
 /** Os mesmos ids aceitos pelo backend (SupportController). */
 export const CATEGORIAS_SUPORTE = [
@@ -8,13 +9,13 @@ export const CATEGORIAS_SUPORTE = [
     { id: "VENDAS", label: "Vendas e anúncios de produtos" },
     { id: "PAGAMENTOS", label: "Pagamentos, Carteira e saques" },
     { id: "EVENTOS", label: "Eventos" },
-    { id: "VIDEOS", label: "Vídeos e monetização" },
-    { id: "ANUNCIOS", label: "Anunciar nos vídeos" },
+    { id: "VIDEOS", label: ANUNCIOS_ABERTOS ? "Vídeos e monetização" : "Vídeos" },
+    ...(ANUNCIOS_ABERTOS ? [{ id: "ANUNCIOS", label: "Anunciar nos vídeos" }] : []),
     { id: "CONTA", label: "Conta e login" },
     { id: "PRIVACIDADE", label: "Privacidade e meus dados (LGPD)" },
     { id: "DENUNCIA", label: "Denúncia ou uso indevido de conteúdo" },
     { id: "OUTRO", label: "Outro assunto" },
-] as const
+]
 
 export type Chamado = {
     id: string

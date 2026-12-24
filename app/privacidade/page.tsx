@@ -67,7 +67,8 @@ export default function PrivacidadePage() {
                         <strong>Compras e vendas:</strong> produtos anunciados, pedidos, CEP e dados de entrega usados para calcular e
                         enviar o frete, e o histórico de disputas. Numa compra com envio, o nome, endereço, telefone e CPF de quem recebe
                         são mostrados só ao vendedor daquele pedido, para ele gerar a etiqueta da transportadora (o telefone e o CPF
-                        deixam de aparecer para ele quando o pedido é enviado). Na compra, guardamos no pedido uma cópia do anúncio como
+                        deixam de aparecer para ele quando o pedido é enviado e são apagados 30 dias depois de o pedido terminar).
+                        De quem vende com envio, guardamos o endereço de envio, o telefone e o CPF ou CNPJ para a etiqueta. Na compra, guardamos no pedido uma cópia do anúncio como
                         estava (título, descrição, fotos, ficha técnica e preço), que serve de prova se houver problema.
                     </li>
                     <li>
@@ -83,6 +84,18 @@ export default function PrivacidadePage() {
                     <li>
                         <strong>Conteúdo que você publica:</strong> fotos, vídeos, comentários, posts na Comunidade, eventos, campanhas de
                         anúncio e mensagens do chat.
+                    </li>
+                    <li>
+                        <strong>Mensagens do chat:</strong> além do serviço de chat, guardamos uma cópia criptografada das mensagens no nosso
+                        banco de dados, inclusive das que forem editadas ou apagadas. Ela serve de prova em disputas, denúncias e golpes.
+                    </li>
+                    <li>
+                        <strong>Avisos no celular (opcional):</strong> se você ligar, guardamos o endereço que o seu navegador cria para
+                        receber avisos. Ele deixa de valer quando você desliga os avisos ou sai da conta naquele aparelho.
+                    </li>
+                    <li>
+                        <strong>Bike roubada (opcional):</strong> número de série do quadro, número do boletim de ocorrência, cidade e
+                        detalhes da bike. Quem consulta um número de série vê só se há alerta, sem saber quem registrou.
                     </li>
                     <li>
                         <strong>Uso e segurança:</strong> endereço IP, tipo de navegador, data e hora de acesso, visualizações de vídeos e
@@ -133,6 +146,12 @@ export default function PrivacidadePage() {
                     <li><strong>Google Analytics</strong> — estatísticas de uso do site, como páginas vistas, origem da visita e tipo de aparelho (quando você aceita).</li>
                     <li><strong>Render</strong> — hospedagem do servidor.</li>
                     <li><strong>Neon</strong> — banco de dados.</li>
+                    <li><strong>Cloudflare</strong> — armazenamento das fotos e das cópias de segurança.</li>
+                    <li><strong>Backblaze e GitHub</strong> — cópias de segurança do banco de dados, criptografadas antes de sair do nosso controle.</li>
+                    <li><strong>Google, Apple, Mozilla ou Microsoft</strong> — entrega dos avisos no celular, conforme o seu navegador, só se você ligar.</li>
+                    <li><strong>ViaCEP</strong> — recebe o CEP digitado para preencher rua, bairro e cidade.</li>
+                    <li><strong>OpenFreeMap e unpkg</strong> — mapa do percurso na página do evento; recebem o seu IP ao carregar o mapa.</li>
+                    <li><strong>YouTube</strong> — só nas lives e vídeos que estão no YouTube, exibidos pelo player deles.</li>
                     <li><strong>BrasilAPI</strong> — consulta pública do CNPJ na Receita Federal, só quando você pede o selo de loja.</li>
                     <li><strong>Resend</strong> — envio de e-mails do app (avisos de conta e de pedidos).</li>
                     <li><strong>Sentry</strong> — registro de erros técnicos do site e do servidor, para corrigirmos falhas (sem cookies).</li>
@@ -173,7 +192,7 @@ export default function PrivacidadePage() {
                         cookies, e você pode mudar a escolha em &quot;Preferências de cookies&quot;, no rodapé.
                     </li>
                 </ul>
-                <p>O player de vídeo funciona sem cookies de rastreamento. Não usamos cookies de publicidade de terceiros.</p>
+                <p>O nosso player de vídeo funciona sem cookies de rastreamento. Nas lives do YouTube, usamos o modo de privacidade do player deles, que só guarda dados no aparelho depois que o vídeo começa a tocar. Não usamos cookies de publicidade de terceiros.</p>
             </Secao>
 
             <Secao id="retencao" titulo="7. Por quanto tempo guardamos">
@@ -182,6 +201,10 @@ export default function PrivacidadePage() {
                     <li>
                         Pedidos e pagamentos: pelo prazo exigido pelas leis fiscais e de consumo (em regra, 5 anos), mesmo depois de a
                         conta ser excluída — mas sem seu nome, e-mail ou contato.
+                    </li>
+                    <li>
+                        Cópia das mensagens do chat: continua guardada depois de a conta ser excluída, enquanto puder servir de prova em
+                        disputas ou investigações.
                     </li>
                     <li>Registros de acesso (IP, data e hora): até 6 meses, como prevê o Marco Civil da Internet (art. 15).</li>
                 </ul>
@@ -207,7 +230,7 @@ export default function PrivacidadePage() {
                     </li>
                 </ul>
                 <p>
-                    Você mesmo edita o perfil e <Link href="/configuracoes#excluir-conta">exclui a conta em Configurações</Link>. Para os
+                    Você mesmo edita o perfil, baixa uma cópia em <Link href="/configuracoes">Baixar meus dados</Link> e <Link href="/configuracoes#excluir-conta">exclui a conta em Configurações</Link>. Para os
                     demais pedidos, fale com {linkContato}. Respondemos em até 15 dias. Você também pode reclamar à Autoridade Nacional de
                     Proteção de Dados (ANPD).
                 </p>

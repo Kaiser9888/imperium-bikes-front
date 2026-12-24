@@ -61,17 +61,22 @@ export const topicos: Topico[] = [
             {
                 pergunta: "Como mudo meu nome, foto ou bio?",
                 resposta: "Abra Configurações pelo menu e use Editar perfil. Os patrocinadores do seu perfil ficam em Configurações, Patrocinadores.",
-                link: { href: "/perfil", label: "Editar perfil" },
+                link: { href: "/perfil/editar", label: "Editar perfil" },
             },
             {
                 pergunta: "O que significam os selos de verificado?",
-                resposta: "Vendedor verificado: identidade confirmada pela Stripe, 3 vendas entregues pelo Imperium, boa avaliação e nenhuma denúncia procedente recente (é automático e sai sozinho se deixar de cumprir). Criador verificado: 10 mil seguidores ou mais em outra rede. Loja verificada: empresa com CNPJ ativo. Os dois últimos você pede em Configurações, provando com um código na bio que o perfil é seu. Selo não é garantia: continue pagando sempre pelo app.",
+                resposta: "Vendedor verificado: identidade confirmada pela Stripe, 3 vendas entregues pelo Imperium, boa avaliação, conta com 30 dias e nenhuma denúncia procedente recente (é automático e sai sozinho se deixar de cumprir). Criador verificado: 10 mil seguidores ou mais em outra rede. Loja verificada: empresa com CNPJ ativo. Os dois últimos você pede em Configurações, provando com um código na bio que o perfil é seu. Selo não é garantia: continue pagando sempre pelo app.",
                 link: { href: "/configuracoes/selos", label: "Ver meus selos" },
             },
             {
                 pergunta: "Como excluo minha conta?",
-                resposta: "Em Configurações, no fim da página, use Excluir conta. Seus dados pessoais são apagados, seus anúncios e vídeos saem do ar. Pedidos em andamento precisam ser concluídos antes.",
+                resposta: "Em Configurações, no fim da página, use Excluir conta. Seus dados pessoais são apagados, seus anúncios e vídeos saem do ar. Pedidos em andamento precisam ser concluídos antes. Se quiser uma cópia do que é seu, toque antes em Baixar meus dados.",
                 link: { href: "/configuracoes#excluir-conta", label: "Excluir conta" },
+            },
+            {
+                pergunta: "Como recebo os avisos no celular?",
+                resposta: "Em Notificações, toque em Ligar avisos e aceite. No iPhone, antes use Compartilhar e Adicionar à Tela de Início, e abra o Imperium pelo ícone. Ao sair da conta, os avisos param nesse aparelho: quando entrar de novo, ligue outra vez.",
+                link: { href: "/notificacoes", label: "Abrir Notificações" },
             },
         ],
     },
@@ -85,11 +90,11 @@ export const topicos: Topico[] = [
             },
             {
                 pergunta: "Quais formas de pagamento posso usar?",
-                resposta: "As que aparecem na página de pagamento do Stripe na hora da compra (cartão e, quando disponíveis, outras formas como Pix). Seus dados de pagamento vão direto para o Stripe.",
+                resposta: "Cartão de crédito e Pix, na página de pagamento do Stripe. O código Pix vale por 10 minutos; se passar, é só gerar outro. Seus dados de pagamento vão direto para o Stripe.",
             },
             {
                 pergunta: "Como é calculado o frete?",
-                resposta: "Na página do produto ou no checkout, informe o CEP: aparecem as transportadoras e prazos disponíveis para aquele envio. Alguns vendedores oferecem frete grátis acima de um valor.",
+                resposta: "Na página do produto ou no checkout, informe o CEP: aparecem as transportadoras e prazos disponíveis para aquele envio. Alguns vendedores pagam o frete até um valor: aparece no anúncio como \"Frete grátis até\", e você paga só o que passar.",
             },
             {
                 pergunta: "Me arrependi da compra. E agora?",
@@ -99,6 +104,11 @@ export const topicos: Topico[] = [
             {
                 pergunta: "O produto não chegou ou veio diferente. O que faço?",
                 resposta: "Em Minhas compras, abra uma disputa explicando o problema antes do fim do prazo. O vendedor pode reembolsar direto; se não houver acordo, a equipe decide. Em \"Anúncio comprado\" fica a cópia do anúncio como estava na hora da compra: é ela que vale, mesmo que o vendedor mude o anúncio depois.",
+                link: { href: "/pedidos", label: "Abrir Minhas compras" },
+            },
+            {
+                pergunta: "O vendedor não enviou. Perco o dinheiro?",
+                resposta: "Não. O vendedor tem 3 dias úteis para postar. Se passarem mais 2 dias sem postagem, o pedido é cancelado e o valor volta para você sozinho. Na retirada em mãos, e no envio combinado que o vendedor não despachou, isso acontece 15 dias depois da compra. A data certa aparece no pedido.",
                 link: { href: "/pedidos", label: "Abrir Minhas compras" },
             },
             {
@@ -128,7 +138,7 @@ export const topicos: Topico[] = [
         perguntas: [
             {
                 pergunta: "Como anuncio um produto?",
-                resposta: "Abra Meus anúncios (no menu), escolha a categoria e siga as etapas: informações, fotos, frete e preço. O anúncio entra no ar na hora.",
+                resposta: "Abra Meus anúncios (no menu), escolha a categoria e siga as etapas: informações, fotos, frete e preço. A maioria entra no ar na hora; alguns passam antes pela equipe.",
                 link: { href: "/vendedor", label: "Meus anúncios" },
             },
             {
@@ -154,8 +164,8 @@ export const topicos: Topico[] = [
             {
                 pergunta: "Vendi com envio. Como despacho?",
                 resposta: ETIQUETA_AUTOMATICA
-                    ? "O site compra a etiqueta com o frete que o comprador pagou. Em Minhas vendas (no menu), toque em Imprimir etiqueta, cole na caixa com o peso e as medidas do anúncio e poste em até 3 dias úteis no local indicado (sem pagar nada). O rastreio entra sozinho. Antes da primeira venda, cadastre seu endereço de envio em Configurações."
-                    : "Em Minhas vendas (no menu), aparecem o endereço de quem recebe e o serviço de frete escolhido. Compre a etiqueta no Melhor Envio nesse mesmo serviço (assim o valor bate com o frete pago, que você recebe junto com a venda), use a caixa com o peso e as medidas do anúncio, poste em até 3 dias úteis e informe o código de rastreio no pedido. O prazo de liberação só começa depois disso.",
+                    ? "O site compra a etiqueta com o frete que o comprador pagou. Em Minhas vendas (no menu), toque em Imprimir etiqueta, cole na caixa com o peso e as medidas do anúncio e poste em até 3 dias úteis no local indicado (sem pagar nada). Sem postagem até 2 dias depois, o pedido é cancelado e o valor volta ao comprador. O rastreio entra sozinho. Antes da primeira venda, cadastre seu endereço de envio em Configurações."
+                    : "Em Minhas vendas (no menu), aparecem o endereço de quem recebe e o serviço de frete escolhido. Compre a etiqueta no Melhor Envio nesse mesmo serviço (assim o valor bate com o frete pago, que você recebe junto com a venda), use a caixa com o peso e as medidas do anúncio, poste em até 3 dias úteis e informe o código de rastreio no pedido. Sem postagem até 2 dias depois desse prazo, o pedido é cancelado e o valor volta ao comprador.",
                 link: { href: "/vendedor/vendas", label: "Abrir Minhas vendas" },
             },
             {
@@ -225,6 +235,11 @@ export const topicos: Topico[] = [
                 resposta: "Use o botão Denunciar na página. A denúncia é anônima para quem publicou e a equipe analisa. Para uso indevido de foto, vídeo ou marca sua, escolha 'Usa sem autorização' e diga onde está o original.",
             },
             {
+                pergunta: "Como bloqueio alguém no chat?",
+                resposta: "Abra a conversa e toque em Bloquear. Você deixa de ver as mensagens novas da pessoa e de receber os avisos dela, e ela não é avisada. Para voltar atrás, toque em Desbloquear.",
+                link: { href: "/chat", label: "Abrir mensagens" },
+            },
+            {
                 pergunta: "Roubaram minha bike. Como aviso?",
                 resposta: "Registre o alerta com o número de série do quadro e o número do boletim de ocorrência. A equipe confere o boletim e, a partir daí, ninguém consegue anunciar uma bike com esse número no Imperium; anúncios que já estavam no ar com ele saem. Antes de comprar uma usada, você também pode consultar o número de série na mesma página.",
                 link: { href: "/seguranca/bike-roubada", label: "Bike roubada" },
@@ -236,7 +251,7 @@ export const topicos: Topico[] = [
             },
             {
                 pergunta: "O conteúdo é revisado antes de ser publicado?",
-                resposta: "Produtos, vídeos, eventos e posts entram no ar na hora e são analisados quando alguém denuncia. Anúncios pagos são revisados antes de ir ao ar.",
+                resposta: "Vídeos e eventos entram no ar na hora e são analisados quando alguém denuncia. Produtos também, menos os que passam antes pela equipe (veja \"Por que meu anúncio está em análise?\")." + (ANUNCIOS_ABERTOS ? " Anúncios pagos são revisados antes de ir ao ar." : ""),
             },
             {
                 pergunta: "Quais dados meus vocês guardam?",
@@ -245,7 +260,7 @@ export const topicos: Topico[] = [
             },
             {
                 pergunta: "Vocês usam cookies?",
-                resposta: "Só os necessários para manter você logado e proteger o pagamento. Estatísticas de uso, sem cookies, só se você aceitar no aviso.",
+                resposta: "Os necessários para manter você logado e proteger o pagamento. Os de estatística (Google Analytics) só entram se você aceitar no aviso, e dá para mudar de ideia em Preferências de cookies, no rodapé.",
                 link: { href: "/privacidade#cookies", label: "Ver detalhes" },
             },
         ],

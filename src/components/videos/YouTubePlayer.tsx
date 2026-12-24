@@ -3,6 +3,8 @@ export function YouTubePlayer({ embedUrl, title, autoplay = false }: { embedUrl:
   // Autoplay só funciona mudo no celular; a pessoa liga o som no player
   // Junta com o que o link já tiver ("?si=..."): concatenar outro "?" quebrava o endereço
   const url = new URL(embedUrl);
+  // Modo de privacidade: sem cookie do YouTube antes de o vídeo tocar (prometido em /privacidade)
+  if (url.hostname === "www.youtube.com") url.hostname = "www.youtube-nocookie.com";
   const extras: Record<string, string> = { rel: "0", playsinline: "1", ...(autoplay ? { autoplay: "1", mute: "1" } : {}) };
   for (const [k, v] of Object.entries(extras)) url.searchParams.set(k, v);
   return (
