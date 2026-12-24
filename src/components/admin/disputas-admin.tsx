@@ -14,6 +14,7 @@ import {
     AlertDialogHeader,
     AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
+import { ConversaDaDisputa } from "@/components/admin/conversa-da-disputa"
 import { AnuncioDaCompra } from "@/components/marketplace/anuncio-da-compra"
 import api from "@/lib/api"
 import { formatarPreco } from "@/lib/format"
@@ -71,7 +72,7 @@ export function DisputasAdmin() {
     return (
         <section>
             <p className="type-body-small text-muted-foreground">
-                Antes de decidir, leia a conversa dos dois no chat e peça provas (fotos, vídeo da embalagem, rastreio). Reembolsar devolve tudo
+                Antes de decidir, leia a conversa dos dois e peça provas (fotos, vídeo da embalagem, rastreio). Reembolsar devolve tudo
                 ao comprador; liberar paga o vendedor.
             </p>
             {erro && <p role="alert" className="type-body-small mt-4 border-l-2 border-destructive pl-3 text-destructive">{erro}</p>}
@@ -95,6 +96,7 @@ export function DisputasAdmin() {
                             <div className="mt-3 flex flex-wrap items-center gap-5">
                                 {/* O que foi comprado, não o anúncio de agora */}
                                 <AnuncioDaCompra orderId={d.orderId} />
+                                <ConversaDaDisputa orderId={d.orderId} comprador={d.comprador} vendedor={d.vendedor} />
                                 <button type="button" onClick={() => setDecidindo({ disputa: d, reembolsar: true })} className="line-btn line-btn--sm line-btn--danger">
                                     Reembolsar comprador
                                 </button>

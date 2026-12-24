@@ -203,10 +203,13 @@ export default function PrivacidadePage() {
                         conta ser excluída — mas sem seu nome, e-mail ou contato.
                     </li>
                     <li>
-                        Cópia das mensagens do chat: continua guardada depois de a conta ser excluída, enquanto puder servir de prova em
-                        disputas ou investigações.
+                        Cópia das mensagens do chat: 5 anos depois de cada mensagem, mesmo se a conta for excluída, porque pode servir de
+                        prova em disputas ou investigações (mesmo prazo do art. 27 do Código de Defesa do Consumidor).
                     </li>
-                    <li>Registros de acesso (IP, data e hora): até 6 meses, como prevê o Marco Civil da Internet (art. 15).</li>
+                    <li>
+                        Registros de acesso (IP, data e hora): 6 meses, mesmo se a conta for excluída, como manda o Marco Civil da Internet
+                        (art. 15).
+                    </li>
                 </ul>
                 <p>
                     Ao excluir a conta, seus dados pessoais são apagados ou anonimizados, seus anúncios e vídeos saem do ar e o seu login

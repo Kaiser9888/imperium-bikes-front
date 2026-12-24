@@ -89,9 +89,15 @@ export default function TermosPage() {
                         Avaliações só podem ser feitas por quem comprou e recebeu o produto, e refletem a experiência real do comprador.
                     </li>
                     <li>
-                        Depois do pagamento, o valor fica retido até o comprador confirmar o recebimento ou até terminar o prazo para abrir
-                        disputa (7 dias mais o prazo do frete, contados do envio). Se houver problema, o comprador abre a disputa pela página
-                        do pedido.
+                        Depois do pagamento, o valor fica retido. Ele é liberado ao vendedor quando o comprador confirma o recebimento ou 7
+                        dias depois de a transportadora confirmar a entrega. Sem nenhuma das duas confirmações, o valor não sai sozinho: a
+                        equipe confere o caso antes. Se houver problema, o comprador abre a disputa pela página do pedido antes da liberação.
+                    </li>
+                    <li>
+                        <strong>Pedido parado é devolvido sozinho:</strong> se o vendedor não postar em até 3 dias úteis do pagamento, mais 2
+                        dias de tolerância, o pedido é cancelado e o comprador recebe de volta tudo o que pagou. Quando a etiqueta
+                        gerada pelo app atrasa, os 3 dias úteis contam de quando ela fica pronta. Na retirada em mãos sem o código digitado, e no
+                        envio combinado que o vendedor não informou como enviou, a devolução acontece 15 dias depois do pagamento.
                     </li>
                     <li>
                         Na compra, uma cópia do anúncio como estava (título, descrição, fotos, ficha técnica e preço) fica guardada no
@@ -104,8 +110,7 @@ export default function TermosPage() {
                                 transportadora e no serviço escolhidos pelo comprador, usando o frete que ele pagou. O vendedor imprime a
                                 etiqueta, usa a caixa com o peso e as medidas do anúncio e posta em até 3 dias úteis do pagamento; o rastreio
                                 entra no pedido sozinho. Se a etiqueta não puder ser gerada, o vendedor pode comprar a dele e informar o rastreio,
-                                e então recebe o frete junto com a venda. Sem postagem, o prazo de liberação não começa; se o vendedor não postar,
-                                o comprador pode pedir o reembolso integral. O endereço de entrega e o endereço de envio do vendedor são usados só
+                                e então recebe o frete junto com a venda. O endereço de entrega e o endereço de envio do vendedor são usados só
                                 para gerar a etiqueta daquele pedido.
                             </>
                         ) : (
@@ -113,8 +118,7 @@ export default function TermosPage() {
                                 <strong>Envio:</strong> o vendedor compra a etiqueta na transportadora e no serviço escolhidos pelo comprador (pelo
                                 Melhor Envio, para o valor bater com o frete pago), posta em até 3 dias úteis do pagamento e informa o código de
                                 rastreio no pedido. O frete pago pelo comprador é repassado ao vendedor junto com a venda. Sem o código de rastreio,
-                                o prazo de liberação não começa; se o vendedor não postar, o comprador pode pedir o reembolso integral. O endereço
-                                de entrega é usado só para o envio daquele pedido.
+                                o pedido conta como não postado. O endereço de entrega é usado só para o envio daquele pedido.
                             </>
                         )}
                     </li>

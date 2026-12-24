@@ -88,9 +88,10 @@ export type UsuarioAdmin = {
 }
 
 export const usuarioAdminService = {
-    async listar(page = 0, status?: StatusUsuario): Promise<Pagina<UsuarioAdmin>> {
+    /** A busca (nome ou e-mail) procura em todas as contas; não combina com o filtro de status. */
+    async listar(page = 0, status?: StatusUsuario, busca?: string): Promise<Pagina<UsuarioAdmin>> {
         const url = status ? `/api/users/status/${status}` : "/api/users"
-        return (await api.get<Pagina<UsuarioAdmin>>(url, { params: { page, size: 20, sort: "createdAt,desc" } })).data
+        return (await api.get<Pagina<UsuarioAdmin>>(url, { params: { page, size: 20, sort: "createdAt,desc", busca } })).data
     },
     async suspender(id: string, reason: string, days: number): Promise<void> {
         await api.post(`/api/users/${id}/suspend`, { reason, days })

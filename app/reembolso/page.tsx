@@ -50,8 +50,14 @@ export default function ReembolsoPage() {
                 <ul>
                     <li>
                         <strong>Não chegou, chegou danificado ou diferente do anúncio:</strong> abra uma disputa pela página do pedido. O
-                        prazo para isso é de 7 dias mais o prazo de entrega do frete, contado da compra. Enquanto a disputa estiver aberta, o
-                        valor fica retido e não vai para o vendedor.
+                        prazo é de 7 dias depois de a transportadora confirmar a entrega, desde que você ainda não tenha confirmado o
+                        recebimento. Sem confirmação da entrega, o valor continua retido até a equipe conferir. Enquanto a disputa estiver
+                        aberta, o valor não vai para o vendedor.
+                    </li>
+                    <li>
+                        <strong>O vendedor não enviou:</strong> ele tem 3 dias úteis para postar. Se passarem mais 2 dias sem postagem, o
+                        pedido é cancelado e o valor volta para você sozinho. Na retirada em mãos sem o código digitado, e no envio combinado
+                        que o vendedor não informou, isso acontece 15 dias depois do pagamento.
                     </li>
                     <li>
                         <strong>Defeito que aparece depois:</strong> você continua com os prazos do Código de Defesa do Consumidor para
