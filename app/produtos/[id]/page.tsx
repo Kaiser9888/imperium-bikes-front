@@ -32,6 +32,7 @@ import { ProdutosRelacionados } from "@/components/marketplace/produtos-relacion
 import { BackButton } from "@/components/ui/back-button"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
+import { ShareButton } from "@/components/ui/share-button"
 import { StatusBadge } from "@/components/ui/status-badge"
 import { addToCart } from "@/lib/cart"
 import { esportes, modalidades } from "@/lib/esportes"
@@ -408,6 +409,8 @@ function ProdutoPage() {
                   )}
                   <h1 className="type-h1 mt-1.5 break-words text-foreground">{titulo}</h1>
                 </div>
+                <div className="flex shrink-0 gap-2">
+                {p.status === "ACTIVE" && <ShareButton variant="icon" title={titulo} url={`/produtos/${p.id}`} className="rounded-full" />}
                 {/* Sem coração no próprio anúncio; fora do ar só aparece para tirar dos favoritos */}
                 {!meuAnuncio && (p.status === "ACTIVE" || favorite) && (
                   <Button
@@ -421,6 +424,7 @@ function ProdutoPage() {
                     <Heart className={cn("size-5", favorite ? "fill-brand text-brand" : "text-muted-foreground")} />
                   </Button>
                 )}
+                </div>
               </div>
 
               {(condicao || p.hasSecurePayment || freteGratis > 0 || p.numeroSerieFinal || !!p.vendidos || !!p.favoriteCount) && (

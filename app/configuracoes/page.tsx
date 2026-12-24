@@ -41,6 +41,7 @@ import { Button } from "@/components/ui/button"
 import { RadioCard } from "@/components/ui/radio-group"
 import api from "@/lib/api"
 import { ETIQUETA_AUTOMATICA } from "@/lib/etiqueta"
+import { limparAparelho } from "@/lib/sair"
 
 const TEMAS: { value: string; label: string; icon: LucideIcon }[] = [
     { value: "light", label: "Claro", icon: Sun },
@@ -200,7 +201,7 @@ export default function ConfiguracoesPage() {
 
                 {isSignedIn && (
                     <>
-                        <Button variant="outline" className="mt-10 h-12 w-full" onClick={() => signOut({ redirectUrl: "/" })}>
+                        <Button variant="outline" className="mt-10 h-12 w-full" onClick={() => limparAparelho().then(() => signOut({ redirectUrl: "/" }))}>
                             Sair da conta
                         </Button>
                         <ExcluirConta />

@@ -8,6 +8,7 @@ import { useUser } from "@clerk/nextjs"
 import { useCookiesSemResposta } from "@/components/layout/aviso-cookies"
 import { Button } from "@/components/ui/button"
 import api from "@/lib/api"
+import { desligarAvisosNoAparelho } from "@/lib/sair"
 import { mensagemDaApi } from "@/services/tournamentService"
 
 type Estado = "carregando" | "sem-suporte" | "iphone-instalar" | "servidor-desligado" | "bloqueado" | "desligado" | "ligado"
@@ -131,12 +132,7 @@ export function AvisosNoCelular({ convite = false, onFechar }: { convite?: boole
         setOcupado(true)
         setMensagem(null)
         try {
-            const registro = await navigator.serviceWorker.getRegistration("/")
-            const inscricao = await registro?.pushManager.getSubscription()
-            if (inscricao) {
-                await api.post("/api/celular/cancelar", { endpoint: inscricao.endpoint }).catch(() => {})
-                await inscricao.unsubscribe()
-            }
+            await desligarAvisosNoAparelho()
             setEstado("desligado")
         } finally {
             setOcupado(false)

@@ -2,7 +2,7 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { SignOutButton, useAuth, useUser } from "@clerk/nextjs"
+import { useAuth, useClerk, useUser } from "@clerk/nextjs"
 import {
     CircleDollarSign,
     Clapperboard,
@@ -35,6 +35,7 @@ import { Button } from "@/components/ui/button"
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from "@/components/ui/sheet"
 import { ANUNCIOS_ABERTOS } from "@/lib/anuncios"
 import { isRouteActive } from "@/lib/navigation"
+import { limparAparelho } from "@/lib/sair"
 import { useFavoritos } from "@/lib/use-favoritos"
 import { useIsAdmin } from "@/lib/use-is-admin"
 import { cn } from "@/lib/utils"
@@ -101,6 +102,7 @@ const secaoAdmin: MenuSection = {
 
 export function MenuDrawer({ open, onOpenChange }: MenuDrawerProps) {
     const { isSignedIn } = useAuth()
+    const { signOut } = useClerk()
     const { isAdmin } = useIsAdmin()
     const pathname = usePathname()
     const close = () => onOpenChange(false)
@@ -182,12 +184,17 @@ export function MenuDrawer({ open, onOpenChange }: MenuDrawerProps) {
 
                 {isSignedIn && (
                     <div className="border-t border-border p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
-                        <SignOutButton>
-                            <Button variant="ghost" className="w-full justify-start gap-3 px-3 text-muted-foreground" onClick={close}>
-                                <LogOut className="size-5" aria-hidden="true" />
-                                Sair da conta
-                            </Button>
-                        </SignOutButton>
+                        <Button
+                            variant="ghost"
+                            className="w-full justify-start gap-3 px-3 text-muted-foreground"
+                            onClick={() => {
+                                close()
+                                void limparAparelho().then(() => signOut({ redirectUrl: "/" }))
+                            }}
+                        >
+                            <LogOut className="size-5" aria-hidden="true" />
+                            Sair da conta
+                        </Button>
                     </div>
                 )}
             </SheetContent>

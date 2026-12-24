@@ -10,7 +10,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import api from "@/lib/api"
-import { desconectarStream } from "@/lib/stream"
+import { limparAparelho } from "@/lib/sair"
 import { mensagemDaApi } from "@/services/tournamentService"
 
 /** Exclusão definitiva da conta (LGPD, art. 18). Pede para digitar EXCLUIR, igual ao backend. */
@@ -31,7 +31,7 @@ export function ExcluirConta() {
             return
         }
         // Já excluída: a sessão pode ter caído junto, então sair falhar não é erro
-        await desconectarStream().catch(() => {})
+        await limparAparelho()
         try {
             localStorage.clear()
             sessionStorage.clear()

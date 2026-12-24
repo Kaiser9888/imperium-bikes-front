@@ -11,6 +11,7 @@ const API_KEY = process.env.NEXT_PUBLIC_STREAM_API_KEY
 
 // Evita conectar duas vezes (React StrictMode roda o effect 2x em dev)
 let conexao: Promise<StreamChat> | null = null
+let donoDaConexao: string | null = null
 
 async function buscarToken() {
   // Backend devolve: { userId, token, name?, image? }
@@ -18,10 +19,12 @@ async function buscarToken() {
   return data as { userId: string; token: string; name?: string; image?: string }
 }
 
-function conectar(fallback: { name?: string | null; image?: string | null }): Promise<StreamChat> {
-  if (conexao) return conexao
+function conectar(clerkId: string, fallback: { name?: string | null; image?: string | null }): Promise<StreamChat> {
+  // Outra conta entrou no mesmo aparelho: a conexão antiga mostraria as conversas de quem saiu
+  if (conexao && donoDaConexao === clerkId) return conexao
+  donoDaConexao = clerkId
 
-  conexao = (async () => {
+  const nova = (async () => {
     if (!API_KEY) throw new Error("NEXT_PUBLIC_STREAM_API_KEY não configurada")
 
     const client = StreamChat.getInstance(API_KEY)
@@ -52,10 +55,11 @@ function conectar(fallback: { name?: string | null; image?: string | null }): Pr
     return client
   })()
 
-  conexao.catch(() => {
-    conexao = null
+  conexao = nova
+  nova.catch(() => {
+    if (conexao === nova) conexao = null
   })
-  return conexao
+  return nova
 }
 
 /** Chame ao fazer logout para desconectar do Stream */
@@ -71,10 +75,10 @@ export function useStreamClient() {
   const [erro, setErro] = useState<string | null>(null)
 
   useEffect(() => {
-    if (!isLoaded || !isSignedIn) return
+    if (!isLoaded || !isSignedIn || !user) return
     let cancelado = false
 
-    conectar({ name: user?.fullName, image: user?.imageUrl })
+    conectar(user.id, { name: user.fullName, image: user.imageUrl })
       .then((c) => {
         if (!cancelado) setClient(c)
       })

@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import { AppShell } from "@/components/layout/app-shell"
 import { PageHeading } from "@/components/layout/page-heading"
 import { EmptyState } from "@/components/ui/empty-state"
+import { ErrorState } from "@/components/ui/error-state"
 import { Loader } from "@/components/ui/loader"
 import { useUser } from "@clerk/nextjs"
 import { MessageCircle, Search } from "lucide-react"
@@ -13,6 +14,9 @@ import Link from "next/link"
 import { useEffect, useState } from "react"
 import type { Channel } from "stream-chat"
 import { useStreamClient } from "@/lib/stream"
+
+/** Teto do Stream por consulta. */
+const POR_PAGINA = 30
 
 const EVENTOS = [
     "message.new",
@@ -39,6 +43,10 @@ export default function ChatPage() {
     const [canais, setCanais] = useState<Channel[]>([])
     const [busca, setBusca] = useState("")
     const [loading, setLoading] = useState(true)
+    const [falhou, setFalhou] = useState(false)
+    const [rodada, setRodada] = useState(0)
+    const [paginas, setPaginas] = useState(1)
+    const [temMais, setTemMais] = useState(false)
 
     useEffect(() => {
         if (!client?.userID) return
@@ -46,14 +54,26 @@ export default function ChatPage() {
 
         const carregar = async () => {
             try {
-                const res = await client.queryChannels(
-                  { type: "messaging", members: { $in: [client.userID!] } },
-                  { last_message_at: -1 },
-                  { watch: true, state: true, limit: 30 },
-                )
-                if (vivo) setCanais([...res])
+                const todos: Channel[] = []
+                let cheia = true
+                for (let i = 0; i < paginas && cheia; i++) {
+                    const res = await client.queryChannels(
+                      { type: "messaging", members: { $in: [client.userID!] } },
+                      { last_message_at: -1 },
+                      { watch: true, state: true, limit: POR_PAGINA, offset: i * POR_PAGINA },
+                    )
+                    todos.push(...res)
+                    cheia = res.length === POR_PAGINA
+                }
+                if (vivo) {
+                    // Alguém abriu a conversa e não escreveu nada: só aparece para quem abriu
+                    setCanais(todos.filter((c) => c.state.messages.length > 0 || c.data?.created_by?.id === client.userID))
+                    setTemMais(cheia)
+                    setFalhou(false)
+                }
             } catch (e) {
                 console.error("[Chat] erro ao listar conversas:", e)
+                if (vivo) setFalhou(true)
             }
             if (vivo) setLoading(false)
         }
@@ -66,7 +86,7 @@ export default function ChatPage() {
             vivo = false
             sub.unsubscribe()
         }
-    }, [client])
+    }, [client, rodada, paginas])
 
     const outroUsuario = (c: Channel) =>
       Object.values(c.state.members).find((m) => m.user_id !== client?.userID)?.user
@@ -113,7 +133,9 @@ export default function ChatPage() {
               )}
 
               {erro ? (
-                <p role="alert" className="mt-4 rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">{erro}</p>
+                <ErrorState title={erro} onRetry={() => window.location.reload()} />
+              ) : falhou && canais.length === 0 ? (
+                <ErrorState title="Não foi possível carregar suas conversas" onRetry={() => { setLoading(true); setFalhou(false); setRodada((r) => r + 1) }} />
               ) : loading ? (
                 <Loader className="py-12" />
               ) : filtradas.length === 0 ? (
@@ -144,13 +166,16 @@ export default function ChatPage() {
                                   </div>
                                   {produto && <p className="truncate text-xs text-primary font-medium mt-0.5">{produto}</p>}
                                   <p className={`truncate text-xs ${naoLidas > 0 ? "font-semibold text-foreground" : "text-muted-foreground"}`}>
-                                      {ultima?.text ?? "Nenhuma mensagem ainda"}
+                                      {ultima ? ultima.text || "Mensagem apagada" : "Nenhuma mensagem ainda"}
                                   </p>
                               </div>
                           </Link>
                         )
                     })}
                 </div>
+              )}
+              {temMais && !loading && !erro && (
+                <Button variant="ghost" className="mt-3 w-full" onClick={() => setPaginas((p) => p + 1)}>Ver mais conversas</Button>
               )}
           </main>
       </AppShell>

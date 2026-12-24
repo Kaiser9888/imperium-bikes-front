@@ -3,6 +3,8 @@
 import { Share2 } from "lucide-react"
 import { toast } from "sonner"
 
+import { cn } from "@/lib/utils"
+
 /** Compartilha a página atual: folha nativa do celular ou, sem ela, copia o link. */
 export function ShareButton({
     title,
@@ -42,7 +44,7 @@ export function ShareButton({
                 onClick={share}
                 aria-label="Compartilhar"
                 title="Compartilhar"
-                className={`inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-input bg-surface text-foreground transition-colors hover:bg-surface-muted ${className ?? ""}`}
+                className={cn("inline-flex size-10 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-input bg-surface text-foreground transition-colors hover:bg-surface-muted", className)}
             >
                 <Share2 className="size-4" aria-hidden="true" />
             </button>

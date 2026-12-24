@@ -7,6 +7,7 @@ import { Bell, ChevronRight, CircleDollarSign, Heart, Megaphone, MessageCircle, 
 
 import { PageHeading } from "@/components/layout/page-heading"
 import { AvisosNoCelular } from "@/components/notificacoes/avisos-no-celular"
+import { Button } from "@/components/ui/button"
 import { EmptyState } from "@/components/ui/empty-state"
 import { ErrorState } from "@/components/ui/error-state"
 import { Loader } from "@/components/ui/loader"
@@ -84,7 +85,13 @@ export default function NotificacoesPage() {
                 <AvisosNoCelular />
             </div>
             <div className="flex flex-col gap-3">
-                {isLoaded && !isSignedIn && <EmptyState icon={Bell} title="Entre para ver suas notificações" />}
+                {isLoaded && !isSignedIn && (
+                    <EmptyState
+                        icon={Bell}
+                        title="Entre para ver suas notificações"
+                        action={<Button asChild size="lg"><Link href="/sign-in?redirect_url=%2Fnotificacoes">Entrar</Link></Button>}
+                    />
+                )}
                 {falhou && <ErrorState onRetry={carregar} />}
                 {isSignedIn && !falhou && !itens && <Loader className="py-16" />}
                 {itens?.length === 0 && <EmptyState icon={Bell} title="Nenhuma notificação" />}
@@ -105,7 +112,8 @@ export default function NotificacoesPage() {
                                             {quando(item.createdAt)}
                                         </time>
                                     </div>
-                                    <p className="type-body-small mt-0.5 line-clamp-2 text-muted-foreground">{item.message}</p>
+                                    {/* Sem link não há onde ler o resto: o texto aparece inteiro */}
+                                    <p className={cn("type-body-small mt-0.5 break-words text-muted-foreground", item.actionUrl?.startsWith("/") && "line-clamp-2")}>{item.message}</p>
                                     {item.actionUrl?.startsWith("/") && (
                                         <span className="type-caption mt-1.5 inline-flex items-center gap-1 font-semibold text-primary">
                                             {item.actionText || "Abrir"}

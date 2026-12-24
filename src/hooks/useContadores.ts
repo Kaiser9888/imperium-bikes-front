@@ -18,12 +18,13 @@ let assinantes = 0
 let timer: number | null = null
 const ouvintes = new Set<() => void>()
 
-async function buscar() {
+async function buscar(evento?: Event) {
     // Aba escondida não gasta requisição; ao voltar, o "visibilitychange" busca de novo
     if (document.visibilityState !== "visible") return
     const [n, m] = await Promise.allSettled([
         api.get("/api/notifications/unread/count"),
-        api.get("/api/chat/unread"),
+        // Acabou de ler: sem "agora" o servidor devolve o número guardado e o selo demorava 1 minuto para sumir
+        api.get("/api/chat/unread", { params: evento?.type === ATUALIZAR_CONTADORES ? { agora: true } : undefined }),
     ])
     const novo = {
         notificacoes: n.status === "fulfilled" ? Number(n.value.data?.count ?? 0) : atual.notificacoes,
@@ -39,7 +40,7 @@ function iniciar() {
     assinantes++
     if (assinantes > 1) return
     void buscar()
-    timer = window.setInterval(buscar, INTERVALO_MS)
+    timer = window.setInterval(() => void buscar(), INTERVALO_MS)
     document.addEventListener("visibilitychange", buscar)
     window.addEventListener(ATUALIZAR_CONTADORES, buscar)
 }

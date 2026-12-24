@@ -150,13 +150,21 @@ function ListaPessoas({
     onDeixar?: (p: Pessoa) => void
 }) {
     if (lista.pessoas.length === 0) {
-        if (lista.carregando || lista.pagina < 0) {
+        if (lista.carregando) {
             return (
                 <div className="flex flex-col gap-3 py-3">
                     {[0, 1, 2].map((i) => (
                         <Skeleton key={i} className="h-12 w-full" />
                     ))}
                 </div>
+            )
+        }
+        // Nenhuma página chegou: falhou (antes o esqueleto ficava para sempre)
+        if (lista.pagina < 0) {
+            return (
+                <Button type="button" variant="outline" className="my-6 w-full" onClick={onMais}>
+                    Tentar de novo
+                </Button>
             )
         }
         return <p className="type-body-small py-8 text-center text-muted-foreground">{vazio}</p>

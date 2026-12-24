@@ -17,7 +17,7 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
 import api from "@/lib/api"
-import { desconectarStream } from "@/lib/stream"
+import { limparAparelho } from "@/lib/sair"
 import { mensagemDaApi } from "@/services/tournamentService"
 
 /** Verificação em duas etapas (pelo Clerk) e o botão "não fui eu", que congela a conta. */
@@ -41,7 +41,7 @@ export function SegurancaConta() {
             return
         }
         // Congelou: se a sessão já caiu, sair pode falhar, e isso não é erro de congelar
-        await desconectarStream().catch(() => {})
+        await limparAparelho()
         toast.success("Conta congelada. Para liberar, fale com o suporte pelo e-mail imperiumbikes@gmail.com.")
         await signOut({ redirectUrl: "/" }).catch(() => window.location.assign("/"))
     }

@@ -10,6 +10,7 @@ import Link from "next/link"
 import { Logo } from "@/components/layout/logo"
 import { useParams } from "next/navigation"
 import { Fragment, useEffect, useRef, useState } from "react"
+import { flushSync } from "react-dom"
 import type { Channel } from "stream-chat"
 import { useStreamClient } from "@/lib/stream"
 import { atualizarContadores } from "@/hooks/useContadores"
@@ -48,7 +49,10 @@ export default function ConversaPage() {
     const [texto, setTexto] = useState("")
     const [enviando, setEnviando] = useState(false)
     const [loading, setLoading] = useState(true)
-    const [erroCanal, setErroCanal] = useState<string | null>(null)
+    const [erroCanal, setErroCanal] = useState<"sumiu" | "conexao" | null>(null)
+    const [rodada, setRodada] = useState(0)
+    const [temAntigas, setTemAntigas] = useState(false)
+    const [buscandoAntigas, setBuscandoAntigas] = useState(false)
     const fimRef = useRef<HTMLDivElement>(null)
     const [bloqueado, setBloqueado] = useState(false)
     const [bloqueando, setBloqueando] = useState(false)
@@ -63,20 +67,22 @@ export default function ConversaPage() {
               if (!vivo) return
               setCanal(ch)
               setMensagens([...ch.state.messages])
+              setTemAntigas(ch.state.messagePagination.hasPrev)
               void ch.markRead().then(atualizarContadores).catch(() => {})
               setLoading(false)
           })
           .catch((e) => {
               console.error("[Chat] erro ao abrir conversa:", e)
               if (!vivo) return
-              setErroCanal("Conversa não encontrada.")
+              // O Stream respondeu que não (não existe ou não é sua); sem resposta é internet
+              setErroCanal([400, 403, 404].includes(e?.status) ? "sumiu" : "conexao")
               setLoading(false)
           })
 
         const sub = ch.on((ev) => {
             if (ev.type?.startsWith("message.")) {
                 setMensagens([...ch.state.messages])
-                if (ev.type === "message.new") ch.markRead()
+                if (ev.type === "message.new") ch.markRead().catch(() => {})
             }
         })
 
@@ -84,17 +90,41 @@ export default function ConversaPage() {
             vivo = false
             sub.unsubscribe()
         }
-    }, [client, chatId])
+    }, [client, chatId, rodada])
 
+    // Só desce quando chega mensagem no fim: carregar as antigas não pode tirar a pessoa do lugar
+    const ultimaId = mensagens[mensagens.length - 1]?.id
     useEffect(() => {
         fimRef.current?.scrollIntoView({ behavior: "smooth" })
-    }, [mensagens])
+    }, [ultimaId])
+
+    const verAntigas = async () => {
+        const primeira = canal?.state.messages[0]
+        if (!canal || !primeira || buscandoAntigas) return
+        setBuscandoAntigas(true)
+        try {
+            await canal.query({ messages: { limit: 50, id_lt: primeira.id } })
+            const pagina = document.documentElement
+            const y = window.scrollY
+            const altura = pagina.scrollHeight
+            flushSync(() => {
+                setMensagens([...canal.state.messages])
+                setTemAntigas(canal.state.messagePagination.hasPrev)
+            })
+            window.scrollTo(0, y + pagina.scrollHeight - altura)
+        } catch (e) {
+            console.error("[Chat] erro ao buscar mensagens antigas:", e)
+            toast.error("Não foi possível carregar as mensagens antigas.")
+        }
+        setBuscandoAntigas(false)
+    }
 
     const meuId = client?.userID
     const outro = canal
       ? Object.values(canal.state.members).find((m) => m.user_id !== meuId)?.user
       : null
     const produto = (canal?.data as any)?.produtoTitulo as string | undefined
+    const produtoId = (canal?.data as any)?.produtoId as string | undefined
     const outroId = outro?.id
 
     useEffect(() => {
@@ -139,6 +169,7 @@ export default function ConversaPage() {
             setMensagens([...canal.state.messages])
         } catch (e) {
             console.error("[Chat] erro ao enviar:", e)
+            toast.error("A mensagem não foi enviada. Confira a internet e toque em enviar de novo.")
         }
         setEnviando(false)
     }
@@ -156,9 +187,24 @@ export default function ConversaPage() {
           <div className="min-h-screen bg-background grid place-items-center px-6 text-center">
               <div>
                   <p className="text-sm text-muted-foreground">
-                      {!isSignedIn ? "Entre para ver esta conversa." : (erro ?? erroCanal)}
+                      {!isSignedIn ? "Entre para ver esta conversa." : erro ?? (erroCanal === "sumiu" ? "Conversa não encontrada." : "Não deu para abrir a conversa. Confira a internet.")}
                   </p>
-                  <Link href="/chat" className="mt-4 inline-block text-sm font-semibold text-primary">Voltar às mensagens</Link>
+                  {!isSignedIn ? (
+                    <Button asChild className="mt-4"><Link href={`/sign-in?redirect_url=${encodeURIComponent(`/chat/${chatId}`)}`}>Entrar</Link></Button>
+                  ) : erroCanal !== "sumiu" && (
+                    <Button
+                      className="mt-4"
+                      onClick={() => {
+                          if (erro) return window.location.reload()
+                          setErroCanal(null)
+                          setLoading(true)
+                          setRodada((r) => r + 1)
+                      }}
+                    >
+                        Tentar de novo
+                    </Button>
+                  )}
+                  <Link href="/chat" className="mt-4 block text-sm font-semibold text-primary">Voltar às mensagens</Link>
               </div>
           </div>
         )
@@ -174,8 +220,12 @@ export default function ConversaPage() {
                       <BackButton href="/chat" />
                       <img src={outro?.image || "/placeholder.svg"} alt={outro?.name ?? "Usuário"} className="size-9 rounded-full object-cover" />
                       <div className="min-w-0 flex-1">
-                          <p className="truncate text-sm font-semibold text-foreground">{outro?.name ?? "Conversa"}</p>
-                          {produto && <p className="truncate text-xs text-muted-foreground">{produto}</p>}
+                          {outroId
+                            ? <Link href={`/perfil/${outroId}`} className="block truncate text-sm font-semibold text-foreground hover:underline">{outro?.name ?? "Conversa"}</Link>
+                            : <p className="truncate text-sm font-semibold text-foreground">Conversa</p>}
+                          {produto && (produtoId
+                            ? <Link href={`/produtos/${produtoId}`} className="block truncate text-xs text-muted-foreground underline underline-offset-2">{produto}</Link>
+                            : <p className="truncate text-xs text-muted-foreground">{produto}</p>)}
                       </div>
                       <Logo compact />
                   </div>
@@ -207,6 +257,9 @@ export default function ConversaPage() {
                 <p role="status" className="mb-2 rounded-lg bg-surface-muted px-3 py-2 text-xs text-muted-foreground">
                     Você bloqueou {outro?.name ?? "esta pessoa"}. As mensagens novas dela não aparecem para você.
                 </p>
+              )}
+              {temAntigas && (
+                <Button variant="ghost" className="w-full" loading={buscandoAntigas} onClick={verAntigas}>Ver mensagens antigas</Button>
               )}
               {visiveis.length === 0 && (
                 <p className="py-10 text-center text-sm text-muted-foreground">Nenhuma mensagem ainda. Envie a primeira!</p>
@@ -300,7 +353,7 @@ export default function ConversaPage() {
                         }
                     }}
                     placeholder="Mensagem..."
-                    className="flex-1 rounded-full border border-border bg-card px-5 py-3 text-sm outline-none focus:border-primary/30"
+                    className="flex-1 rounded-full border border-border bg-card px-5 py-3 text-base outline-none md:text-sm focus:border-primary/30"
                   />
                   <Button
                     onClick={enviar}
